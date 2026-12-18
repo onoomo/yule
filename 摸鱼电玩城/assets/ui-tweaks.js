@@ -32,8 +32,9 @@
       badge.style.setProperty("display","flex","important");
       var prof=window.__moyuProfile;
       var name=document.getElementById("player-name");
+      // 去掉昵称：仅保留头像，不显示昵称文字
+      if(name) name.style.setProperty("display","none","important");
       if(prof){
-        if(name && name.textContent!==prof.nickname) name.textContent=prof.nickname;
         var m=/^mask:(\d)$/.exec(prof.avatar||"");
         var atlas=document.querySelector('meta[name="mask-atlas"]');
         if(atlas && m){
@@ -56,16 +57,21 @@
     if(document.getElementById("offline-topbar-css")) return;
     var st=document.createElement("style");
     st.id="offline-topbar-css";
-    st.textContent="@media(max-width:520px){"
-      +".lobby-bar{gap:4px!important;padding-inline:8px!important}"
-      +".wordmark{font-size:15px!important;gap:.1em!important;flex-shrink:0}"
+    st.textContent=
+      // —— 全局：钱包紧跟 logo，消除中间空白（图2那段）；隐藏昵称，仅留头像 ——
+      ".lobby-bar{justify-content:flex-start!important;gap:clamp(12px,2vw,32px)!important}"
+      +".wallet-badge{margin-left:0!important;flex-shrink:0}"
+      +".player-badge{gap:.4em!important;flex-shrink:0;min-width:0}"
+      +".player-badge #player-name{display:none!important}"
+      // 窄屏进一步压缩尺寸，避免换行/遮挡
+      +"@media(max-width:520px){"
+      +".lobby-bar{gap:8px!important;padding-inline:8px!important}"
+      +".wordmark{font-size:17px!important;gap:.1em!important;flex-shrink:0}"
       +".wordmark svg{width:1.5em!important;height:1.5em!important}"
-      +".wallet-badge{font-size:11px!important;padding:.28em .5em .28em .35em!important;gap:.28em!important;margin-left:auto!important;flex-shrink:0}"
+      +".wallet-badge{font-size:12px!important;padding:.28em .5em .28em .35em!important;gap:.28em!important}"
       +".wallet-badge span{display:none!important}"
       +".wallet-badge strong{min-width:2.2ch!important}"
-      +".player-badge{font-size:11px!important;gap:.35em!important;flex-shrink:1;min-width:0}"
       +".player-badge svg,.player-badge img{width:1.9em!important;height:1.9em!important}"
-      +".player-badge #player-name{max-width:6.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}"
       +"}";
     (document.head||document.documentElement).appendChild(st);
   }
