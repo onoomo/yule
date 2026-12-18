@@ -62,8 +62,12 @@
       "#arcade-hall{--bar:40px!important}"
       // 顶栏整行顶到屏幕最顶端：去掉 padding-top(=状态栏/安全区高度)，让 logo/摸鱼币/头像与状态栏同处顶部
       +".lobby-bar{padding-top:0!important}"
-      // 离线版：彻底隐藏开机加载屏（图1"装好图案…"进度弹窗），资源全在本地无需展示；加载逻辑照常跑
-      +"#status{display:none!important}"
+      // 离线版：恢复开机加载文字（"装好图案…"进度弹窗），#status 保持默认显示
+      // 游戏场景背景换成推币机机台图：覆盖 viewer.js 设置的 office-reef 深蓝海底
+      // loader 进度条保留原样；大厅状态因无 content 不受此伪元素影响
+      +"body:before{background:radial-gradient(ellipse at 50% 53%,#1b204330 16%,#1d19430c 48%,#0b13343a),url('./assets/machine-2dd7f6239fa7.webp') center 50%/cover no-repeat!important}"
+      // 机台屏幕背板改为透明，让推币机背景完整显示（不影响 3D canvas 覆盖）
+      +"#viewport:before{background:transparent!important;filter:none!important}"
       // 钱包贴最右：恢复官方 margin-left:auto，logo 与钱包之间留空
       +".lobby-bar{justify-content:flex-start!important}"
       +".wallet-badge{margin-left:auto!important;flex-shrink:0}"
