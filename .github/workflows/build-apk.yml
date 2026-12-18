@@ -9,6 +9,7 @@ on:
   push:
     paths:
       - '1.0/android/**'
+      - '初版推币机/app/android/**'
       - '.github/workflows/build-apk.yml'
   release:
     types: [published]
@@ -19,6 +20,18 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: v1.0
+            dir: 1.0/android
+            apk: moyu-arcade-offline-1.0.apk
+            artifact: moyu-arcade-offline-1.0
+          - name: 初版推币机
+            dir: 初版推币机/app/android
+            apk: moyu-arcade-offline-initial.apk
+            artifact: moyu-arcade-offline-initial
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,28 +53,28 @@ jobs:
           yes | sdkmanager --licenses > /dev/null || true
 
       - name: Make gradlew executable
-        working-directory: 1.0/android
+        working-directory: ${{ matrix.dir }}
         run: chmod +x gradlew
 
-      - name: Build Debug APK
-        working-directory: 1.0/android
+      - name: Build Debug APK (${{ matrix.name }})
+        working-directory: ${{ matrix.dir }}
         run: ./gradlew assembleDebug --stacktrace --no-daemon
 
       - name: Locate and rename APK
         id: apk
         run: |
-          APK=$(find 1.0/android/app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          APK=$(find "${{ matrix.dir }}/app/build/outputs/apk/debug" -name "*.apk" | head -n 1)
           echo "Found: $APK"
-          cp "$APK" moyu-arcade-offline-1.0.apk
-          echo "path=moyu-arcade-offline-1.0.apk" >> $GITHUB_OUTPUT
-          ls -la moyu-arcade-offline-1.0.apk
+          cp "$APK" "${{ matrix.apk }}"
+          echo "path=${{ matrix.apk }}" >> $GITHUB_OUTPUT
+          ls -la "${{ matrix.apk }}"
 
       # 每次构建都上传为 Artifact（可在 Actions 页面下载）
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: moyu-arcade-offline-1.0
-          path: moyu-arcade-offline-1.0.apk
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.apk }}
           if-no-files-found: error
 
       # 打 release 标签时，把 APK 附加到该 Release
@@ -69,4 +82,4 @@ jobs:
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          files: moyu-arcade-offline-1.0.apk
+          files: ${{ matrix.apk }}
