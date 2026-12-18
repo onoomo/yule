@@ -58,12 +58,15 @@
     var st=document.createElement("style");
     st.id="offline-topbar-css";
     st.textContent=
-      // —— 全局：钱包紧跟 logo，消除中间空白（图2那段）；隐藏昵称，仅留头像 ——
-      ".lobby-bar{justify-content:flex-start!important;gap:clamp(12px,2vw,32px)!important}"
-      +".wallet-badge{margin-left:0!important;flex-shrink:0}"
+      // —— 顶栏高度改窄：强制覆盖 #arcade-hall 的 --bar（压过所有媒体查询） ——
+      "#arcade-hall{--bar:46px!important}"
+      // 钱包贴最右：恢复官方 margin-left:auto，logo 与钱包之间留空
+      +".lobby-bar{justify-content:flex-start!important}"
+      +".wallet-badge{margin-left:auto!important;flex-shrink:0}"
+      // 头像紧跟钱包右侧，隐藏昵称，仅留头像
       +".player-badge{gap:.4em!important;flex-shrink:0;min-width:0}"
       +".player-badge #player-name{display:none!important}"
-      // 窄屏进一步压缩尺寸，避免换行/遮挡
+      // 窄屏压缩尺寸，避免换行/遮挡
       +"@media(max-width:520px){"
       +".lobby-bar{gap:8px!important;padding-inline:8px!important}"
       +".wordmark{font-size:17px!important;gap:.1em!important;flex-shrink:0}"
