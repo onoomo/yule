@@ -43,14 +43,18 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # 安装 Android SDK 命令行工具并接受许可
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK platform 37 & build-tools
+      # 直接使用 runner 预装的 Android SDK。
+      # 不使用 android-actions/setup-android@v3：它会安装已废弃的 sdkmanager "tools" 包，导致该步骤失败。
+      - name: Install Android SDK 37 & build-tools 37.0.0
         run: |
-          sdkmanager --install "platforms;android-37" "build-tools;37.0.0"
-          yes | sdkmanager --licenses > /dev/null || true
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f 2>/dev/null | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $ANDROID_HOME/cmdline-tools"; exit 1
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" --install "platforms;android-37" "build-tools;37.0.0"
 
       - name: Make gradlew executable
         working-directory: ${{ matrix.dir }}
