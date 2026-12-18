@@ -1,10 +1,10 @@
 /* local-offline.js — 摸鱼电玩城【线上最新版】离线本地替身
- * 覆盖 window.toy 的联网接口，改为 localStorage，实现纯离线可玩：
+ * 覆盖 window.toy 的联网接口为 localStorage，实现纯离线可玩：
  *  1) 云存档 getCloudStorage/setCloudStorage/removeCloudStorage -> localStorage
- *  2) 首次预置「已授权」存档（accessGranted/rewardClaimed），跳过关注/三连校验
- *  3) 身份/关注/视频动作接口 mock 成已完成，避免进入 B 站校验流程
+ *  2) 预置「已授权 / 已三连 / 已关注」存档（新版钱包走 local-backend.js）
+ *  3) 身份接口 mock 为「已登录 + 已关注 + 视频三连已完成」，跳过 B 站校验
  *  4) 排行榜改本地历史成绩（自己与自己挑战）
- * 注入位置：toy-sdk.js 之后、app-VLHPZ4Z2.js(module) 之前。
+ * 注入位置：toy-sdk.js 之后、local-backend.js 之前、app-VLHPZ4Z2.js(module) 之前。
  */
 (function () {
   "use strict";
@@ -14,7 +14,7 @@
   function jget(k, fb) { try { var v = LS.getItem(k); return v === null ? fb : v; } catch (e) { return fb; } }
   function jset(k, v) { try { LS.setItem(k, v); } catch (e) {} }
 
-  /* ---------- 本地云存档 ---------- */
+  /* ---------- 本地云存档（兼容旧路径；新版钱包由 local-backend.js 提供） ---------- */
   var CLOUD = "moyu_local_cloud_v1";
   function cloudAll() { try { var o = JSON.parse(jget(CLOUD, "{}")); return (o && typeof o === "object") ? o : {}; } catch (e) { return {}; } }
   function cloudSave(o) { try { jset(CLOUD, JSON.stringify(o)); } catch (e) {} }
@@ -26,9 +26,9 @@
   function ensureGranted() {
     var all = cloudAll();
     if (typeof all["moyu_solo_v1"] === "string") return;
-    // 与新版 chunk-LVJKVWF6 的默认存档字段完全一致，并预置授权
-    var save = { v: 2, slot: newSlot(), revision: 1, balance: 100, spent: 0,
-      rewardClaimed: true, accessGranted: true, progress: {} };
+    // v2 钱包：7 个字段、无 progress（避免 Kt() 校验失败导致余额为空/无法进入游戏）
+    var save = { v: 2, slot: newSlot(), revision: 1, balance: 2000, spent: 0,
+      rewardClaimed: true, accessGranted: true };
     all["moyu_solo_v1"] = JSON.stringify(save);
     cloudSave(all);
   }
@@ -45,10 +45,7 @@
   function setCloudStorage(obj) {
     var all = cloudAll();
     if (obj && typeof obj === "object") {
-      Object.keys(obj).forEach(function (k) {
-        if (typeof obj[k] === "string") all[k] = obj[k];
-        else all[k] = typeof obj[k] === "string" ? obj[k] : JSON.stringify(obj[k]);
-      });
+      Object.keys(obj).forEach(function (k) { all[k] = (typeof obj[k] === "string") ? obj[k] : JSON.stringify(obj[k]); });
       cloudSave(all);
     }
     return Promise.resolve();
@@ -59,6 +56,20 @@
     cloudSave(all);
     return Promise.resolve();
   }
+
+  /* ---------- 身份 / 关注 / 视频任务：离线全部视为已完成 ---------- */
+  var FACE = "https://i0.hdslb.com/bfs/face/" + newSlot() + ".jpg";
+  var NICK = "摸鱼玩家";
+  function ok(data) { return Promise.resolve({ status: "ok", data: data }); }
+  function getUserProfile() { return ok({ nickname: NICK, avatar: FACE }); }
+  function getAuthorProfile() { return ok({ nickname: "TkRex", avatar: FACE }); }
+  function getAuthorRelation() { return ok({ isFollowing: true }); }
+  function getVideoUserActions() { return ok({ items: [] }); }
+  function navigate() { return Promise.resolve(); }
+  function getContainerState() { return Promise.resolve({ immersive: true }); }
+  function setContainerMode() { return Promise.resolve(); }
+  function onContainerChange() {}
+  function onPageClose() {}
 
   /* ---------- 本地排行榜（自己与自己挑战） ---------- */
   var RK = "moyu-challenge-records-v1", MAX = 100;
@@ -74,36 +85,36 @@
   }
   function myRank() {
     var a = ranked(loadRank());
-    return a.length ? Promise.resolve({ ranked: true, rank: 1, score: Math.max(0, Math.floor(a[0].score)) })
-                    : Promise.resolve({ ranked: false });
+    return a.length ? Promise.resolve({ ranked: true, rank: 1, score: Math.max(0, Math.floor(a[0].score)) }) : Promise.resolve({ ranked: false });
   }
   function submitScore(e) {
     var sc = e && e.score;
     if (typeof sc !== "number" || !isFinite(sc)) return Promise.reject({ type: "invalid" });
     sc = Math.max(0, Math.floor(sc));
     var a = loadRank(), now = Date.now(), minute = Math.floor(now / 60000);
-    if (!a.some(function (r) { return r.score === sc && Math.floor((r.ts || 0) / 60000) === minute; })) {
-      a.push({ score: sc, ts: now, date: stamp(now) }); saveRank(a);
-    }
+    var dup = a.some(function (r) { return r.score === sc && Math.floor((r.ts || 0) / 60000) === minute; });
+    if (!dup) { a.push({ score: sc, ts: now, date: stamp(now) }); saveRank(a); }
     return Promise.resolve({ score: sc });
   }
 
-  /* ---------- 身份/任务 mock（跳过关注/三连校验） ---------- */
-  var FAKE_USER = { mid: 32701083, name: "摸鱼玩家", avatar: "" };
-  function ok(v) { return Promise.resolve(v); }
+  /* ---------- 覆盖实例方法 ---------- */
   toy.getCloudStorage = getCloudStorage;
   toy.setCloudStorage = setCloudStorage;
   toy.removeCloudStorage = removeCloudStorage;
+  toy.getUserProfile = getUserProfile;
+  toy.getAuthorProfile = getAuthorProfile;
+  toy.getAuthorRelation = getAuthorRelation;
+  toy.getVideoUserActions = getVideoUserActions;
   toy.getRankList = listBoard;
   toy.getRankInfo = listBoard;
   toy.getMyRank = myRank;
   toy.submitScore = submitScore;
-  // 已登录 + 已关注 + 视频三连全完成
-  toy.getUserInfo = function () { return ok(FAKE_USER); };
-  toy.getUserProfile = function () { return ok(FAKE_USER); };
-  toy.getAuthorRelation = function () { return ok({ data: { isFollowing: true } }); };
-  toy.getVideoUserActions = function () { return ok({ liked: true, favorited: true, coinCount: 2 }); };
-  toy.getIdentityToken = function () { return ok({ token: "local" }); };
+  toy.navigate = navigate;
+  toy.getContainerState = getContainerState;
+  toy.setContainerMode = setContainerMode;
+  toy.onContainerChange = onContainerChange;
+  toy.onPageClose = onPageClose;
+  toy.isSupport = true;
+
   try { Object.defineProperty(toy, "__localToy", { value: true, configurable: true }); } catch (e) {}
-  try { window.__MOYU_OFFLINE__ = true; } catch (e) {}
 })();

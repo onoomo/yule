@@ -1,28 +1,66 @@
-/* local-backend.js — 摸鱼电玩城新版：离线后端替身
- * 在 fetch 层拦截 bz.api.cd2.cn/sbmyj/play/* ，返回本地生成的合法响应，
- * 让推币/九宫格在纯离线状态也能开机、投币、结算。
+/* local-backend.js — 摸鱼电玩城新版：离线后端替身（完整钱包协议）
+ * 在 fetch 层拦截 bz.api.cd2.cn/sbmyj/play/*，返回本地生成的合法响应：
+ *  - wallet/read  有效钱包快照（账户/隐身身份/items，初始 2000 摸鱼币）
+ *  - wallet/mask  切换随机身份（版本递增 + 全新昵称/头像）
+ *  - session/open/draw/fruit/... 推币、九宫格离线结算
+ * 所有状态持久化到 localStorage，纯离线可玩。
  */
 (function(){
   "use strict";
   var SYMS=["coffee","paper","phone","headphones","tea","gamepad","pillow","clock","fish","happy30","boss"];
   var normal=SYMS.slice(0,9); // 9个唯一合法符号，最贴近推币画面
   function rid(n){var a=new Uint8Array(n||16);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<a.length;i++)a[i]=Math.random()*256|0}return Array.from(a,function(x){return("0"+x.toString(16)).slice(-2)}).join("")}
-  // 43位 base64url session
   function sess(){var c="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-",s="";for(var i=0;i<43;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
-  // JWT token: header.payload.sig, payload.sub 为 32hex
   function token(){
     function b64(o){return btoa(JSON.stringify(o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
     return b64({alg:"none",typ:"JWT"})+"."+b64({sub:rid(16),exp:Math.floor(Date.now()/1000)+86400})+"."+b64({});
   }
   var TOKEN=token();
   var SESSION=sess(), EXPIRES=Math.floor(Date.now()/1000)+86400;
-  // 本地存档（服务器钱包镜像）
   var LS=window.localStorage;
   function jget(k,fb){try{var v=LS.getItem(k);return v===null?fb:v}catch(e){return fb}}
   function jset(k,v){try{LS.setItem(k,v)}catch(e){}}
-  var WALLET="moyu_backend_wallet_v1";
-  function wallet(){try{var o=JSON.parse(jget(WALLET,"{}"));return o&&typeof o=="object"?o:{}}catch(e){return{}}}
-  function saveWallet(o){jset(WALLET,JSON.stringify(o))}
+  function jparse(s,fb){try{return JSON.parse(s)}catch(e){return fb}}
+
+  /* ---------- 本地钱包状态（账户 / 隐身身份 / 2000 初始币） ---------- */
+  var WSTATE="moyu_wallet_state_v1";
+  var NICKS=["摸鱼小猫","划水达人","快乐咸鱼","办公室猫","发呆企鹅","偷懒柴犬","午睡树懒","咖啡续命","佛系青年","摸鱼之王","摆烂高手","企鹅站长","赛博咸鱼","月亮鱼","云朵猫猫"];
+  function randProfile(prev){
+    var nick, av, guard=0;
+    do{
+      nick=NICKS[Math.floor(Math.random()*NICKS.length)] + (Math.random()<0.5?String(Math.floor(Math.random()*900+100)):"");
+      av="mask:"+Math.floor(Math.random()*10);
+      guard++;
+    }while(prev && (nick===prev.nickname || av===prev.avatar) && guard<30);
+    return {nickname:nick, avatar:av};
+  }
+  function wstate(){
+    var o=jparse(jget(WSTATE,""),null);
+    if(!o || !/^[0-9a-f]{64}$/.test(o.account||"")){
+      o={ account:rid(32), maskVersion:1, maskProfile:randProfile(null),
+          revision:1, balance:2000, slot:rid(16) };
+      jset(WSTATE,JSON.stringify(o));
+    }
+    return o;
+  }
+  function wsave(o){ jset(WSTATE,JSON.stringify(o)); }
+  function walletItems(o){
+    // 注意：progress 必须省略（提供 {} 会触发 Kt() 校验失败，导致钱包无效、余额显示 —、无法进入游戏）
+    var save={v:2,slot:o.slot,revision:o.revision,balance:o.balance,spent:0,
+      rewardClaimed:true,accessGranted:true};
+    var out={"moyu_solo_v1":JSON.stringify(save),"moyu_meta_v1":JSON.stringify({slot:o.slot,data:{}})};
+    return out;
+  }
+  function validAvatar(){return "https://i0.hdslb.com/bfs/face/"+rid(16)+".jpg"}
+  function walletSnapshot(o){
+    return {
+      account:o.account, privateEntry:true, maskVersion:o.maskVersion,
+      maskProfile:o.maskProfile,
+      hallProfile:{nickname:o.maskProfile.nickname, avatar:validAvatar()},
+      shared:true,
+      items:walletItems(o)
+    };
+  }
 
   function hex32(){return rid(16)}
   function makeGrid(){var a=normal.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -30,45 +68,66 @@
   function reply(body){
     return new Response(JSON.stringify(body),{status:200,headers:{"Content-Type":"application/json"}});
   }
-  function err(status,type){return new Response(JSON.stringify({error:type||"server"}),{status:status,headers:{"Content-Type":"application/json"}});}
 
   function handle(url,init){
     var body={};try{body=JSON.parse(init.body||"{}")}catch(e){}
     var p=url.replace(/^https?:\/\/bz\.api\.cd2\.cn\/sbmyj\/play\//,"").replace(/^\//,"");
     window.__BACKEND_LOG__=window.__BACKEND_LOG__||[];
     window.__BACKEND_LOG__.push({ep:p,body:body});
-    // session
     if(p==="session"){return reply({session:SESSION,expiresAt:EXPIRES});}
     if(p==="notice"){return reply({notice:{title:"离线版",body:"本地离线模式",updatedAt:new Date().toISOString()}});}
-    // open -> seat(32hex)
     if(p==="open"){return reply({seat:hex32()});}
-    // draw 推币结算
     if(p==="draw"){
       var id=body.id||hex32();
-      return reply({
-        id:id,
-        grid:makeGrid(),
-        luck:{dry:0,first:0},
-        bonus:null,
-        pay:{coins:0,winningCells:[],winningLines:[],jackpotIndices:[],multipliers:[]}
-      });
+      return reply({id:id,grid:makeGrid(),luck:{dry:0,first:0},bonus:null,
+        pay:{coins:0,winningCells:[],winningLines:[],jackpotIndices:[],multipliers:[]}});
     }
-    // fruit 九宫格转动：steps 0..2*8-1
     if(p==="fruit"){
-      var fid=body.id, round=body.round;
-      return reply({id:fid,round:round,steps:Math.floor(Math.random()*16)});
+      return reply({id:body.id,round:body.round,steps:Math.floor(Math.random()*16)});
     }
-    // wallet/* 存档类：返回一个通用成功结构
-    if(p.indexOf("wallet/")===0){
-      var sub=p.slice(7);
-      if(sub==="read"){return reply(wallet());}
+    /* ---------- 钱包协议 ---------- */
+    var wp=p.replace(/^preview\//,"");
+    if(wp.indexOf("wallet/")===0){
+      var sub=wp.slice(7), o=wstate();
+      if(sub==="read"){return reply(walletSnapshot(o));}
+      if(sub==="mask"){
+        // 切换随机身份：版本递增，生成与旧身份不同的昵称+头像
+        var cur=o.maskProfile||{nickname:"",avatar:""};
+        var next=randProfile(cur);
+        o.maskVersion=(Number(o.maskVersion)||0)+1;
+        o.maskProfile=next;
+        wsave(o);
+        return reply({maskVersion:o.maskVersion,maskProfile:next});
+      }
+      if(sub==="save"){
+        // 存档写入：更新 revision / balance（若客户端回传 items）
+        if(body && body.items && typeof body.items==="object"){
+          try{
+            var s=JSON.parse(body.items["moyu_solo_v1"]);
+            if(s && typeof s.balance==="number")o.balance=s.balance;
+            if(s && typeof s.revision==="number")o.revision=s.revision;
+            wsave(o);
+          }catch(e){}
+        }
+        return reply({operation:body.operation,revision:(Number(body.revision)||o.revision)+1});
+      }
+      if(sub==="import"){return reply(walletSnapshot(o));}
+      if(sub==="lock"){return reply({lease:hex32()});}
+      if(sub==="release"){return reply({ok:true});}
+      if(sub==="entry"){
+        // gameEntry 需 {game, unlocked:true, task}，否则 Ge() 判 access_failed
+        var g=body && body.game ? body.game : "pusher";
+        return reply({game:g,unlocked:true,task:{bvid:"BV1local0001",action:"triple"}});
+      }
+      if(sub==="admit"){return reply({changed:false,game:body.game,unlocked:true});}
+      if(sub==="profile"){return reply({maskVersion:(Number(body.version)||0)+1,maskProfile:null,shared:true,hallProfile:{nickname:"摸鱼玩家",avatar:validAvatar()}});}
+      if(sub==="mining"){return reply({ok:true,state:{}});}
+      if(sub==="profit"){return reply({list:[],total:0});}
       return reply({ok:true});
     }
-    // entry/admit/profile/mining/mask/profit 等
-    if(p==="entry"){return reply({ok:true});}
+    // 非 wallet/ 的兜底（保留兼容）
+    if(p==="entry"){return reply({game:body.game||"pusher",unlocked:true,task:{bvid:"BV1local0001",action:"triple"}});}
     if(p==="admit"){return reply({changed:false,game:body.game,unlocked:true});}
-    if(p==="profile"){return reply({maskVersion:(body.version||0)+1,maskProfile:null,shared:true,hallProfile:{nickname:"摸鱼玩家",avatar:""}});}
-    if(p==="mining"){return reply({ok:true,state:{}});}
     if(p==="profit"){return reply({list:[],total:0});}
     return reply({ok:true});
   }
@@ -81,7 +140,6 @@
     }
     return origFetch.apply(this,arguments);
   };
-  // 覆盖 SDK 的 getIdentityToken 为合法 JWT
   try{
     var toy=window.toy||(window.toy={});
     toy.getIdentityToken=function(){return Promise.resolve({token:TOKEN,expiresAt:EXPIRES});};
