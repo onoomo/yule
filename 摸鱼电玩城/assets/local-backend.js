@@ -66,6 +66,9 @@
     return (r&&r.nickname) ? {nickname:r.nickname, avatar:r.avatar||FACE_URL}
                            : {nickname:"本地玩家", avatar:FACE_URL};
   }
+  // hallProfile 的头像必须是通过严格校验的 URL（U() 只认 hdslb face 链接）；
+  // 自定义资料可能存 mask:N（内置头像，仅用于顶栏/榜单展示），此处强制回退为合法 URL
+  function hallAvatar(av){return /^https?:/i.test(av||"") ? av : FACE_URL}
   function walletSnapshot(o){
     // incognito=true -> 隐身固定身份「摸鱼玩家」(maskProfile 非 null)；false -> 真实资料(maskProfile=null)
     var masked=o.incognito!==false, rp=realProfileOf(o);
@@ -74,7 +77,7 @@
       maskProfile: masked ? INCOG : null,
       hallProfile: masked
         ? {nickname:INCOG.nickname, avatar:validAvatar()}
-        : {nickname:rp.nickname, avatar:rp.avatar},
+        : {nickname:rp.nickname, avatar:hallAvatar(rp.avatar)},
       shared:true,
       items:walletItems(o)
     };
@@ -162,7 +165,7 @@
         wsave(o);
         var rp=realProfileOf(o);
         return reply({maskVersion:o.maskVersion,maskProfile:null,shared:true,
-          hallProfile:{nickname:rp.nickname,avatar:rp.avatar}});
+          hallProfile:{nickname:rp.nickname,avatar:hallAvatar(rp.avatar)}});
       }
       if(sub==="mining"){return reply({ok:true,state:{}});}
       if(sub==="profit"){

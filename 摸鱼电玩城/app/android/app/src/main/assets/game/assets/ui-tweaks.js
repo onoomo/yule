@@ -1,80 +1,178 @@
 /* ui-tweaks.js — 离线版界面调整
- * 1) 资料设置弹窗：去掉「免责声明」按钮、「想用自己的头像和昵称？同步B站资料」、错误状态栏
- * 2) 顶栏显示玩家头像+昵称（随机身份），填补空白
- * 3) 隐身模式保持开启（随机身份即隐身身份）
+ * 1) 资料设置弹窗：去掉「免责声明」按钮、错误状态栏
+ * 2) 顶栏仅显示头像（隐身=隐身头像 mask:8；非隐身=自定义头像）
+ * 3) 「更新资料」按钮改为离线自定义编辑：输昵称 + 选内置头像，保存后刷新生效
  */
 (function(){
   "use strict";
   var KEY="moyu_wallet_state_v1";
+  var DEFAULT_NICK="本地玩家";
   function jget(k,fb){try{var v=localStorage.getItem(k);return v===null?fb:v}catch(e){return fb}}
+  function readState(){ try{return JSON.parse(jget(KEY,"null"))||{}}catch(e){return {}} }
 
+  // 当前顶栏/弹窗要显示的身份：隐身→固定隐身身份；非隐身→自定义资料(选了内置头像才走 atlas)
   function syncProfile(){
-    var o=null;
-    try{o=JSON.parse(jget(KEY,"null"))}catch(e){}
-    window.__moyuProfile=(o&&o.maskProfile)?o.maskProfile:null;
+    var o=readState();
+    var incog=o.incognito!==false;
+    if(incog){
+      window.__moyuProfile=(o.maskProfile&&o.maskProfile.nickname)?o.maskProfile:{nickname:"摸鱼玩家",avatar:"mask:8"};
+    }else{
+      var rp=o.realProfile;
+      window.__moyuProfile=(rp&&rp.nickname&&/^mask:\d$/.test(rp.avatar||""))?{nickname:rp.nickname,avatar:rp.avatar}:null;
+    }
+    window.__moyuReal=incog?null:(o.realProfile||null);
+  }
+
+  function atlasEl(){
+    return document.querySelector('meta[name="mask-atlas"]');
+  }
+  // 把 atlas 头像(mask:N)画到指定 img 上
+  function paintAtlas(img,avatar){
+    var m=/^mask:(\d)$/.exec(avatar||"");
+    var atlas=atlasEl();
+    if(!(atlas&&m)) return false;
+    img.hidden=false;
+    img.style.objectPosition=(Number(m[1])*100/9)+"% center";
+    if(img.getAttribute("src")!==atlas.content) img.src=atlas.content;
+    return true;
   }
 
   function applyTweaks(){
-    // 1) 去掉三处文案/控件
+    // 1) 去掉免责声明按钮/错误状态栏
     var privacy=document.getElementById("profile-privacy");
     if(privacy) privacy.style.setProperty("display","none","important");
-    var maskHint=document.getElementById("profile-mask-hint");
-    if(maskHint) maskHint.style.setProperty("display","none","important");
     var status=document.getElementById("profile-status");
     if(status){
       status.style.setProperty("display","none","important");
       if(/暂时无法更新|无法更新|请稍后重试/.test(status.textContent||"")) status.textContent="";
     }
 
-    // 2) 顶栏显示随机身份（头像 + 昵称），填补空白
+    // 2) 顶栏仅显示头像（无昵称）
     var badge=document.querySelector(".player-badge");
     if(badge){
       badge.style.setProperty("display","flex","important");
-      var prof=window.__moyuProfile;
       var name=document.getElementById("player-name");
-      // 去掉昵称：仅保留头像，不显示昵称文字
       if(name) name.style.setProperty("display","none","important");
+      var prof=window.__moyuProfile;
       if(prof){
-        var m=/^mask:(\d)$/.exec(prof.avatar||"");
-        var atlas=document.querySelector('meta[name="mask-atlas"]');
-        if(atlas && m){
-          var img=badge.querySelector("img");
-          if(!img){ img=document.createElement("img"); img.alt=""; img.referrerPolicy="no-referrer"; badge.prepend(img); }
-          img.hidden=false;
-          img.style.objectPosition=(Number(m[1])*100/9)+"% center";
-          var src=atlas.content;
-          if(img.getAttribute("src")!==src) img.src=src;
+        var img=badge.querySelector("img");
+        if(!img){ img=document.createElement("img"); img.alt=""; img.referrerPolicy="no-referrer"; badge.prepend(img); }
+        if(paintAtlas(img,prof.avatar)){
           var use=badge.querySelector("svg use");
           if(use) use.setAttribute("href","#pillow-avatar");
         }
       }
     }
+
+    // 3) 资料设置弹窗的头像：显示当前身份（atlas 头像时用 img 画）
+    var faceImg=document.querySelector(".profile-face img");
+    if(faceImg && window.__moyuProfile){
+      paintAtlas(faceImg,window.__moyuProfile.avatar);
+    }
+    var faceSvgUse=document.querySelector(".profile-face svg use");
+    if(faceSvgUse && window.__moyuProfile){
+      faceSvgUse.setAttribute("href","#pillow-avatar");
+    }
   }
 
+  /* ---------- 「更新资料」离线自定义编辑 ---------- */
+  function ensureEditor(){
+    if(document.getElementById("offline-profile-editor")) return;
+    var wrap=document.createElement("dialog");
+    wrap.id="offline-profile-editor";
+    wrap.innerHTML=
+      '<div style="position:fixed;inset:0;background:#0b133480;display:flex;align-items:center;justify-content:center;z-index:9999">'
+      +'<div style="width:min(320px,88vw);background:linear-gradient(160deg,#334593,#201f55 46%,#141839);border:1px solid #8ba2ff;border-radius:20px;padding:20px 18px;color:#fff;font-family:inherit">'
+      +'<div style="text-align:center;font-size:18px;font-weight:700;letter-spacing:.06em;margin-bottom:14px">自定义资料</div>'
+      +'<label style="display:block;font-size:13px;color:#c9d4ff;margin:0 0 6px">昵称（最多 12 字）</label>'
+      +'<input id="ope-nick" maxlength="12" placeholder="输入昵称" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #8ba2ff;background:#13194388;color:#fff;font-size:15px;outline:none">'
+      +'<div style="font-size:13px;color:#c9d4ff;margin:14px 0 8px">选一个头像</div>'
+      +'<div id="ope-avatars" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px"></div>'
+      +'<div style="display:flex;gap:10px;margin-top:16px">'
+      +'<button id="ope-cancel" type="button" style="flex:1;padding:10px 0;border-radius:12px;border:1px solid #8ba2ff;background:#13194388;color:#edf1ff;font-size:15px">取消</button>'
+      +'<button id="ope-save" type="button" style="flex:1.4;padding:10px 0;border-radius:12px;border:none;background:linear-gradient(180deg,#ffe27a,#ffc63c);color:#4a2f00;font-size:15px;font-weight:700">保存</button>'
+      +'</div></div></div>';
+    document.body.appendChild(wrap);
+    var atlas=atlasEl();
+    var grid=wrap.querySelector("#ope-avatars");
+    var sel="mask:8";
+    if(atlas){
+      for(var i=0;i<10;i++){
+        (function(i){
+          var c=document.createElement("div");
+          c.className="ope-av";
+          c.setAttribute("data-av","mask:"+i);
+          c.style.cssText="width:44px;height:44px;border-radius:50%;cursor:pointer;border:2px solid transparent;"
+            +"background-image:url('"+atlas.content+"');background-size:1000% 100%;"
+            +"background-position:"+(i*100/9)+"% center;background-color:#20265a";
+          c.addEventListener("click",function(){
+            sel="mask:"+i;
+            grid.querySelectorAll(".ope-av").forEach(function(x){x.style.borderColor="transparent"});
+            c.style.borderColor="#ffe27a";
+          });
+          grid.appendChild(c);
+        })(i);
+      }
+    }
+    wrap.addEventListener("click",function(e){
+      if(e.target===wrap.querySelector("div")) closeEditor();
+    });
+    wrap.querySelector("#ope-cancel").addEventListener("click",closeEditor);
+    wrap.querySelector("#ope-save").addEventListener("click",function(){
+      var nick=(wrap.querySelector("#ope-nick").value||"").trim().slice(0,12)||DEFAULT_NICK;
+      var o=readState();
+      o.realProfile={nickname:nick,avatar:sel};
+      o.incognito=false;
+      o.maskVersion=(Number(o.maskVersion)||0)+1;
+      try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}
+      // 同步后端（保持协议一致），完成后刷新让会话读到新资料
+      try{
+        fetch("https://bz.api.cd2.cn/sbmyj/play/wallet/profile",{
+          method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({profile:{nickname:nick,avatar:sel},publish:true,version:o.maskVersion})
+        }).catch(function(){}).finally(function(){location.reload()});
+      }catch(e){ location.reload(); }
+      closeEditor();
+    });
+  }
+  function openEditor(){
+    ensureEditor();
+    var o=readState();
+    var dlg=document.getElementById("offline-profile-editor");
+    dlg.querySelector("#ope-nick").value=(o.realProfile&&o.realProfile.nickname)||DEFAULT_NICK;
+    var cur=(o.realProfile&&/^mask:\d$/.test(o.realProfile.avatar||""))?o.realProfile.avatar:"mask:8";
+    dlg.querySelectorAll(".ope-av").forEach(function(x){
+      x.style.borderColor=(x.getAttribute("data-av")===cur)?"#ffe27a":"transparent";
+    });
+    dlg.showModal();
+  }
+  function closeEditor(){
+    var dlg=document.getElementById("offline-profile-editor");
+    if(dlg&&dlg.open) dlg.close();
+  }
+  // 拦截官方「更新资料」按钮 → 打开自定义编辑（不走原同步链路）
+  document.addEventListener("click",function(e){
+    var btn=e.target&&e.target.closest?e.target.closest("#profile-sync"):null;
+    if(!btn) return;
+    e.preventDefault(); e.stopPropagation();
+    openEditor();
+  },true);
 
-  // —— 顶栏紧凑布局：窄屏下缩小 logo/钱包/身份牌，避免相互遮挡 ——
+  // —— 顶栏紧凑布局 ——
   function ensureCss(){
     if(document.getElementById("offline-topbar-css")) return;
     var st=document.createElement("style");
     st.id="offline-topbar-css";
     st.textContent=
-      // —— 顶栏高度改窄：强制覆盖 #arcade-hall 的 --bar（压过所有媒体查询） ——
       "#arcade-hall{--bar:40px!important}"
-      // 顶栏整行顶到屏幕最顶端：去掉 padding-top(=状态栏/安全区高度)，让 logo/摸鱼币/头像与状态栏同处顶部
       +".lobby-bar{padding-top:0!important}"
-      // 离线版：恢复开机加载文字（"装好图案…"进度弹窗），#status 保持默认显示
-      // 游戏场景背景换成推币机机台图：覆盖 viewer.js 设置的 office-reef 深蓝海底
-      // loader 进度条保留原样；大厅状态因无 content 不受此伪元素影响
       +"body:before{background:radial-gradient(ellipse at 50% 53%,#1b204330 16%,#1d19430c 48%,#0b13343a),url('./assets/machine-2dd7f6239fa7.webp') center 50%/cover no-repeat!important}"
-      // 机台屏幕背板改为透明，让推币机背景完整显示（不影响 3D canvas 覆盖）
       +"#viewport:before{background:transparent!important;filter:none!important}"
-      // 钱包贴最右：恢复官方 margin-left:auto，logo 与钱包之间留空
       +".lobby-bar{justify-content:flex-start!important}"
       +".wallet-badge{margin-left:auto!important;flex-shrink:0}"
-      // 头像紧跟钱包右侧，隐藏昵称，仅留头像
       +".player-badge{gap:.4em!important;flex-shrink:0;min-width:0}"
       +".player-badge #player-name{display:none!important}"
-      // 窄屏压缩尺寸，避免换行/遮挡
+      +".ope-av{border-radius:50%}"
       +"@media(max-width:520px){"
       +".lobby-bar{gap:8px!important;padding-inline:8px!important}"
       +".wordmark{font-size:17px!important;gap:.1em!important;flex-shrink:0}"
