@@ -10,6 +10,7 @@ on:
     paths:
       - '1.0/android/**'
       - '初版推币机/app/android/**'
+      - '摸鱼电玩城/app/android/**'
       - 'android-sdk-lite.tar.gz'
       - '.github/workflows/build-apk.yml'
   release:
@@ -33,6 +34,10 @@ jobs:
             dir: 初版推币机/app/android
             apk: moyu-arcade-offline-initial.apk
             artifact: moyu-arcade-offline-initial
+          - name: 摸鱼电玩城新版
+            dir: 摸鱼电玩城/app/android
+            apk: moyu-arcade-NEO-com.example.moyuneo.apk
+            artifact: moyu-arcade-NEO
     steps:
       - name: Checkout
         uses: actions/checkout@v4
