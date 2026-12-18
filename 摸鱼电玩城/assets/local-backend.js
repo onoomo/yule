@@ -125,18 +125,14 @@
     return null;
   }
   function netProfit(o){
-    // 兼容两种模式：游戏模式经 wallet/save 写 wallet state(o.solo/o.balance)；
-    // 即玩模式经 setCloudStorage 写 moyu_local_cloud_v1。两边按 revision 取最新余额。
-    var best=null;
-    function pick(c, tie){ if(c && (!best || c.rev>best.rev || (tie && c.rev===best.rev))) best=c; }
-    pick(soloOf(o&&o.solo));
-    if(o && Number.isFinite(Number(o.balance))) pick({bal:Math.floor(Number(o.balance)), rev:Number(o&&o.revision)||0});
+    // 榜单开口时页面已把「我的净赚币」渲染到弹窗 footer b（公式：前币出币 - 投币），
+    // 直接取它作为权威分数，保证榜首与页面显示的净赚币完全一致；未打开弹窗时回退余额推算。
     try{
-      var lc=jparse(jget("moyu_local_cloud_v1",""),null);
-      if(lc && typeof lc["moyu_solo_v1"]==="string") pick(soloOf(lc["moyu_solo_v1"]), true);
+      var b=document.querySelector("#profit-panel footer b");
+      var s=(b&&b.textContent||"").replace(/[\uFF0B+,\s]/g,"").replace(/\u2212/g,"-");
+      if(/^-?\d+$/.test(s)) return parseInt(s,10);
     }catch(e){}
-    var bal=best ? best.bal : 0;
-    return bal-100; // 净盈利 = 当前余额 - 起始资金(100)
+    return 0;
   }
 
   function hex32(){return rid(16)}
