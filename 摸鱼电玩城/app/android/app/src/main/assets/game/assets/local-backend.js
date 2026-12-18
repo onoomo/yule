@@ -9,6 +9,21 @@
   "use strict";
   var SYMS=["coffee","paper","phone","headphones","tea","gamepad","pillow","clock","fish","happy30","boss"];
   var normal=SYMS.slice(0,9); // 9个唯一合法符号，最贴近推币画面
+  /* 官方九宫格配置（与旧版/原版引擎一致）：8普通符号 + fish + happy30 + boss */
+  var BASE8=["coffee","paper","phone","headphones","tea","gamepad","pillow","clock"];
+  var FISH="fish", BOSS="boss", HAPPY="happy30";
+  var POOL_NOBOSS=BASE8.concat([FISH,HAPPY]);        // ALL 结果填充池（不含 boss）
+  var POOL_ALL=POOL_NOBOSS.concat([BOSS]);           // 普通填充池（含 boss，11 合法符号）
+  // 三连配置表：3 行 JP + fruit(主对角) + stack(副对角)
+  var LINES=[
+    {cells:[0,1,2],kind:"jp",jpIndex:0},   // JP2 上排
+    {cells:[3,4,5],kind:"jp",jpIndex:1},   // JP1 中排
+    {cells:[6,7,8],kind:"jp",jpIndex:2},   // JP3 下排
+    {cells:[0,4,8],kind:"fruit"},          // 水果轮
+    {cells:[2,4,6],kind:"stack"}           // 叠叠乐
+  ];
+  // JP 名称/奖金基数（对应官方 gu 表）
+  var JPDEF=[{name:"JP2",base:1000},{name:"JP1",base:500},{name:"JP3",base:2000},{name:"ALL",base:3000}];
   function rid(n){var a=new Uint8Array(n||16);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<a.length;i++)a[i]=Math.random()*256|0}return Array.from(a,function(x){return("0"+x.toString(16)).slice(-2)}).join("")}
   function sess(){var c="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-",s="";for(var i=0;i<43;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
   function token(){
@@ -182,12 +197,29 @@
   }
 
   function hex32(){return rid(16)}
-  function makeGrid(eggSym,eggRow){
-    var a=normal.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}
-    // 彩蛋抽：把 3 个相同彩蛋符号塞进同一行(grid 行优先)，九宫格转出后自然形成横排三连。
-    // 前端合法符号表 Rg 含 happy30/boss，vh() 校验 9 个符号均在表内，塞入后仍合法。
-    if(eggSym && (eggRow===0||eggRow===1||eggRow===2)){var s=eggRow*3;a[s]=a[s+1]=a[s+2]=eggSym;}
-    return a;
+  function pick(a){return a[Math.floor(Math.random()*a.length)]}
+  // 官方 Oe() 生成器：随机填充 9 格，把目标三连的格子写成对应符号，
+  // 并保证其余 LINES 不会误形成三连（最多重试 32 次，失败则回退纯随机）。
+  function makeGrid(result){
+    // result: {sym, cells, kind} 或 null(空转)
+    var target=result&&result.cells;
+    var sym=result&&result.sym;
+    var isAll=result&&result.kind==="all"; // 全盘：9 格同符号(JP ALL)
+    var fillPool=isAll?POOL_NOBOSS:POOL_ALL;
+    // 全盘结果直接 9 格同符号，无需校验三连冲突
+    if(isAll){var g=[];for(var w=0;w<9;w++)g[w]=sym;return g;}
+    for(var k=0;k<32;k++){
+      var a=[];for(var n=0;n<9;n++)a[n]=pick(fillPool);
+      if(target&&sym)for(var q=0;q<target.length;q++)a[target[q]]=sym;
+      var ok=LINES.every(function(L){
+        if(target&&L.cells===target)return true;              // 目标线允许三连
+        var c=L.cells;return a[c[0]]!==a[c[1]]||a[c[1]]!==a[c[2]]; // 其他线不可三连
+      });
+      if(ok)return a;
+    }
+    var f=[];for(var m=0;m<9;m++)f[m]=pick(POOL_ALL);
+    if(target&&sym)for(var z=0;z<target.length;z++)f[target[z]]=sym;
+    return f;
   }
 
   function reply(body){
@@ -204,27 +236,61 @@
     if(p==="open"){return reply({seat:hex32()});}
     if(p==="draw"){
       var id=body.id||hex32();
-      // 彩蛋：老板巡查(pay.boss) 与 开心30S(pay.happy30)。
-      // viewer 里 z.boss?…:z.happy30?… 是互斥三元，两者须错开，不能同一抽都给。
-      // 用会话抽数控制：boss 每 22 抽一次，happy30 每 11 抽一次(22 的倍数让给 boss)，频率适中。
-      var cnt=0;
-      try{ cnt=Number(sessionStorage.getItem("moyu_draw_cnt")||0)+1; sessionStorage.setItem("moyu_draw_cnt",String(cnt)); }catch(e){}
-      var boss=(cnt>=18 && (cnt%22===0 || Math.random()<0.05));
-      var happy=!boss && (cnt%11===0 || (cnt>6 && Math.random()<0.05));
-      var pay={coins:0,winningCells:[],winningLines:[],jackpotIndices:[],multipliers:[]};
-      var eggSym=null,eggRow=0;
-      if(boss){
-        // 老板巡查：九宫格第二行塞 3 个 boss，转出横排三连后触发老板动画
-        eggSym="boss"; eggRow=1;
-        pay.boss=true;
-      }else if(happy){
-        // 开心30S：九宫格第一行塞 3 个 happy30，秒表横排三连触发 30 秒免费投币
-        eggSym="happy30"; eggRow=0;
-        pay.happy30=true;
+      /* 官方概率引擎 ke()/Se()/Ge()：所有九宫格结果按原版概率自然随机生成。
+       * 概率：JP1 .0015 / JP2 .00045 / JP3 .00012 / ALL .00003，
+       *       fruit .006 / stack .004 / boss .015 / happy30 .01，
+       *       line 基础 .05 随空转(dry)每抽 +.02 上限 .3，threshold=8；
+       *       first=5~8 抽保底，到点强制中奖并把 dry/first 归零。 */
+      var luck={dry:0,first:0};
+      try{var lr=jparse(sessionStorage.getItem("moyu_luck_v1"),null);if(lr&&typeof lr==="object")luck={dry:Number(lr.dry)||0,first:Number(lr.first)||0};}catch(e){}
+      if(luck.first<=0)luck.first=5+Math.floor(Math.random()*4); // 5~8 抽保底
+      var dry=luck.dry, first=luck.first;
+      var forced=(dry+1>=first); // 保底：本次必中(line)
+      var lineP=forced?1:Math.min(.3,.05+.02*Math.max(0,dry-8+1));
+      var weights=[.0015,.00045,.00012,.00003,.006,.004,.015,.01,lineP];
+      var kinds=["JP1","JP2","JP3","ALL","fruit","stack","boss","happy30","line"];
+      var kind, r=Math.random();
+      if(forced){ kind="line"; }
+      else{
+        var acc=0,i;for(i=0;i<weights.length;i++){acc+=weights[i];if(r<acc)break;}
+        kind=kinds[Math.min(i,kinds.length-1)]; // 落到剩余=空转
+        if(r>=acc)kind="blank";
       }
-      var cells=eggSym?[eggRow*3,eggRow*3+1,eggRow*3+2]:[];
-      if(eggSym){ pay.winningCells=cells; pay.winningLines=[cells]; }
-      return reply({id:id,grid:makeGrid(eggSym,eggRow),luck:{dry:0,first:0},bonus:null,pay:pay});
+      // 概率表总和 <1，上面逐级累加，未命中即 blank（空转）
+      var result=null, pay={coins:0,winningCells:[],winningLines:[],jackpotIndices:[],multipliers:[]};
+      var bonus=null;
+      if(kind==="boss"){
+        result={cells:LINES[Math.floor(Math.random()*5)].cells,sym:BOSS,kind:"boss"}; pay.boss=true;
+      }else if(kind==="happy30"){
+        // 开心30S：官方从 3 行里随机一行做海豚三连
+        result={cells:LINES[Math.floor(Math.random()*3)].cells,sym:HAPPY,kind:"happy30"}; pay.happy30=true;
+      }else if(kind==="fruit"){
+        result={cells:LINES[3].cells,sym:FISH,kind:"fruit"}; bonus="fruit";
+      }else if(kind==="stack"){
+        result={cells:LINES[4].cells,sym:FISH,kind:"stack"}; bonus="stack";
+      }else if(kind==="JP1"||kind==="JP2"||kind==="JP3"){
+        var ji={JP1:1,JP2:0,JP3:2}[kind];
+        result={cells:LINES[ji].cells,sym:FISH,kind:"jp"}; // fish 填满一行=JP
+        pay.jackpotIndices=LINES[ji].cells.slice();
+      }else if(kind==="ALL"){
+        result={cells:[0,1,2,3,4,5,6,7,8],sym:pick(POOL_NOBOSS),kind:"all"}; // 全盘同符号
+        pay.jackpotIndices=[0,1,2,3,4,5,6,7,8];
+      }else if(kind==="line"){
+        var L=pick(LINES.slice(0,3));
+        result={cells:L.cells,sym:pick(BASE8),kind:"line"};
+      }
+      if(result&&result.cells.length===3){
+        pay.winningCells=result.cells.slice();pay.winningLines=[result.cells.slice()];
+      }
+      // 更新 luck：中奖(非 blank)清零 dry/first 并重掷 first；空转 dry+1
+      if(kind==="blank"){
+        luck.dry=Math.min(30,dry+1);
+      }else{
+        luck.dry=0;luck.first=5+Math.floor(Math.random()*4);
+      }
+      try{sessionStorage.setItem("moyu_luck_v1",JSON.stringify(luck));}catch(e){}
+      var grid=makeGrid(result);
+      return reply({id:id,grid:grid,luck:{dry:luck.dry,first:luck.first},bonus:bonus,pay:pay});
     }
     if(p==="fruit"){
       return reply({id:body.id,round:body.round,steps:Math.floor(Math.random()*16)});
