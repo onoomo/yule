@@ -51,10 +51,17 @@
   function wsave(o){ jset(WSTATE,JSON.stringify(o)); }
   function walletItems(o){
     // 注意：progress 必须省略（提供 {} 会触发 Kt() 校验失败，导致钱包无效、余额显示 —、无法进入游戏）
-    var save={v:2,slot:o.slot,revision:o.revision,balance:o.balance,spent:0,
-      rewardClaimed:true,accessGranted:true};
-    var out={"moyu_solo_v1":JSON.stringify(save),"moyu_meta_v1":JSON.stringify({slot:o.slot,data:{}})};
-    return out;
+    // 存档完整回放：solo（余额/进度）与 meta（skin/coin/purchases 等，皮肤购买在这里）都必须持久化，
+    // 否则每次启动返回空模板，买过的皮肤会丢失
+    var solo=o.solo, meta=o.meta;
+    if(typeof solo!=="string"||!solo){
+      solo=JSON.stringify({v:2,slot:o.slot,revision:o.revision,balance:o.balance,spent:0,
+        rewardClaimed:true,accessGranted:true});
+    }
+    if(typeof meta!=="string"||!meta){
+      meta=JSON.stringify({slot:o.slot,data:{}});
+    }
+    return {"moyu_solo_v1":solo,"moyu_meta_v1":meta};
   }
   // 隐身身份：固定「摸鱼玩家」+ 隐身头像(mask:8，右上角仅显示该头像)
   var INCOG={nickname:"摸鱼玩家", avatar:"mask:8"};
@@ -131,12 +138,18 @@
           hallProfile:{nickname:INCOG.nickname,avatar:validAvatar()}});
       }
       if(sub==="save"){
-        // 存档写入：更新 revision / balance（若客户端回传 items）
+        // 存档写入：完整持久化 solo 与 meta（meta 含皮肤/购买记录），并同步 balance/revision
         if(body && body.items && typeof body.items==="object"){
           try{
-            var s=JSON.parse(body.items["moyu_solo_v1"]);
-            if(s && typeof s.balance==="number")o.balance=s.balance;
-            if(s && typeof s.revision==="number")o.revision=s.revision;
+            if(typeof body.items["moyu_solo_v1"]==="string"){
+              o.solo=body.items["moyu_solo_v1"];
+              var s=JSON.parse(o.solo);
+              if(s && typeof s.balance==="number")o.balance=s.balance;
+              if(s && typeof s.revision==="number")o.revision=s.revision;
+            }
+            if(typeof body.items["moyu_meta_v1"]==="string"){
+              o.meta=body.items["moyu_meta_v1"];
+            }
             wsave(o);
           }catch(e){}
         }

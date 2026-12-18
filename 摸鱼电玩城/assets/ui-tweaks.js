@@ -10,17 +10,17 @@
   function jget(k,fb){try{var v=localStorage.getItem(k);return v===null?fb:v}catch(e){return fb}}
   function readState(){ try{return JSON.parse(jget(KEY,"null"))||{}}catch(e){return {}} }
 
-  // 当前顶栏/弹窗要显示的身份：隐身→固定隐身身份；非隐身→自定义资料(选了内置头像才走 atlas)
+  // 顶栏头像：隐身→隐身头像(mask:8)；非隐身→自定义头像(更新资料里选的 mask:N)，没设置则隐藏
   function syncProfile(){
     var o=readState();
     var incog=o.incognito!==false;
-    if(incog){
-      window.__moyuProfile=(o.maskProfile&&o.maskProfile.nickname)?o.maskProfile:{nickname:"摸鱼玩家",avatar:"mask:8"};
-    }else{
-      var rp=o.realProfile;
-      window.__moyuProfile=(rp&&rp.nickname&&/^mask:\d$/.test(rp.avatar||""))?{nickname:rp.nickname,avatar:rp.avatar}:null;
-    }
-    window.__moyuReal=incog?null:(o.realProfile||null);
+    var rp=o.realProfile;
+    window.__moyuProfile=incog
+      ? ((o.maskProfile&&o.maskProfile.nickname)?o.maskProfile:{nickname:"摸鱼玩家",avatar:"mask:8"})
+      : ((rp&&rp.nickname&&/^mask:\d$/.test(rp.avatar||""))?{nickname:rp.nickname,avatar:rp.avatar}:null);
+    window.__moyuTopbarAvatar=incog
+      ? "mask:8"
+      : ((rp&&/^mask:\d$/.test(rp.avatar||""))?rp.avatar:null);
   }
 
   function atlasEl(){
@@ -47,20 +47,20 @@
       if(/暂时无法更新|无法更新|请稍后重试/.test(status.textContent||"")) status.textContent="";
     }
 
-    // 2) 顶栏仅显示头像（无昵称）
+    // 2) 顶栏：隐身显示隐身头像；非隐身显示自定义头像，没有则整体隐藏
     var badge=document.querySelector(".player-badge");
     if(badge){
-      badge.style.setProperty("display","flex","important");
-      var name=document.getElementById("player-name");
-      if(name) name.style.setProperty("display","none","important");
-      var prof=window.__moyuProfile;
-      if(prof){
+      var topAv=window.__moyuTopbarAvatar;
+      if(topAv){
+        badge.style.setProperty("display","flex","important");
         var img=badge.querySelector("img");
         if(!img){ img=document.createElement("img"); img.alt=""; img.referrerPolicy="no-referrer"; badge.prepend(img); }
-        if(paintAtlas(img,prof.avatar)){
+        if(paintAtlas(img,topAv)){
           var use=badge.querySelector("svg use");
           if(use) use.setAttribute("href","#pillow-avatar");
         }
+      }else{
+        badge.style.setProperty("display","none","important");
       }
     }
 
