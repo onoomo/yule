@@ -59,7 +59,7 @@
     st.id="offline-topbar-css";
     st.textContent=
       // —— 顶栏高度改窄：强制覆盖 #arcade-hall 的 --bar（压过所有媒体查询） ——
-      "#arcade-hall{--bar:46px!important}"
+      "#arcade-hall{--bar:40px!important}"
       // 钱包贴最右：恢复官方 margin-left:auto，logo 与钱包之间留空
       +".lobby-bar{justify-content:flex-start!important}"
       +".wallet-badge{margin-left:auto!important;flex-shrink:0}"
