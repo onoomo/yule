@@ -182,7 +182,13 @@
   }
 
   function hex32(){return rid(16)}
-  function makeGrid(){var a=normal.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+  function makeGrid(eggSym,eggRow){
+    var a=normal.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}
+    // 彩蛋抽：把 3 个相同彩蛋符号塞进同一行(grid 行优先)，九宫格转出后自然形成横排三连。
+    // 前端合法符号表 Rg 含 happy30/boss，vh() 校验 9 个符号均在表内，塞入后仍合法。
+    if(eggSym && (eggRow===0||eggRow===1||eggRow===2)){var s=eggRow*3;a[s]=a[s+1]=a[s+2]=eggSym;}
+    return a;
+  }
 
   function reply(body){
     return new Response(JSON.stringify(body),{status:200,headers:{"Content-Type":"application/json"}});
@@ -206,18 +212,19 @@
       var boss=(cnt>=18 && (cnt%22===0 || Math.random()<0.05));
       var happy=!boss && (cnt%11===0 || (cnt>6 && Math.random()<0.05));
       var pay={coins:0,winningCells:[],winningLines:[],jackpotIndices:[],multipliers:[]};
+      var eggSym=null,eggRow=0;
       if(boss){
-        // 老板来巡查：高亮一排格子（官方用 winningCells 描红）
+        // 老板巡查：九宫格第二行塞 3 个 boss，转出横排三连后触发老板动画
+        eggSym="boss"; eggRow=1;
         pay.boss=true;
-        pay.winningCells=[0,1,2];
-        pay.winningLines=[[0,1,2]];
       }else if(happy){
-        // 开心30S：秒表横排三连，触发 30 秒免费投币小游戏（状态机内置，无需额外字段）
+        // 开心30S：九宫格第一行塞 3 个 happy30，秒表横排三连触发 30 秒免费投币
+        eggSym="happy30"; eggRow=0;
         pay.happy30=true;
-        pay.winningCells=[3,4,5];
-        pay.winningLines=[[3,4,5]];
       }
-      return reply({id:id,grid:makeGrid(),luck:{dry:0,first:0},bonus:null,pay:pay});
+      var cells=eggSym?[eggRow*3,eggRow*3+1,eggRow*3+2]:[];
+      if(eggSym){ pay.winningCells=cells; pay.winningLines=[cells]; }
+      return reply({id:id,grid:makeGrid(eggSym,eggRow),luck:{dry:0,first:0},bonus:null,pay:pay});
     }
     if(p==="fruit"){
       return reply({id:body.id,round:body.round,steps:Math.floor(Math.random()*16)});
