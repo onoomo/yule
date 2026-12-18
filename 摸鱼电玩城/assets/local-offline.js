@@ -61,7 +61,11 @@
   var FACE = "https://i0.hdslb.com/bfs/face/" + newSlot() + ".jpg";
   var NICK = "摸鱼玩家";
   function ok(data) { return Promise.resolve({ status: "ok", data: data }); }
-  function getUserProfile() { return ok({ nickname: NICK, avatar: FACE }); }
+  // updateProfile() 读顶层 nickname/avatar（经 B() 校验），其它调用读 data；两种格式都给，避免离线同步失败
+  function getUserProfile() {
+    var p = { nickname: NICK, avatar: FACE };
+    return Promise.resolve({ nickname: NICK, avatar: FACE, status: "ok", data: p });
+  }
   function getAuthorProfile() { return ok({ nickname: "TkRex", avatar: FACE }); }
   function getAuthorRelation() { return ok({ isFollowing: true }); }
   function getVideoUserActions() { return ok({ items: [] }); }
