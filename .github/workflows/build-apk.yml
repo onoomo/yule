@@ -1,0 +1,72 @@
+name: Build Offline APK
+
+# 触发方式：
+# 1. 手动点击 Actions -> Build Offline APK -> Run workflow
+# 2. 推送到 1.0/android/ 目录下的任意改动
+# 3. 打 v* 标签时自动构建并发布到 Release
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '1.0/android/**'
+      - '.github/workflows/build-apk.yml'
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # AGP 9.x 需要 JDK 21
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # 安装 Android SDK 命令行工具并接受许可
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK platform 37 & build-tools
+        run: |
+          sdkmanager --install "platforms;android-37" "build-tools;37.0.0"
+          yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Make gradlew executable
+        working-directory: 1.0/android
+        run: chmod +x gradlew
+
+      - name: Build Debug APK
+        working-directory: 1.0/android
+        run: ./gradlew assembleDebug --stacktrace --no-daemon
+
+      - name: Locate and rename APK
+        id: apk
+        run: |
+          APK=$(find 1.0/android/app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          echo "Found: $APK"
+          cp "$APK" moyu-arcade-offline-1.0.apk
+          echo "path=moyu-arcade-offline-1.0.apk" >> $GITHUB_OUTPUT
+          ls -la moyu-arcade-offline-1.0.apk
+
+      # 每次构建都上传为 Artifact（可在 Actions 页面下载）
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: moyu-arcade-offline-1.0
+          path: moyu-arcade-offline-1.0.apk
+          if-no-files-found: error
+
+      # 打 release 标签时，把 APK 附加到该 Release
+      - name: Attach APK to Release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: moyu-arcade-offline-1.0.apk
