@@ -77,9 +77,19 @@
   function saveRank(a) { try { jset(RK, JSON.stringify(a.slice(0, MAX))); } catch (e) {} }
   function ranked(a) { return a.slice().sort(function (x, y) { return (y.score - x.score) || ((x.ts || 0) - (y.ts || 0)); }); }
   function stamp(ts) { try { var d = new Date(ts || Date.now()); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); } catch (e) { return ""; } }
+  // 当前昵称：跟随隐身/非隐身身份（与 local-backend 的 wallet 状态一致）
+  function currentNick(){
+    try{
+      var w=JSON.parse(jget("moyu_wallet_state_v1","null"));
+      if(w && w.incognito===false) return "摸鱼玩家";             // 非隐身：真实身份
+      if(w && w.maskProfile && w.maskProfile.nickname) return w.maskProfile.nickname; // 隐身：随机身份
+    }catch(e){}
+    return NICK;
+  }
   function listBoard() {
+    var nick=currentNick();
     var list = ranked(loadRank()).map(function (r, i) {
-      return { rank: i + 1, nickname: "我 · " + (r.date || stamp(r.ts)), score: Math.max(0, Math.floor(r.score)) };
+      return { rank: i + 1, nickname: nick + " · " + (r.date || stamp(r.ts)), score: Math.max(0, Math.floor(r.score)) };
     });
     return Promise.resolve({ list: list, total: list.length });
   }
