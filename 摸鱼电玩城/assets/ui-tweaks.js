@@ -159,6 +159,21 @@
   },true);
 
   // —— 顶栏紧凑布局 ——
+  // 进游戏背景跟随已购皮肤：data-office-skin 为 classic/缺省（未选皮肤）→ 推币机机台图；
+  // 选了其他皮肤 → 移除覆盖，官方皮肤背景生效
+  var BG_RULE="body:before{background:radial-gradient(ellipse at 50% 53%,#1b204330 16%,#1d19430c 48%,#0b13343a),url('./assets/machine-2dd7f6239fa7.webp') center 50%/cover no-repeat!important}";
+  function updateBgCss(){
+    var st=document.getElementById("offline-bg-css");
+    if(!st){ st=document.createElement("style"); st.id="offline-bg-css"; (document.head||document.documentElement).appendChild(st); }
+    var os="";
+    try{ os=(document.body&&document.body.dataset&&document.body.dataset.officeSkin)||""; }catch(e){}
+    st.textContent=(os===""||os==="classic")?BG_RULE:"";
+  }
+  function watchBg(){
+    if(!document.body){ document.addEventListener("DOMContentLoaded",watchBg,{once:true}); return; }
+    updateBgCss();
+    try{ new MutationObserver(updateBgCss).observe(document.body,{attributes:true,attributeFilter:["data-office-skin"]}); }catch(e){}
+  }
   function ensureCss(){
     if(document.getElementById("offline-topbar-css")) return;
     var st=document.createElement("style");
@@ -166,7 +181,6 @@
     st.textContent=
       "#arcade-hall{--bar:40px!important}"
       +".lobby-bar{padding-top:0!important}"
-      +"body:before{background:radial-gradient(ellipse at 50% 53%,#1b204330 16%,#1d19430c 48%,#0b13343a),url('./assets/machine-2dd7f6239fa7.webp') center 50%/cover no-repeat!important}"
       +"#viewport:before{background:transparent!important;filter:none!important}"
       +".lobby-bar{justify-content:flex-start!important}"
       +".wallet-badge{margin-left:auto!important;flex-shrink:0}"
@@ -185,6 +199,7 @@
     (document.head||document.documentElement).appendChild(st);
   }
   ensureCss();
+  watchBg();
 
   syncProfile();
   var tries=0;

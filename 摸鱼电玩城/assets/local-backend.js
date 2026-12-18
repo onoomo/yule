@@ -49,6 +49,26 @@
     return o;
   }
   function wsave(o){ jset(WSTATE,JSON.stringify(o)); }
+  /* ---------- 皮肤/装扮同步：钱包 meta ↔ 即玩 outfit(moyu-instant-outfit-v1) ----------
+   * 即玩商店读 outfit.machines/coins(已购 bitmask)，进游戏读 meta.data.machines/coins。
+   * 两边做并集同步：任一边购买过的皮肤，另一边都视为已购买。 */
+  var OUTFIT="moyu-instant-outfit-v1";
+  function syncOutfit(metaStr){
+    try{
+      var m=JSON.parse(metaStr);
+      if(!m||typeof m!=="object") return metaStr;
+      var d=(m.data&&typeof m.data==="object")?m.data:{};
+      var of=jparse(jget(OUTFIT,""),null)||{};
+      var mach=((Number(of.machines)||0)|(Number(d.machines)||0)|1)>>>0;
+      var coins=((Number(of.coins)||0)|(Number(d.coins)||0)|1)>>>0;
+      // 写回 outfit（当前穿戴以 wallet meta 为准）
+      jset(OUTFIT,JSON.stringify({skin:d.skin,coin:d.coin,machines:mach,coins:coins}));
+      // 并集写回 meta（保证 meta.machines 含当前 skin 的 bit，过校验）
+      d.machines=mach; d.coins=coins;
+      m.data=d;
+      return JSON.stringify(m);
+    }catch(e){ return metaStr; }
+  }
   function walletItems(o){
     // 注意：progress 必须省略（提供 {} 会触发 Kt() 校验失败，导致钱包无效、余额显示 —、无法进入游戏）
     // 存档完整回放：solo（余额/进度）与 meta（skin/coin/purchases 等，皮肤购买在这里）都必须持久化，
@@ -61,6 +81,7 @@
     if(typeof meta!=="string"||!meta){
       meta=JSON.stringify({slot:o.slot,data:{}});
     }
+    meta=syncOutfit(meta); // 即玩↔游戏皮肤已购并集互通
     return {"moyu_solo_v1":solo,"moyu_meta_v1":meta};
   }
   // 隐身身份：固定「摸鱼玩家」+ 隐身头像(mask:8，右上角仅显示该头像)
@@ -148,7 +169,7 @@
               if(s && typeof s.revision==="number")o.revision=s.revision;
             }
             if(typeof body.items["moyu_meta_v1"]==="string"){
-              o.meta=body.items["moyu_meta_v1"];
+              o.meta=syncOutfit(body.items["moyu_meta_v1"]); // 购买后立即与即玩 outfit 并集同步
             }
             wsave(o);
           }catch(e){}
