@@ -22,6 +22,32 @@
   function jset(k,v){try{LS.setItem(k,v)}catch(e){}}
   function jparse(s,fb){try{return JSON.parse(s)}catch(e){return fb}}
 
+  /* 净赚币起点归零：官方把累计净赚存在 solo.mini，旧存档带着历史数值（如 +911）
+   * 会导致一开局就不是 0。一次性迁移：mini/miniFront 清零，并打标记避免重复重置进度。 */
+  try{
+    if(!LS.getItem("moyu_net_zero_v1")){
+      function zeroMini(raw){
+        var o=jparse(raw,null);
+        if(!o||typeof o!=="object")return raw;
+        var changed=false;
+        if(typeof o.mini==="number"&&o.mini!==0){o.mini=0;changed=true}
+        if(typeof o.miniFront==="number"&&o.miniFront!==0){o.miniFront=0;changed=true}
+        return changed?JSON.stringify(o):raw;
+      }
+      var all=jparse(jget("moyu_local_cloud_v1",""),null);
+      if(all&&typeof all["moyu_solo_v1"]==="string"){
+        all["moyu_solo_v1"]=zeroMini(all["moyu_solo_v1"]);
+        jset("moyu_local_cloud_v1",JSON.stringify(all));
+      }
+      var ws=jparse(jget("moyu_wallet_state_v1",""),null);
+      if(ws&&typeof ws.solo==="string"){
+        ws.solo=zeroMini(ws.solo);
+        jset("moyu_wallet_state_v1",JSON.stringify(ws));
+      }
+      jset("moyu_net_zero_v1","1");
+    }
+  }catch(e){}
+
   /* ---------- 本地钱包状态（账户 / 隐身身份 / 2000 初始币） ---------- */
   var WSTATE="moyu_wallet_state_v1";
   var NICKS=["摸鱼小猫","划水达人","快乐咸鱼","办公室猫","发呆企鹅","偷懒柴犬","午睡树懒","咖啡续命","佛系青年","摸鱼之王","摆烂高手","企鹅站长","赛博咸鱼","月亮鱼","云朵猫猫"];
