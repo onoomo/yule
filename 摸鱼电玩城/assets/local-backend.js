@@ -116,9 +116,27 @@
       ? {nickname:INCOG.nickname, avatar:INCOG.avatar}
       : realProfileOf(o);
   }
+  function soloOf(str){
+    try{
+      var s=JSON.parse(str);
+      if(s && typeof s.balance==="number" && Number.isFinite(s.balance))
+        return {bal:Math.floor(s.balance), rev:Number(s.revision)||0};
+    }catch(e){}
+    return null;
+  }
   function netProfit(o){
-    var base=2000, bal=Number(o.balance);
-    return Number.isFinite(bal) ? Math.max(0,Math.floor(bal-base)) : 0;
+    // 兼容两种模式：游戏模式经 wallet/save 写 wallet state(o.solo/o.balance)；
+    // 即玩模式经 setCloudStorage 写 moyu_local_cloud_v1。两边按 revision 取最新余额。
+    var best=null;
+    function pick(c, tie){ if(c && (!best || c.rev>best.rev || (tie && c.rev===best.rev))) best=c; }
+    pick(soloOf(o&&o.solo));
+    if(o && Number.isFinite(Number(o.balance))) pick({bal:Math.floor(Number(o.balance)), rev:Number(o&&o.revision)||0});
+    try{
+      var lc=jparse(jget("moyu_local_cloud_v1",""),null);
+      if(lc && typeof lc["moyu_solo_v1"]==="string") pick(soloOf(lc["moyu_solo_v1"]), true);
+    }catch(e){}
+    var bal=best ? best.bal : 0;
+    return bal-100; // 净盈利 = 当前余额 - 起始资金(100)
   }
 
   function hex32(){return rid(16)}
