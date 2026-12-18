@@ -187,6 +187,8 @@
       +".player-badge{gap:.4em!important;flex-shrink:0;min-width:0}"
       +".player-badge #player-name{display:none!important}"
       +".ope-av{border-radius:50%}"
+      +"#office-hub nav .legacy-mode-btn{border-color:#ffce51!important;color:#ffce51!important}"
+      +"#office-hub nav .legacy-mode-btn svg{width:1.15em;height:1.15em}"
       +"@media(max-width:520px){"
       +".lobby-bar{gap:8px!important;padding-inline:8px!important}"
       +".wordmark{font-size:17px!important;gap:.1em!important;flex-shrink:0}"
@@ -201,10 +203,37 @@
   ensureCss();
   watchBg();
 
+  /* ---------- 机台设置里注入「旧版」切换按钮 ---------- */
+  var LEGACY_SVG='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+  function goLegacy(){
+    try{ sessionStorage.setItem("moyu_mode","legacy"); }catch(e){}
+    location.href="./legacy/index.html";
+  }
+  function injectLegacyButton(){
+    var hub=document.getElementById("office-hub");
+    if(!hub) return;
+    var nav=hub.querySelector('nav[aria-label="\u673A\u53F0\u8BBE\u7F6E"]')||hub.querySelector("nav");
+    if(!nav || nav.querySelector('[data-kind="legacy-mode"]')) return;
+    var b=document.createElement("button");
+    b.type="button";
+    b.setAttribute("data-kind","legacy-mode");
+    b.className="legacy-mode-btn";
+    b.innerHTML=LEGACY_SVG+"<span>\u65E7\u7248</span>";
+    b.addEventListener("click",function(e){ e.preventDefault(); e.stopPropagation(); goLegacy(); },true);
+    nav.appendChild(b);
+  }
+
   syncProfile();
   var tries=0;
-  var timer=setInterval(function(){ syncProfile(); applyTweaks(); if(++tries>40) clearInterval(timer); },250);
-  window.addEventListener("DOMContentLoaded",function(){syncProfile();applyTweaks();});
-  window.addEventListener("load",function(){syncProfile();applyTweaks();});
-  document.addEventListener("click",function(){setTimeout(function(){syncProfile();applyTweaks();},60);},true);
+  var timer=setInterval(function(){ syncProfile(); applyTweaks(); injectLegacyButton(); if(++tries>40) clearInterval(timer); },250);
+  window.addEventListener("DOMContentLoaded",function(){syncProfile();applyTweaks();injectLegacyButton();});
+  window.addEventListener("load",function(){syncProfile();applyTweaks();injectLegacyButton();});
+  document.addEventListener("click",function(){setTimeout(function(){syncProfile();applyTweaks();injectLegacyButton();},60);},true);
+  // 弹窗是动态 append 到 body 的，监听 body 直接子节点即可捕获到 #office-hub
+  function watchHub(){
+    if(!document.body){ document.addEventListener("DOMContentLoaded",watchHub,{once:true}); return; }
+    injectLegacyButton();
+    try{ new MutationObserver(injectLegacyButton).observe(document.body,{childList:true}); }catch(e){}
+  }
+  watchHub();
 })();
