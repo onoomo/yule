@@ -79,6 +79,13 @@
    * 即玩商店读 outfit.machines/coins(已购 bitmask)，进游戏读 meta.data.machines/coins。
    * 两边做并集同步：任一边购买过的皮肤，另一边都视为已购买。 */
   var OUTFIT="moyu-instant-outfit-v1";
+  var CREAM=8; // 机器皮肤数组里 cream（午后摸鱼）的索引；官方仅在该皮肤下显示日历/农历/运势与老板动画
+  function normSkin(v){ // 机器皮肤 0..8
+    return (typeof v==="number" && v>=0 && v<=8) ? v : CREAM;
+  }
+  function normCoin(v){ // 金币皮肤数组 0..7，缺省 silver(0)
+    return (typeof v==="number" && v>=0 && v<=7) ? v : 0;
+  }
   function syncOutfit(metaStr){
     try{
       var m=JSON.parse(metaStr);
@@ -87,14 +94,27 @@
       var of=jparse(jget(OUTFIT,""),null)||{};
       var mach=((Number(of.machines)||0)|(Number(d.machines)||0)|1)>>>0;
       var coins=((Number(of.coins)||0)|(Number(d.coins)||0)|1)>>>0;
+      // 当前穿戴皮肤：outfit/meta 谁有有效值用谁，缺省 cream(8)。
+      // 关键：缺 skin 字段会让游戏侧 _[undefined].id 取不到皮肤，导致时间/日历/老板不显示。
+      var skin=normSkin(typeof of.skin==="number"?of.skin:d.skin);
+      var coin=normCoin(typeof of.coin==="number"?of.coin:d.coin);
       // 写回 outfit（当前穿戴以 wallet meta 为准）
-      jset(OUTFIT,JSON.stringify({skin:d.skin,coin:d.coin,machines:mach,coins:coins}));
+      jset(OUTFIT,JSON.stringify({skin:skin,coin:coin,machines:mach,coins:coins}));
       // 并集写回 meta（保证 meta.machines 含当前 skin 的 bit，过校验）
-      d.machines=mach; d.coins=coins;
+      d.skin=skin; d.coin=coin; d.machines=mach; d.coins=coins;
+      if(!(Number(d.purchases)||0)) d.purchases=1| (1<<skin);
       m.data=d;
       return JSON.stringify(m);
     }catch(e){ return metaStr; }
   }
+  // 启动时补齐旧存档里缺失的 skin（否则游戏侧取不到 cream，日历/老板不显示）
+  try{
+    var of0=jparse(jget(OUTFIT,""),null);
+    if(!of0 || typeof of0!=="object") of0={};
+    var sk=normSkin(of0.skin), cn=normCoin(of0.coin);
+    var mm=((Number(of0.machines)||0)|1)>>>0, cc=((Number(of0.coins)||0)|1)>>>0;
+    jset(OUTFIT,JSON.stringify({skin:sk,coin:cn,machines:mm,coins:cc}));
+  }catch(e){}
   function walletItems(o){
     // 注意：progress 必须省略（提供 {} 会触发 Kt() 校验失败，导致钱包无效、余额显示 —、无法进入游戏）
     // 存档完整回放：solo（余额/进度）与 meta（skin/coin/purchases 等，皮肤购买在这里）都必须持久化，
@@ -178,8 +198,26 @@
     if(p==="open"){return reply({seat:hex32()});}
     if(p==="draw"){
       var id=body.id||hex32();
-      return reply({id:id,grid:makeGrid(),luck:{dry:0,first:0},bonus:null,
-        pay:{coins:0,winningCells:[],winningLines:[],jackpotIndices:[],multipliers:[]}});
+      // 彩蛋：老板巡查(pay.boss) 与 开心30S(pay.happy30)。
+      // viewer 里 z.boss?…:z.happy30?… 是互斥三元，两者须错开，不能同一抽都给。
+      // 用会话抽数控制：boss 每 22 抽一次，happy30 每 11 抽一次(22 的倍数让给 boss)，频率适中。
+      var cnt=0;
+      try{ cnt=Number(sessionStorage.getItem("moyu_draw_cnt")||0)+1; sessionStorage.setItem("moyu_draw_cnt",String(cnt)); }catch(e){}
+      var boss=(cnt>=18 && (cnt%22===0 || Math.random()<0.05));
+      var happy=!boss && (cnt%11===0 || (cnt>6 && Math.random()<0.05));
+      var pay={coins:0,winningCells:[],winningLines:[],jackpotIndices:[],multipliers:[]};
+      if(boss){
+        // 老板来巡查：高亮一排格子（官方用 winningCells 描红）
+        pay.boss=true;
+        pay.winningCells=[0,1,2];
+        pay.winningLines=[[0,1,2]];
+      }else if(happy){
+        // 开心30S：秒表横排三连，触发 30 秒免费投币小游戏（状态机内置，无需额外字段）
+        pay.happy30=true;
+        pay.winningCells=[3,4,5];
+        pay.winningLines=[[3,4,5]];
+      }
+      return reply({id:id,grid:makeGrid(),luck:{dry:0,first:0},bonus:null,pay:pay});
     }
     if(p==="fruit"){
       return reply({id:body.id,round:body.round,steps:Math.floor(Math.random()*16)});

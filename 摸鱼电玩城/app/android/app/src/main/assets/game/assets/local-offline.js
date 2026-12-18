@@ -74,7 +74,18 @@
   }
   function getAuthorProfile() { return ok({ nickname: "TkRex", avatar: FACE }); }
   function getAuthorRelation() { return ok({ isFollowing: true }); }
-  function getVideoUserActions() { return ok({ items: [] }); }
+  // 三连状态：离线视为已完成（点赞+投币2+收藏），这样大厅会显示「已三连」与首次三连奖励提示。
+  // 动态回显请求的 bvid，供 app 侧 we()/ge() 校验 videoUserActions。
+  function getVideoUserActions(arg) {
+    var items = [];
+    try {
+      var vs = (arg && arg.videos) || [];
+      for (var i = 0; i < vs.length; i++) {
+        items.push({ bvid: vs[i].bvid, status: "ok", liked: true, favorited: true, coinCount: 2 });
+      }
+    } catch (e) {}
+    return Promise.resolve({ status: "ok", items: items });
+  }
   function navigate() { return Promise.resolve(); }
   function getContainerState() { return Promise.resolve({ immersive: true }); }
   function setContainerMode() { return Promise.resolve(); }
