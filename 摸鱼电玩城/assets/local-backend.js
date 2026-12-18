@@ -37,12 +37,15 @@
   function wstate(){
     var o=jparse(jget(WSTATE,""),null);
     if(!o || !/^[0-9a-f]{64}$/.test(o.account||"")){
-      o={ account:rid(32), maskVersion:1, incognito:true, maskProfile:randProfile(null),
+      o={ account:rid(32), maskVersion:1, incognito:true,
+          realProfile:{nickname:"本地玩家",avatar:""},
           revision:1, balance:2000, slot:rid(16) };
       jset(WSTATE,JSON.stringify(o));
     }
-    // 兼容旧存档：缺省 incognito 时按 maskProfile 是否存在推断
+    // 兼容旧存档：缺省字段补齐
     if(typeof o.incognito!=="boolean") o.incognito=!!o.maskProfile;
+    if(!o.realProfile || typeof o.realProfile.nickname!=="string")
+      o.realProfile={nickname:"本地玩家",avatar:""};
     return o;
   }
   function wsave(o){ jset(WSTATE,JSON.stringify(o)); }
@@ -53,26 +56,34 @@
     var out={"moyu_solo_v1":JSON.stringify(save),"moyu_meta_v1":JSON.stringify({slot:o.slot,data:{}})};
     return out;
   }
-  var REAL={nickname:"摸鱼玩家", avatar:"https://i0.hdslb.com/bfs/face/"+rid(16)+".jpg"};
-  function validAvatar(){return REAL.avatar}
+  // 隐身身份：固定「摸鱼玩家」+ 隐身头像(mask:8，右上角仅显示该头像)
+  var INCOG={nickname:"摸鱼玩家", avatar:"mask:8"};
+  var FACE_URL="https://i0.hdslb.com/bfs/face/"+rid(16)+".jpg";
+  function validAvatar(){return FACE_URL}
+  // 真实身份：持久化、可通过「更新资料」修改（wallet/profile）
+  function realProfileOf(o){
+    var r=o&&o.realProfile;
+    return (r&&r.nickname) ? {nickname:r.nickname, avatar:r.avatar||FACE_URL}
+                           : {nickname:"本地玩家", avatar:FACE_URL};
+  }
   function walletSnapshot(o){
-    // incognito=true -> 隐身随机身份(maskProfile 非 null)；false -> 真实身份(maskProfile=null)
-    var masked=o.incognito!==false && o.maskProfile;
+    // incognito=true -> 隐身固定身份「摸鱼玩家」(maskProfile 非 null)；false -> 真实资料(maskProfile=null)
+    var masked=o.incognito!==false, rp=realProfileOf(o);
     return {
       account:o.account, privateEntry:true, maskVersion:o.maskVersion,
-      maskProfile: masked ? o.maskProfile : null,
+      maskProfile: masked ? INCOG : null,
       hallProfile: masked
-        ? {nickname:o.maskProfile.nickname, avatar:validAvatar()}
-        : {nickname:REAL.nickname, avatar:REAL.avatar},
+        ? {nickname:INCOG.nickname, avatar:validAvatar()}
+        : {nickname:rp.nickname, avatar:rp.avatar},
       shared:true,
       items:walletItems(o)
     };
   }
-  // 榜单展示用的身份：隐身用随机身份，非隐身用真实身份
+  // 榜单展示用的身份：隐身=摸鱼玩家，非隐身=真实资料
   function rankIdentity(o){
-    return (o.incognito!==false && o.maskProfile)
-      ? {nickname:o.maskProfile.nickname, avatar:validAvatar()}
-      : {nickname:REAL.nickname, avatar:REAL.avatar};
+    return (o.incognito!==false)
+      ? {nickname:INCOG.nickname, avatar:INCOG.avatar}
+      : realProfileOf(o);
   }
   function netProfit(o){
     var base=2000, bal=Number(o.balance);
@@ -108,15 +119,13 @@
       var sub=wp.slice(7), o=wstate();
       if(sub==="read"){return reply(walletSnapshot(o));}
       if(sub==="mask"){
-        // 开启隐身/切换随机身份：版本递增，生成与旧身份不同的昵称+头像
-        var cur=o.maskProfile||{nickname:"",avatar:""};
-        var next=randProfile(cur);
+        // 开启隐身：固定「摸鱼玩家」身份 + 隐身头像（不再随机）
         o.maskVersion=(Number(o.maskVersion)||0)+1;
-        o.maskProfile=next;
+        o.maskProfile=INCOG;
         o.incognito=true;
         wsave(o);
-        return reply({maskVersion:o.maskVersion,maskProfile:next,shared:true,
-          hallProfile:{nickname:next.nickname,avatar:validAvatar()}});
+        return reply({maskVersion:o.maskVersion,maskProfile:INCOG,shared:true,
+          hallProfile:{nickname:INCOG.nickname,avatar:validAvatar()}});
       }
       if(sub==="save"){
         // 存档写入：更新 revision / balance（若客户端回传 items）
@@ -140,12 +149,20 @@
       }
       if(sub==="admit"){return reply({changed:false,game:body.game,unlocked:true});}
       if(sub==="profile"){
-        // 关闭隐身/同步真实资料：maskProfile 置 null，回到固定真实身份
+        // 关闭隐身/更新资料：保存新资料到 realProfile（持久化），maskProfile 置 null
+        var prof=body && body.profile;
+        if(prof && typeof prof.nickname==="string" && prof.nickname.trim()){
+          o.realProfile={
+            nickname:prof.nickname.trim().slice(0,24),
+            avatar:(typeof prof.avatar==="string" && prof.avatar) ? prof.avatar : FACE_URL
+          };
+        }
         o.maskVersion=(Number(o.maskVersion)||0)+1;
         o.incognito=false;
         wsave(o);
+        var rp=realProfileOf(o);
         return reply({maskVersion:o.maskVersion,maskProfile:null,shared:true,
-          hallProfile:{nickname:REAL.nickname,avatar:REAL.avatar}});
+          hallProfile:{nickname:rp.nickname,avatar:rp.avatar}});
       }
       if(sub==="mining"){return reply({ok:true,state:{}});}
       if(sub==="profit"){

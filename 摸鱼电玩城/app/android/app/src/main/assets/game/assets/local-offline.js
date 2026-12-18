@@ -59,12 +59,18 @@
 
   /* ---------- 身份 / 关注 / 视频任务：离线全部视为已完成 ---------- */
   var FACE = "https://i0.hdslb.com/bfs/face/" + newSlot() + ".jpg";
-  var NICK = "摸鱼玩家";
+  var NICK = "本地玩家";
   function ok(data) { return Promise.resolve({ status: "ok", data: data }); }
   // updateProfile() 读顶层 nickname/avatar（经 B() 校验），其它调用读 data；两种格式都给，避免离线同步失败
+  // 资料来源：优先持久化的 realProfile（关闭隐身后显示/更新的就是这份），否则默认本地玩家
   function getUserProfile() {
-    var p = { nickname: NICK, avatar: FACE };
-    return Promise.resolve({ nickname: NICK, avatar: FACE, status: "ok", data: p });
+    var rp = null;
+    try {
+      var o = JSON.parse(localStorage.getItem("moyu_wallet_state_v1") || "null");
+      if (o && o.realProfile && o.realProfile.nickname) rp = o.realProfile;
+    } catch (e) {}
+    var p = rp ? { nickname: rp.nickname, avatar: rp.avatar || FACE } : { nickname: NICK, avatar: FACE };
+    return Promise.resolve({ nickname: p.nickname, avatar: p.avatar, status: "ok", data: p });
   }
   function getAuthorProfile() { return ok({ nickname: "TkRex", avatar: FACE }); }
   function getAuthorRelation() { return ok({ isFollowing: true }); }
