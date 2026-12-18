@@ -37,10 +37,12 @@
   function wstate(){
     var o=jparse(jget(WSTATE,""),null);
     if(!o || !/^[0-9a-f]{64}$/.test(o.account||"")){
-      o={ account:rid(32), maskVersion:1, maskProfile:randProfile(null),
+      o={ account:rid(32), maskVersion:1, incognito:true, maskProfile:randProfile(null),
           revision:1, balance:2000, slot:rid(16) };
       jset(WSTATE,JSON.stringify(o));
     }
+    // 兼容旧存档：缺省 incognito 时按 maskProfile 是否存在推断
+    if(typeof o.incognito!=="boolean") o.incognito=!!o.maskProfile;
     return o;
   }
   function wsave(o){ jset(WSTATE,JSON.stringify(o)); }
@@ -51,15 +53,30 @@
     var out={"moyu_solo_v1":JSON.stringify(save),"moyu_meta_v1":JSON.stringify({slot:o.slot,data:{}})};
     return out;
   }
-  function validAvatar(){return "https://i0.hdslb.com/bfs/face/"+rid(16)+".jpg"}
+  var REAL={nickname:"摸鱼玩家", avatar:"https://i0.hdslb.com/bfs/face/"+rid(16)+".jpg"};
+  function validAvatar(){return REAL.avatar}
   function walletSnapshot(o){
+    // incognito=true -> 隐身随机身份(maskProfile 非 null)；false -> 真实身份(maskProfile=null)
+    var masked=o.incognito!==false && o.maskProfile;
     return {
       account:o.account, privateEntry:true, maskVersion:o.maskVersion,
-      maskProfile:o.maskProfile,
-      hallProfile:{nickname:o.maskProfile.nickname, avatar:validAvatar()},
+      maskProfile: masked ? o.maskProfile : null,
+      hallProfile: masked
+        ? {nickname:o.maskProfile.nickname, avatar:validAvatar()}
+        : {nickname:REAL.nickname, avatar:REAL.avatar},
       shared:true,
       items:walletItems(o)
     };
+  }
+  // 榜单展示用的身份：隐身用随机身份，非隐身用真实身份
+  function rankIdentity(o){
+    return (o.incognito!==false && o.maskProfile)
+      ? {nickname:o.maskProfile.nickname, avatar:validAvatar()}
+      : {nickname:REAL.nickname, avatar:REAL.avatar};
+  }
+  function netProfit(o){
+    var base=2000, bal=Number(o.balance);
+    return Number.isFinite(bal) ? Math.max(0,Math.floor(bal-base)) : 0;
   }
 
   function hex32(){return rid(16)}
@@ -91,13 +108,15 @@
       var sub=wp.slice(7), o=wstate();
       if(sub==="read"){return reply(walletSnapshot(o));}
       if(sub==="mask"){
-        // 切换随机身份：版本递增，生成与旧身份不同的昵称+头像
+        // 开启隐身/切换随机身份：版本递增，生成与旧身份不同的昵称+头像
         var cur=o.maskProfile||{nickname:"",avatar:""};
         var next=randProfile(cur);
         o.maskVersion=(Number(o.maskVersion)||0)+1;
         o.maskProfile=next;
+        o.incognito=true;
         wsave(o);
-        return reply({maskVersion:o.maskVersion,maskProfile:next});
+        return reply({maskVersion:o.maskVersion,maskProfile:next,shared:true,
+          hallProfile:{nickname:next.nickname,avatar:validAvatar()}});
       }
       if(sub==="save"){
         // 存档写入：更新 revision / balance（若客户端回传 items）
@@ -120,15 +139,40 @@
         return reply({game:g,unlocked:true,task:{bvid:"BV1local0001",action:"triple"}});
       }
       if(sub==="admit"){return reply({changed:false,game:body.game,unlocked:true});}
-      if(sub==="profile"){return reply({maskVersion:(Number(body.version)||0)+1,maskProfile:null,shared:true,hallProfile:{nickname:"摸鱼玩家",avatar:validAvatar()}});}
+      if(sub==="profile"){
+        // 关闭隐身/同步真实资料：maskProfile 置 null，回到固定真实身份
+        o.maskVersion=(Number(o.maskVersion)||0)+1;
+        o.incognito=false;
+        wsave(o);
+        return reply({maskVersion:o.maskVersion,maskProfile:null,shared:true,
+          hallProfile:{nickname:REAL.nickname,avatar:REAL.avatar}});
+      }
       if(sub==="mining"){return reply({ok:true,state:{}});}
-      if(sub==="profit"){return reply({list:[],total:0});}
+      if(sub==="profit"){
+        // 净盈利榜：把自己排上榜首（rank=1），其余为本地机器人陪衬
+        var me=rankIdentity(o), net=netProfit(o);
+        var bots=[
+          {nickname:"划水冠军",avatar:"mask:0"},{nickname:"办公室猫",avatar:"mask:2"},
+          {nickname:"咖啡续命",avatar:"mask:4"},{nickname:"快乐咸鱼",avatar:"mask:6"},
+          {nickname:"摸鱼之王",avatar:"mask:8"},{nickname:"佛系青年",avatar:"mask:1"},
+          {nickname:"偷懒柴犬",avatar:"mask:3"},{nickname:"发呆企鹅",avatar:"mask:5"}
+        ];
+        var list=[{rank:1,score:net,nickname:me.nickname,avatar:me.avatar}];
+        for(var bi=0;bi<bots.length;bi++){
+          var bs=Math.max(0,net-Math.floor((bi+1)*37));
+          list.push({rank:bi+2,score:bs,nickname:bots[bi].nickname,avatar:bots[bi].avatar});
+        }
+        return reply({rank:1,list:list,total:list.length});
+      }
       return reply({ok:true});
     }
     // 非 wallet/ 的兜底（保留兼容）
     if(p==="entry"){return reply({game:body.game||"pusher",unlocked:true,task:{bvid:"BV1local0001",action:"triple"}});}
     if(p==="admit"){return reply({changed:false,game:body.game,unlocked:true});}
-    if(p==="profit"){return reply({list:[],total:0});}
+    if(p==="profit"){
+      var oo=wstate(), me2=rankIdentity(oo), net2=netProfit(oo);
+      return reply({rank:1,list:[{rank:1,score:net2,nickname:me2.nickname,avatar:me2.avatar}],total:1});
+    }
     return reply({ok:true});
   }
 
