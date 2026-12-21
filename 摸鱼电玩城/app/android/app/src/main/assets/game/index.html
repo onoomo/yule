@@ -1086,7 +1086,8 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
 </style>
 </head>
 <body>
-  <script src="./assets/career-cards.js"></script>
+  <script src="./assets/growth-storage.js"></script>
+  <script type="module" src="./assets/growth-boot.js"></script>
   <svg class="sprites" width="0" height="0" aria-hidden="true">
     <defs>
       <linearGradient id="gold" x1="0" x2=".6" y1="0" y2="1">
@@ -1309,6 +1310,9 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
       <button type="button" id="office-codex-btn" title="查看图鉴"><svg aria-hidden="true"><use href="#hall-book"/></svg>图鉴</button>
       <button type="button" id="office-ach-btn" title="查看成就"><svg aria-hidden="true"><use href="#hall-cup"/></svg>成就</button>
     </nav>
+    <span data-office="1" id="growth-go-album" hidden aria-hidden="true"></span>
+    <span data-office="2" id="growth-go-ach" hidden aria-hidden="true"></span>
+    <span id="hall-level-btn" hidden aria-hidden="true"></span>
     <div class="hall-scroll">
       <div class="hall-inner">
         <div id="hall-check" data-state="ready">
@@ -1842,8 +1846,6 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
             <div class="quest-tabs" role="group" aria-label="任务分类">
               <button type="button" aria-pressed="true" data-task-tab="daily">每日任务</button>
               <button type="button" aria-pressed="false" data-task-tab="growth">成长任务</button>
-              <button type="button" disabled="" title="暂未开放"><svg aria-hidden="true"><use href="#pause-lock"></use></svg>活动任务</button>
-              <button type="button" data-task-tab="level">玩家等级</button>
             </div>
             <div class="quest-summary" data-task-panel="daily">
               <div class="quest-treasure" aria-hidden="true">
@@ -2686,129 +2688,7 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     try{setInterval(function(){updateHallPools();},5000);}catch(e){}
     try{document.addEventListener('visibilitychange',function(){if(!document.hidden){try{updateHallPools();}catch(e){}}});}catch(e){}
 
-    /* ===== 成长中心（忠实移植原版：图鉴/成就/等级/成长任务） ===== */
-(function(){
-  var CARDS=window.__CARDS||[];
-  var sprite=function(e){return '<svg aria-hidden="true"><use href="#'+e+'"/></svg>';};
-  var num=function(e){return Number(e||0).toLocaleString('zh-CN');};
-  var esc=function(e){return String(e==null?'':e).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
-  var meter=function(p,label){return '<span class="gr-meter" role="img" aria-label="'+esc(label)+'"><i style="width:'+Math.min(100,Math.max(0,p*100))+'%"></i></span>';};
-
-  // 原版图鉴：9 系列 × 11 张（共 99），品质按序号分级
-  var SERIES=[["办公日常","闪电咖啡杯 四叶纸巾 老式键盘 无线鼠标 便签日历 红色闹钟 精装文件夹 旋转椅 猫爪订书机 星光台灯 经理金印"],["摸鱼神器","爱心手机 蓝牙耳机 奶茶杯 游戏手柄 瞌睡抱枕 隐身墨镜 橘猫拖鞋 像素掌机 午睡吊床 云朵音箱 至尊按摩椅"],["推币之王","首枚代币 彩虹滑轨 招财爪 九宫幸运 水果转盘 叠叠高 黄金前槽 多线开花 一推到底 快乐时光 小金鱼"],["带薪暴富","工资信封 考勤卡 连消火花 双倍薪水 紫金百搭 免费时光 多连闪电 薪水宝箱 暴富火箭 黄金年终奖 皇冠大奖"],["赛马传奇","幸运蹄铁 赛场门票 发令枪 追风帽 甜心胡萝卜 疾风马鞍 终点旗 闪电小马 冠军花环 白银飞马 赤金赛驹"],["下班时刻","下班铃 打卡机 通勤券 旋转指针 红蓝抉择 加班便当 幸运扇区 连胜奖章 金色电梯 下班之星 自由之翼"],["摸鱼金融","零钱袋 存钱罐 小金豆 摸鱼金条 珠宝秤 行情看板 金库钥匙 吸金磁铁 纯金算盘 钻石保险箱 黄金交易所"],["算力帝国","启动按钮 办公电脑 散热风扇 内存条 双核芯片 独立显卡 水冷机箱 机架服务器 量子核心 超级计算机 云端机房"],["财富传说","第一桶金 白银钱包 珊瑚钱树 红宝石 金算盘珠 幸运锦鲤 紫钻权杖 招财金猫 富豪宝座 百万金库 摸鱼财神"]];
-  var DECK=SERIES.flatMap(function(g,t){return g[1].split(' ').map(function(n,i){return {id:t*11+i,group:t,name:n,quality:i<6?'普通':i<9?'精良':i===9?'稀有':'传说'};});});
-  var SERIES_FIELD=['free','free','pusher','slots','race','wheel','gold','mine','rich'];
-
-  // 原版等级：level = 1 + floor(sqrt(xp/500))
-  var TITLES=[[500,'摸鱼之神'],[300,'财富传说'],[200,'摸鱼大亨'],[150,'集团董事'],[100,'摸鱼总裁'],[80,'部门总监'],[50,'摸鱼经理'],[30,'部门主管'],[20,'资深员工'],[10,'正式员工'],[5,'摸鱼新人'],[1,'实习生']];
-  function levelOf(xp){var lv=1+Math.floor(Math.sqrt(Math.max(0,xp)/500));var t=TITLES.find(function(x){return x[0]<=lv;});return {level:lv,title:t?t[1]:'实习生',min:500*(lv-1)*(lv-1),next:500*lv*lv};}
-
-  // 成就（原版字段：id/name/description/goal/reward）
-  var ACHIEVEMENTS=[
-    {id:0,name:'初次摸鱼',description:'完成任意一次存档玩法',field:'any',goal:1,reward:50},
-    {id:1,name:'暴富新手',description:'玩 1 局带薪暴富机',field:'slots',goal:1,reward:50},
-    {id:2,name:'金市初体验',description:'完成 1 次摸鱼金交易',field:'gold',goal:1,reward:60},
-    {id:3,name:'挖矿学徒',description:'收矿 1 次',field:'mine',goal:1,reward:60},
-    {id:4,name:'赛马新秀',description:'下注 1 场摸鱼赛马',field:'race',goal:1,reward:80},
-    {id:5,name:'常客',description:'累计玩 5 局带薪暴富机',field:'slots',goal:5,reward:150},
-    {id:6,name:'交易熟手',description:'累计摸鱼金交易 10 次',field:'gold',goal:10,reward:200},
-    {id:7,name:'勤劳矿工',description:'累计收矿 10 次',field:'mine',goal:10,reward:200},
-    {id:8,name:'资深马迷',description:'累计下注 10 场赛马',field:'race',goal:10,reward:250},
-    {id:9,name:'图鉴收藏家',description:'点亮 15 张图鉴',field:'_codex',goal:15,reward:300},
-    {id:10,name:'全能摸鱼王',description:'五大玩法全部体验',field:'_all',goal:5,reward:400},
-    {id:11,name:'摸鱼达人',description:'玩家等级达到 Lv.5',field:'_level',goal:5,reward:500}
-  ];
-  // 成长任务（长期累计目标）
-  var TASKS=[
-    {id:0,name:'初来乍到',description:'完成任意 3 次存档玩法',field:'any',goal:3,reward:100},
-    {id:1,name:'小试牛刀',description:'累计摸鱼金交易 5 次',field:'gold',goal:5,reward:150},
-    {id:2,name:'勤劳致富',description:'累计收矿 8 次',field:'mine',goal:8,reward:200},
-    {id:3,name:'手气不错',description:'累计玩带薪暴富机 10 局',field:'slots',goal:10,reward:200},
-    {id:4,name:'长线投资',description:'累计摸鱼金交易 30 次',field:'gold',goal:30,reward:400},
-    {id:5,name:'图鉴新星',description:'点亮 30 张图鉴',field:'_codex',goal:30,reward:500}
-  ];
-
-  var KEY='moyu_career_v1';
-  function load(){var c=null;try{var r=localStorage.getItem(KEY);c=r?JSON.parse(r):null;}catch(e){}if(!c||c.v!==1)c={v:1,achClaimed:0,taskClaimed:0};return c;}
-  function save(c){try{localStorage.setItem(KEY,JSON.stringify(c));}catch(e){}}
-  function plays(){
-    var p={slots:0,gold:0,mine:0,wheel:0,race:0};
-    try{var r=localStorage.getItem('moyu_profile_v1');var o=r?JSON.parse(r):null;if(o&&o.plays)p=Object.assign(p,o.plays);}catch(e){}
-    try{var d=JSON.parse(localStorage.getItem('moyu_daily_v1')||'{}');['slots','gold','mine','wheel'].forEach(function(f){if((d[f]||0)>p[f])p[f]=d[f];});}catch(e){}
-    try{var g=JSON.parse(localStorage.getItem('moyu_gold_state_v1')||'{}');if(g&&Array.isArray(g.trades)&&g.trades.length>p.gold)p.gold=g.trades.length;}catch(e){}
-    p.any=p.slots+p.gold+p.mine+p.wheel+p.race;
-    p._all=[p.slots,p.gold,p.mine,p.wheel,p.race].filter(function(n){return n>0;}).length;
-    return p;
-  }
-  function xpOf(p){return p.any*12+p.gold*6;}
-  function seriesCount(f,p){if(f==='free')return 11;if(f==='rich')return p._all>=5?11:(p.any>0?3:0);return p[f]||0;}
-  function litCount(p){var n=0;DECK.forEach(function(card){if(seriesCount(SERIES_FIELD[card.group],p)>0)n++;});return n;}
-  function val(field,p){if(field==='_codex')return litCount(p);if(field==='_all')return p._all;if(field==='_level')return levelOf(xpOf(p)).level;return p[field]||0;}
-  function bal(){var b=0;try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(w&&w.solo&&typeof w.solo.balance==='number')b=w.solo.balance;}catch(e){}try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var s=c.moyu_solo_v1?(typeof c.moyu_solo_v1==='string'?JSON.parse(c.moyu_solo_v1):c.moyu_solo_v1):null;if(s&&typeof s.balance==='number')b=s.balance;}catch(e){}return b;}
-  function setBal(n){n=Math.max(0,Math.floor(n));try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(!w.solo)w.solo={};w.solo.balance=n;localStorage.setItem('moyu_wallet_state_v1',JSON.stringify(w));}catch(e){}try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var raw=c.moyu_solo_v1;var s=raw?(typeof raw==='string'?JSON.parse(raw):raw):{};s.balance=n;c.moyu_solo_v1=JSON.stringify(s);localStorage.setItem('moyu_local_cloud_v1',JSON.stringify(c));}catch(e){}try{var v=JSON.parse(localStorage.getItem('moyu_wallet_v2')||'{}');v.balance=n;localStorage.setItem('moyu_wallet_v2',JSON.stringify(v));}catch(e){}var el=document.getElementById('hall-balance');if(el)el.textContent=n.toLocaleString('en-US');}
-
-  var root=document.getElementById('growth-center');
-  if(!root)return;
-  var curPage='tasks',curGroup=-1;
-  function tabs(){var t=[['tasks','成长任务'],['album','摸鱼图鉴'],['achievements','我的成就'],['level','玩家等级']];return '<div class="gr-tabs" role="group" aria-label="成长中心">'+t.map(function(x){return '<button type="button" data-page="'+x[0]+'" aria-pressed="'+(curPage===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>';}
-  function banner(p){var L=levelOf(xpOf(p)),pct=L.next>L.min?(xpOf(p)-L.min)/(L.next-L.min):1;return '<div class="gr-banner">'+sprite('hall-cup')+'<div class="gr-level"><div><b>Lv.'+L.level+'</b><strong>'+esc(L.title)+'</strong></div>'+meter(pct,'经验')+'<span>累计经验 '+num(xpOf(p))+'</span></div></div>';}
-  function achRow(a,p,c,isTask){
-    var v=val(a.field,p),ok=v>=a.goal,got=!!((isTask?c.taskClaimed:c.achClaimed)&(1<<a.id));
-    var attr=isTask?'data-task':'data-ach';
-    return '<article class="gr-achievement" data-status="'+(got?'done':ok?'ready':'todo')+'"><div class="gr-medal">'+sprite(isTask?'hall-tasks':'hall-cup')+'</div><div class="gr-main"><h3>'+esc(a.name)+'</h3><p>'+esc(a.description)+'</p><div class="gr-track">'+meter(Math.min(1,v/a.goal),'')+'<span>'+num(Math.min(v,a.goal))+' / '+num(a.goal)+'</span></div></div><div class="gr-prize">'+num(a.reward)+' 枚<button type="button" class="quest-action" '+attr+'="'+a.id+'" '+(ok&&!got?'':'disabled')+'>'+(got?'已领取':ok?'领取':(isTask?'未完成':'未达成'))+'</button></div></article>';
-  }
-  function renderTasks(){var p=plays(),c=load(),earned=0,done=0;TASKS.forEach(function(t){if(c.taskClaimed&(1<<t.id)){earned+=t.reward;done++;}});root.innerHTML='<div class="gr-panel"><div class="games-title"><h2 id="growth-heading">成长任务</h2><span class="speed-stripes" aria-hidden="true"></span><span class="game-count">已解锁 '+done+' / '+TASKS.length+'</span></div>'+tabs()+banner(p)+'<div class="gr-feed"><div class="gr-sub"><h3>长期目标</h3><span>已解锁奖励 '+num(earned)+' 摸鱼币</span></div><div class="gr-list">'+TASKS.map(function(t){return achRow(t,p,c,true);}).join('')+'</div></div></div>';}
-  function renderAch(){var p=plays(),c=load(),done=0;ACHIEVEMENTS.forEach(function(a){if(val(a.field,p)>=a.goal)done++;});root.innerHTML='<div class="gr-panel"><div class="games-title"><h2 id="growth-heading">我的成就</h2><span class="speed-stripes" aria-hidden="true"></span><span class="game-count">已达成 '+done+' / '+ACHIEVEMENTS.length+'</span></div>'+tabs()+banner(p)+'<div class="gr-feed"><div class="gr-list">'+ACHIEVEMENTS.map(function(a){return achRow(a,p,c,false);}).join('')+'</div></div></div>';}
-  function renderAlbum(){var p=plays(),lit=litCount(p);var opts='<option value="-1">全部系列</option>'+SERIES.map(function(g,i){return '<option value="'+i+'" '+(curGroup===i?'selected':'')+'>'+g[0]+'</option>';}).join('');var cards=DECK.filter(function(card){return curGroup<0||card.group===curGroup;}).map(function(card){var cnt=seriesCount(SERIES_FIELD[card.group],p),on=cnt>0,img=CARDS[card.id]?('data:image/webp;base64,'+CARDS[card.id]):'';return '<button type="button" class="gr-card" data-card="'+card.id+'" data-quality="'+card.quality+'" data-lit="'+on+'" aria-label="'+esc(card.name)+'，'+card.quality+'，'+(on?'已点亮':'未发现')+'"><span class="gr-image">'+(img?'<img loading="lazy" decoding="async" alt="" src="'+img+'">':'')+'</span><strong>'+esc(card.name)+'</strong><span class="gr-tier">'+card.quality+'</span></button>';}).join('');root.innerHTML='<div class="gr-panel"><div class="games-title"><h2 id="growth-heading">摸鱼图鉴</h2><span class="speed-stripes" aria-hidden="true"></span><span class="game-count">已发现 '+lit+' / '+DECK.length+'</span></div>'+tabs()+banner(p)+'<div class="gr-content"><div class="gr-toolbar"><label class="gr-selector"><select aria-label="图鉴系列" data-group>'+opts+'</select></label><span>共 '+DECK.length+' 张</span></div><div class="gr-grid gr-feed">'+cards+'</div></div></div>';}
-  function renderLevel(){var p=plays(),L=levelOf(xpOf(p)),lit=litCount(p),ad=ACHIEVEMENTS.filter(function(a){return val(a.field,p)>=a.goal;}).length;var next=L.next>L.min?'<div class="gr-next"><div>下一等级<strong>Lv.'+(L.level+1)+'　'+esc(levelOf(L.next).title)+'</strong></div><span>还差 <b>'+num(L.next-xpOf(p))+'</b> 经验</span></div>':'';root.innerHTML='<div class="gr-panel"><div class="games-title"><h2 id="growth-heading">玩家等级</h2><span class="speed-stripes" aria-hidden="true"></span><span class="game-count">存档成长</span></div>'+tabs()+'<div class="gr-feed">'+banner(p)+next+'<div class="gr-stats"><div>最高单次中奖<b>0 枚</b></div><div>赛马累计获奖<b>'+num(p.race*100)+' 枚</b></div><button type="button" data-page="album">点亮图鉴<b>'+lit+' / '+DECK.length+'</b></button><button type="button" data-page="achievements">达成成就<b>'+ad+' / '+ACHIEVEMENTS.length+'</b></button></div><div class="gr-rules"><h3>怎样获得经验</h3><p>在存档游戏里消费摸鱼币即可积累经验。投币、付费转动、转盘入场、赛马下注、矿机升级与维护都会成长。等级越高，可解锁的成就与成长任务越多。</p></div></div></div>';}
-  function render(){if(curPage==='tasks')renderTasks();else if(curPage==='album')renderAlbum();else if(curPage==='achievements')renderAch();else renderLevel();}
-
-  root.addEventListener('click',function(e){
-    var pg=e.target.closest('[data-page]');if(pg){curPage=pg.getAttribute('data-page');render();return;}
-    var tb=e.target.closest('[data-task]');if(tb&&!tb.disabled){var t=TASKS[+tb.getAttribute('data-task')],c=load();if(!(c.taskClaimed&(1<<t.id))){c.taskClaimed|=(1<<t.id);save(c);setBal(bal()+t.reward);render();}return;}
-    var ab=e.target.closest('[data-ach]');if(ab&&!ab.disabled){var a=ACHIEVEMENTS[+ab.getAttribute('data-ach')],c2=load();if(!(c2.achClaimed&(1<<a.id))){c2.achClaimed|=(1<<a.id);save(c2);setBal(bal()+a.reward);render();}return;}
-    var cd=e.target.closest('.gr-card');if(cd){var card=DECK[+cd.getAttribute('data-card')],p=plays(),cnt=seriesCount(SERIES_FIELD[card.group],p),on=cnt>0,img=CARDS[card.id]?('data:image/webp;base64,'+CARDS[card.id]):'';var dlg=document.createElement('dialog');dlg.className='cab-notice';dlg.innerHTML='<div class="profile-content"><h2>'+esc(card.name)+'</h2>'+(img?'<img src="'+img+'" alt="" style="width:120px;height:120px;margin:10px auto">':'')+'<p>'+card.quality+' · '+(on?'已点亮':'未发现（'+num(cnt)+' / 11）')+'</p><button class="action" type="button">关闭</button></div>';document.body.appendChild(dlg);dlg.querySelector('button').onclick=function(){dlg.close();dlg.remove();};dlg.showModal();}
-  });
-  root.addEventListener('change',function(e){if(e.target.matches('[data-group]')){curGroup=+e.target.value;renderAlbum();}});
-
-  // ===== 视图切换：大厅 / 任务中心 / 成长中心 =====
-  var navHome=document.getElementById('hall-home-btn'),navTask=document.getElementById('hall-tasks-btn'),navCodex=document.getElementById('office-codex-btn'),navAch=document.getElementById('office-ach-btn');
-  var active='home';
-  function showView(v,btn){
-    active=v;
-    var onGrowth=(v==='growth'),onTask=(v==='task');
-    root.hidden=!onGrowth;
-    if(_taskWrap)_taskWrap.style.display=onTask?'block':'none';
-    if(_mainGamesTitle)_mainGamesTitle.style.display=((onTask||onGrowth)?'none':'');
-    if(_mainGameList)_mainGameList.style.display=((onTask||onGrowth)?'none':'');
-    [navHome,navTask,navCodex,navAch].forEach(function(b){if(b)b.removeAttribute('aria-current');});
-    var cur=onGrowth?btn:(onTask?navTask:navHome);if(cur)cur.setAttribute('aria-current','page');
-    try{var sc=document.querySelector('.hall-scroll');if(sc)sc.scrollTop=0;}catch(e){}
-    if(onTask)_paintTaskLocal();
-  }
-  function openGrowth(page,btn){curPage=page;showView('growth',btn);render();}
-  if(navHome)navHome.addEventListener('click',function(){showView('home');});
-  if(navTask)navTask.addEventListener('click',function(){showView('task');});
-  if(navCodex)navCodex.addEventListener('click',function(){openGrowth('album',navCodex);});
-  if(navAch)navAch.addEventListener('click',function(){openGrowth('achievements',navAch);});
-
-  // 任务中心 tab：每日 / 成长 / 玩家等级（成长与等级跳到成长中心对应页）
-  if(_taskWrap){
-    var tabBtns=_taskWrap.querySelectorAll('[data-task-tab]');
-    tabBtns.forEach(function(b){
-      b.addEventListener('click',function(){
-        var tab=b.getAttribute('data-task-tab');
-        if(tab==='growth'){openGrowth('tasks',navTask);return;}
-        if(tab==='level'){openGrowth('level',navTask);return;}
-        tabBtns.forEach(function(x){x.setAttribute('aria-pressed','false');});
-        b.setAttribute('aria-pressed','true');
-        _taskWrap.querySelectorAll('[data-task-panel]').forEach(function(el){el.style.display=(el.getAttribute('data-task-panel')==='daily')?'':'none';});
-      });
-    });
-  }
-  var _prevBack=window.__neoTaskBack;
-  window.__neoTaskBack=function(){if(active!=='home'){showView('home');return true;}return _prevBack?_prevBack():false;};
-})();
+    
 
   })();
   </script>
