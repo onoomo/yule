@@ -1,6 +1,6 @@
 /*! 引导层：原样调用原版 growth-ui 的 openGrowth 管理全屏页（图鉴 / 成就 / 玩家等级）。
  *  任务中心（每日/成长 tabs）已交由原版 daily-ui 的 mountDaily() 接管，见 daily-boot.js。 */
-import { openGrowth } from './growth-ui-SFMLXHYR.js';
+import { openGrowth } from './growth-ui-WXUCJTHX.js';
 
 (function(){
   var root=document.getElementById('growth-center');
@@ -21,7 +21,7 @@ import { openGrowth } from './growth-ui-SFMLXHYR.js';
     root.hidden=!onGrowth;
     // 任务视图与全屏成长页互斥：切到全屏成长页时隐藏任务中心；回大厅时都隐藏
     var taskWrap=document.getElementById('neo-task-wrap');
-    if(taskWrap)taskWrap.style.display=(v==='task')?'block':'none';
+    if(taskWrap)taskWrap.style.display=(v==='task')?'flex':'none';
     try{var hi=document.querySelector('.hall-inner');var a=hi&&hi.querySelector('.game-list');var b=hi&&hi.querySelector('.games-title');var c=document.querySelector('.hall-panorama');[a,b,c].forEach(function(x){if(x)x.style.display=((onGrowth||v==='task')?'none':'');});}catch(e){}
     [navHome,navTask,navCodex,navAch].forEach(function(x){if(x)x.removeAttribute('aria-current');});
     var cur=onGrowth?growthBtn:(v==='task'?navTask:navHome);if(cur)cur.setAttribute('aria-current','page');

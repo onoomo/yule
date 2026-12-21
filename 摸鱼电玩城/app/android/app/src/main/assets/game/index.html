@@ -235,89 +235,6 @@ else{W.addEventListener("load",arm,false);}
 .hall-pool b{font:700 1.12em/1 Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.015em;color:#ffe27c;margin-left:.18em}
 .mine-caption{white-space:nowrap}
 
-/* ===== 离线版任务中心样式（复制自在线版） ===== */
-#task-center{flex:none;min-width:0;padding-bottom:18px;--q-cyan:#8ffff3;--q-soft:#c4cff8;--q-gold:#ffdf74;font-size:clamp(14px,1.76cqi,18px);font-variant-numeric:tabular-nums}
-#task-center .games-title{margin-bottom:clamp(12px,2svh,22px)}
-#task-center .game-count{font-size:clamp(12px,1.45cqi,15px)}
-.quest-tabs,.quest-tabs button,.quest-summary,.quest-status strong,.quest-value,.quest-row,.quest-icon{display:flex;align-items:center}
-.quest-tabs{gap:clamp(16px,3cqi,40px);border-bottom:1px solid #8e9de652}
-.quest-tabs button{position:relative;justify-content:center;gap:.45em;padding:0 .35em .7em;font-weight:650;color:var(--q-cyan);font-size:1.05em}
-.quest-tabs button:disabled{cursor:not-allowed;color:#aab6e4;opacity:.86}
-.quest-tabs button svg{width:.88em;height:.88em}
-.quest-tabs [aria-pressed]:after{content:"";position:absolute;bottom:-1px;left:1%;width:98%;height:3px;border-radius:2px;background:#61fbef;box-shadow:0 0 10px #23e5e789}
-.quest-summary{isolation:isolate;position:relative;overflow:hidden;margin-top:1em;min-height:clamp(82px,11.3cqi,120px);padding:.6em 2.4cqi;gap:2.5cqi;border-radius:18px;border:1px solid #ab9afa;background:radial-gradient(ellipse at 12% 110%,#a850ec70,transparent 44%),linear-gradient(110deg,#3c2f89,#5445ad 35%,#354082 79%,#334295);box-shadow:inset 0 2px #dce4ff26,0 4px #10133985}
-.quest-summary:before{content:"";position:absolute;z-index:-1;inset:0;opacity:.42;background:linear-gradient(117deg,transparent 21%,#c5ecff23 21% 27%,transparent 27% 28%,#deedff1c 28% 29%,transparent 29% 85%,#baa2ff28 85%),radial-gradient(#bcb0ff7a .9px,transparent 1.1px) 0 0 / 8px 8px;mask-image:linear-gradient(90deg,black,transparent 53%,black)}
-.quest-treasure{width:clamp(68px,10cqi,110px);flex:none}
-.quest-treasure svg{width:100%;height:auto;filter:drop-shadow(0 4px 0 #15164469)}
-.quest-status{font-size:.92em;font-weight:650;line-height:1.2;white-space:nowrap}
-.quest-status strong{margin-top:.22em;gap:.23em;font:bold 1.85em/1.05 var(--round);color:#ffe474;text-shadow:0 2px #572464}
-.quest-status small{font-size:.6em;color:#efeaff}
-.quest-meter{margin:0 auto;width:32%;font-weight:600;font-size:.9em;color:#e3eaff}
-.quest-meter div{margin-top:.5em;border-radius:10px;padding:3px;background:#14173e;box-shadow:0 1px #9e9ff194}
-.quest-meter i{display:block;height:.58em;border-radius:inherit;background:linear-gradient(90deg,#15bec4,#82feec);box-shadow:inset 0 2px #b2ffef8a;transition:width .3s ease}
-.quest-action{min-width:6.2em;min-height:2.45em;padding:.4em .65em;border-radius:12px;font-weight:750;white-space:nowrap;color:#4e2a02;font-size:.94em;background:linear-gradient(#fff399,#ffd451 53%,#ffbc31 54%,#ffb52a);border:1px solid #ffed94;box-shadow:0 3px #c56b27,0 4px 0 1px #191340,inset 0 1px #ffffdb}
-.quest-summary .quest-action{min-height:2.6em;font-size:1em}
-.quest-action:enabled:active{transform:translateY(2px);box-shadow:0 1px #2f2958}
-.quest-action:disabled,.quest-row[data-status=claimed] .quest-action{background:#222558a6;color:#b3bcde;box-shadow:none;border-color:#a8b9f33b;cursor:default;opacity:1}
-.quest-list{display:grid;gap:clamp(8px,1.2svh,14px)}
-.quest-row{padding:.6em 2.4cqi;gap:1.6cqi;min-height:clamp(62px,8.3cqi,88px);border-radius:14px;background:linear-gradient(115deg,#38457e,#273262 54%,#2f3870);border:1px solid #6978bc91;box-shadow:0 3px #10143e88,inset 0 1px #adc6ff1f}
-.quest-row[data-status=ready]{border-color:#65edd4aa;background:linear-gradient(110deg,#285777,#244368 52%,#293967)}
-.quest-row[data-status=todo] .quest-action:enabled{color:#b8fcff;background:linear-gradient(#325882,#253c6d);border-color:#71d7ef;box-shadow:0 3px #15224c,inset 0 1px #a6eeff33}
-.quest-icon{justify-content:center;width:3.05em;height:3.05em;flex:none;border-radius:25%;background:#10163f60;box-shadow:inset 0 2px 2px #13154080,0 1px #a2b7ff34}
-.quest-icon svg{width:87%;height:87%;filter:drop-shadow(0 2px #15123566)}
-.quest-name{flex:1;line-height:1.36}
-.quest-name b{font-size:1.04em}
-.quest-name span{display:block;font-size:clamp(12px,.84em,16px);color:var(--q-soft);margin-top:.15em}
-.quest-progress{font:600 .92em var(--round);text-align:right;color:var(--q-soft);white-space:nowrap}
-.quest-row:not([data-status=todo]) .quest-progress{color:var(--q-cyan)}
-.quest-value{gap:.25em;width:18%;justify-content:center;color:var(--q-gold);font:bold 1.14em var(--round)}
-.quest-value svg{width:1.15em;height:1.15em}
-.quest-action:enabled:hover{filter:brightness(1.11)}
-#task-center{padding-bottom:10px}
-.quest-summary{gap:2.1cqi;padding:8px 3cqi;min-height:76px;border-radius:14px}
-.quest-treasure{width:18cqi}
-.quest-status{font-size:13px}
-.quest-status strong{font-size:22px}
-.quest-meter{display:none}
-.quest-summary .quest-action{min-width:5.5em;margin-left:auto}
-.quest-tabs{justify-content:space-between;gap:0}
-.quest-tabs button{font-size:clamp(13px,4cqi,16px);padding-inline:1.4cqi;gap:1cqi}
-.quest-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-rows:auto auto;gap:0 2cqi;padding:9px 2.45cqi;min-height:66px;border-radius:12px}
-.quest-icon{grid-area:1/1/3/2;width:clamp(32px,10.8cqi,44px);height:auto;aspect-ratio:1}
-.quest-name{grid-area:1/2/3/3}
-.quest-name b{font-size:clamp(14px,4cqi,16px)}
-.quest-name span{font-size:clamp(11px,3.25cqi,14px)}
-.quest-value{width:auto;grid-area:1/3;gap:2px;font-size:15px}
-.quest-progress{grid-area:2/3;font-size:11px;text-align:center}
-.quest-row .quest-action{grid-area:1/4/3/5;font-size:13px;min-width:4.9em;min-height:35px;padding-inline:6px;border-radius:10px}
-.quest-treasure{width:15cqi}
-.quest-icon{display:none}
-.quest-row{grid-template-columns:minmax(0,1fr) auto auto;column-gap:2.3cqi}
-.quest-name{grid-column:1}
-.quest-value,.quest-progress{grid-column:2}
-.quest-row .quest-action{grid-column:3}
-#task-center .games-title{gap:8px}
-.quest-meter i{transition:none}
-.hall-inner.task-view #hall-check{display:none}
-#task-center{font-size:clamp(14px,min(2.12svh,1.79cqi),18px);padding-bottom:12px}
-#task-center .games-title{margin-bottom:clamp(8px,1.4svh,17px)}
-.quest-tabs button{padding-bottom:.48em}
-.quest-summary{min-height:0;padding-block:.35em;margin-top:.72em}
-.quest-treasure{width:clamp(56px,10svh,100px)}
-.quest-list{gap:clamp(7px,1.06svh,12px)}
-.quest-row{min-height:clamp(54px,8.45svh,88px);padding-block:.36em}
-.quest-icon{width:2.95em;height:2.95em}
-.quest-list{gap:8px}
-#task-center .games-title{font-size:21px;height:27px;margin-bottom:9px}
-.quest-tabs button{padding-bottom:.38em}
-.quest-icon{width:2.65em;height:2.65em}
-.quest-status strong{font-size:1.65em}
-.quest-row{padding-block:6px;min-height:54px}
-.mn-meter>div:first-child{display:flex;align-items:center;justify-content:space-between;font-size:.92em}
-
-
-
-
 /* ===== 离线版4款游戏原版玩法弹窗样式（提取自在线版） ===== */
 #neo-slots-guide,#neo-wheel-guide,#neo-mine-guide,#neo-gold-guide,#neo-race-guide{
   --top:max(env(safe-area-inset-top),var(--toy-top,0px));
@@ -731,6 +648,10 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
 #growth-center .neo-task-tabs button{position:relative;justify-content:center;padding:0 .35em .55em;font-weight:650;color:#8ffff3;font-size:clamp(13px,4cqi,16px)}
 #growth-center .neo-task-tabs button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;left:6%;width:88%;height:3px;border-radius:2px;background:#61fbef;box-shadow:0 0 10px #23e5e789}
 
+/* 离线版兼容：新版 panels 使用 size container query，需为任务/图鉴容器提供确定高度（等价原版 .hall-room） */
+.hall-inner{display:flex;flex-direction:column;flex:1;min-height:0;margin:0}
+#neo-task-wrap{display:flex;flex-direction:column;flex:1;min-height:0}
+#growth-center{flex:1;min-height:0}
 </style>
 </head>
 <body>
@@ -1554,55 +1475,29 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
 
         </div>
         <!-- 离线版任务中心（主界面原生，复用顶栏+公告栏外壳） -->
-        <div id="neo-task-wrap" style="display:none"><div id="task-center" aria-labelledby="tasks-heading">
+        <div id="neo-task-wrap" style="display:none"><div id="task-center" hidden aria-labelledby="tasks-heading">
             <div class="games-title">
               <h2 id="tasks-heading">任务中心</h2>
               <span class="speed-stripes" aria-hidden="true"></span>
               <span class="game-count">北京时间 00:00 更新</span>
             </div>
             <div class="quest-tabs" role="group" aria-label="任务分类">
-              <button type="button" aria-pressed="true" data-task-tab="daily">每日任务</button>
-              <button type="button" aria-pressed="false" data-task-tab="growth">成长任务</button>
+              <button type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#hall-tasks"/></svg>每日任务</button>
+              <button type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#hall-cup"/></svg>成长任务</button>
             </div>
-            <div class="quest-summary" data-task-panel="daily">
-              <div class="quest-treasure" aria-hidden="true">
-                <svg viewBox="0 0 120 100">
-                  <path fill="#80ffeb" d="m12 14 2 8 7 3-7 2-2 7-2-7-7-2 7-3zM98 49l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"></path>
-                  <path fill="#fff3a7" d="m91 1 3 9 9 3-9 3-3 9-3-9-9-3 9-3zm22 33 1 5 5 1-5 2-1 5-2-5-4-2 4-1zM9 63l2 6 6 2-6 2-2 6-2-6-5-2 5-2z"></path>
-                  <ellipse cx="61" cy="89" rx="46" ry="6" fill="#181041" opacity=".5"></ellipse>
-                  <g stroke="#251947" stroke-width="3" stroke-linejoin="round">
-                    <path d="M23 58V31Q26 18 37 18h49q10 1 11 13v26" fill="#fa8553"></path>
-                    <rect x="26" y="28" width="68" height="37" rx="8" fill="#672350" stroke="#ffdc69"></rect>
-                    <use href="#token" x="31" y="30" width="30" height="31"></use>
-                    <use href="#token" x="59" y="29" width="31" height="32"></use>
-                    <use href="#token" x="40" y="12" width="42" height="44" transform="rotate(12 61 34)"></use>
-                    <path d="M20 55h80l-5 30-7 4H32l-7-4z" fill="#e83e5d"></path>
-                    <path d="M25 68h70l-2 12H27z" stroke="none" fill="#ff7656"></path>
-                    <path d="M31 58h9l3 30H32zm58 0h-9l-3 30h11z" fill="#ffc33c" stroke-width="2"></path>
-                    <rect x="17" y="50" width="86" height="11" rx="4" fill="url(#face-gold)"></rect>
-                    <path d="M49 55h22v16L60 78 49 71z" fill="#ffda53"></path>
-                    <path d="m60 58 5 6-5 7-5-7z" fill="#5effeb" stroke-width="2"></path>
-                  </g>
-                </svg>
-              </div>
+            <div class="quest-summary">
+              <div class="quest-treasure" aria-hidden="true"></div>
               <div class="quest-status"><span>今日已领</span>
-                <strong><svg aria-hidden="true"><use href="#token"></use></svg><b data-earned="">0</b><small>/ <span data-total="">200</span></small></strong>
+                <strong><svg aria-hidden="true"><use href="#token"/></svg><b data-earned>0</b><small>/ <span data-total>200</span></small></strong>
               </div>
-              <div class="quest-meter"><span data-completed="">已完成 5 / 5</span><div><i style="width: 100%;"></i></div></div>
-              <button class="quest-action" data-claim="all" type="button">一键领取</button>
+              <div class="quest-meter">
+                <span data-completed></span>
+                <div class="quest-slots" aria-hidden="true"></div>
+              </div>
+              <button class="quest-action" data-claim="all" disabled type="button">一键领取</button>
             </div>
-            <p id="task-feedback" role="status" data-task-panel="daily">完成任务后回到本页领取奖励，每天 0 点刷新。</p>
-            <div class="quest-list" role="list" aria-label="每日任务" data-task-panel="daily"><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg aria-hidden="true"><use href="#hall-tasks"></use></svg></span><div class="quest-name"><b>摸鱼打卡</b><span>今天登录电玩城</span></div>
-      <span class="quest-progress">1 / 1</span><strong class="quest-value"><svg aria-hidden="true"><use href="#token"></use></svg>+20</strong>
-      <button type="button" class="quest-action" data-claim="checkin" aria-label="摸鱼打卡，领取">领取</button></div><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg viewBox="0 0 52 52" fill="none" stroke="#121737" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-4l29-7q4-1 4 3v10" fill="#ff9360"></path><path d="M11 16h32" stroke="#fff7bf" stroke-width="4"></path><rect x="4" y="14" width="42" height="32" rx="7" fill="url(#hall-lilac)"></rect><path d="M11 20h26M10 40h27" stroke="#413d9b" stroke-dasharray="3 4"></path><rect x="29" y="24" width="20" height="13" rx="5" fill="#8ff9f2"></rect><circle cx="36" cy="30.5" r="2.4" fill="#fff"></circle><use href="#token" x="12" y="1" width="22" height="23"></use></svg></span><div class="quest-name"><b>落袋为安</b><span>推币机提币 1 次</span></div>
-      <span class="quest-progress">1 / 1</span><strong class="quest-value"><svg aria-hidden="true"><use href="#token"></use></svg>+30</strong>
-      <button type="button" class="quest-action" data-claim="cashout" aria-label="落袋为安，领取">领取</button></div><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg viewBox="0 0 52 52" fill="none" stroke="#121737" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><use href="#token" x="0" y="20" width="31" height="32"></use><use href="#token" x="19" y="16" width="31" height="32"></use><use href="#token" x="8" width="34" height="36" transform="rotate(-12 25 18)"></use></svg></span><div class="quest-name"><b>投币热身</b><span>推币机投币 30 枚</span></div>
-      <span class="quest-progress">30 / 30</span><strong class="quest-value"><svg aria-hidden="true"><use href="#token"></use></svg>+40</strong>
-      <button type="button" class="quest-action" data-claim="paid" aria-label="投币热身，领取">领取</button></div><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg viewBox="0 0 52 52" fill="none" stroke="#121737" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="46" height="40" rx="8" fill="url(#hall-red)"></rect><rect x="7" y="12" width="38" height="27" rx="4" fill="#161d4d"></rect><path d="M20 15v21M32 15v21" stroke="#617abe"></path><use href="#bulb-star" x="7" y="19" width="13" height="13"></use><use href="#bulb-star" x="19" y="19" width="14" height="13"></use><use href="#bulb-star" x="32" y="19" width="13" height="13"></use><path d="M15 42h22" stroke="#ffdfa2" stroke-dasharray="1 4"></path></svg></span><div class="quest-name"><b>转个不停</b><span>推币机九宫格转 5 次</span></div>
-      <span class="quest-progress">5 / 5</span><strong class="quest-value"><svg aria-hidden="true"><use href="#token"></use></svg>+50</strong>
-      <button type="button" class="quest-action" data-claim="spins" aria-label="转个不停，领取">领取</button></div><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg viewBox="0 0 52 52" fill="none" stroke="#121737" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m24 32-13 15h30L29 32" fill="url(#hall-lilac)"></path><circle cx="26" cy="24" r="21" fill="#ffbe39"></circle><circle cx="26" cy="24" r="17" fill="#6859f1"></circle><path d="M9 24a17 17 0 0 1 17-17v34a17 17 0 0 0 17-17z" fill="#4cf5db"></path><path d="M14 12l24 24m0-24L14 36M9 24h34M26 7v34" stroke-width="1.5"></path><use href="#token" x="17" y="15" width="18" height="19"></use><path d="M19 2h14l-7 12z" fill="#ff5875"></path></svg></span><div class="quest-name"><b>准点下班</b><span>下班转盘转 1 次</span></div>
-      <span class="quest-progress">1 / 1</span><strong class="quest-value"><svg aria-hidden="true"><use href="#token"></use></svg>+60</strong>
-      <button type="button" class="quest-action" data-claim="wheel" aria-label="准点下班，领取">领取</button></div></div>
+            <p id="task-feedback" role="status">正在同步今日进度…</p>
+            <div class="quest-list" role="list" aria-label="每日任务"></div>
           </div></div>
 
         <!-- 离线版成长中心：图鉴 / 成就 / 等级 / 成长任务（原版结构） -->
@@ -2354,7 +2249,9 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     function _showTaskView(on){
       _taskViewOn=on;
       if(!_taskWrap)return;
-      _taskWrap.style.display=on?'block':'none';
+      _taskWrap.style.display=on?'flex':'none';
+      var _tc=_taskWrap.querySelector('#task-center');
+      if(_tc)_tc.hidden=!on;
       try{var _inner=_taskWrap.parentElement; if(_inner) _inner.classList.toggle('task-view', on);}catch(e){}
       if(_mainGamesTitle)_mainGamesTitle.style.display=on?'none':'';
       if(_mainGameList)_mainGameList.style.display=on?'none':'';

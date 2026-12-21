@@ -131,6 +131,8 @@
       if(f==='free'){cnt=goal;}
       var first=safe(c.discFirst[i]||0);
       if(!first&&cnt>=goal){first=Date.now()-Math.floor(Math.random()*86400000*30);}
+      // 原版点亮卡片即首次升级到 Lv.1，保证已发现卡显示等级徽章而非锁
+      if(first&&!levels[i]){levels[i]=1;c.levels[i]=1;try{localStorage.setItem(KEY,JSON.stringify(c));}catch(e){}}
       var foil=safe(c.discFoil[i]||0);
       return {first:first,foil:foil,count:Math.min(goal,cnt),goal:goal,best:0,source:(card.name+' · '+({free:'办公签到',free2:'摸鱼日常',pusher:'推币机投币',slots:'带薪暴富机',race:'赛马下注',wheel:'下班转盘',gold:'摸鱼金成交',mine:'矿场收矿',rich:'资产成长'}[f]||'玩法')+'（枚）')};
     });
@@ -145,7 +147,7 @@
     return {
       v:2,xp:Math.max(0,Math.floor(xp)),balance:Math.max(0,Math.floor(bal)),revision:safe(c.revision),
       best:0,race:Math.floor((p.race||0)*100),foilBps:foilRate(lit,totalLevels),
-      tickets:{slots:0,pusher:0},grand:null,guest:false,ready:true,
+      tickets:{slots:0,pusher:0},grand:{machine:'pusher',day:Math.floor((Date.now()+288e5)/864e5),amount:0},guest:false,ready:true,
       levels:levels,prices:prices,discoveries:disc,achievements:ach
     };
   }

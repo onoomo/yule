@@ -1,4 +1,4 @@
-/*! 引导层：原样调用原版 daily-ui-NERBYMXF.js 的 mountDaily() 接管任务中心外壳。
+/*! 引导层：原样调用原版 daily-ui-2YZQLTKU.js 的 mountDaily() 接管任务中心外壳。
  *  外壳（任务中心标题栏 + tabs + 每日/成长）完全由原版逻辑管理，不改原版脚本。 */
 (function(){
   var center=document.getElementById('task-center');
@@ -39,7 +39,7 @@
   function mount(){
     if(mounted)return mountPromise||Promise.resolve();
     mounted=true;
-    mountPromise=import('./daily-ui-NERBYMXF.js').then(function(mod){
+    mountPromise=import('./daily-ui-2YZQLTKU.js').then(function(mod){
       ctrl=new AbortController();
       mod.mountDaily({
         root:center,

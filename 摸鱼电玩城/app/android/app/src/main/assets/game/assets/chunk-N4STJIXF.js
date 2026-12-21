@@ -1,0 +1,2 @@
+/*! © 摸鱼电玩城 · 派大猩Pro · UID 32701083 · Toy 66018575907840 | 原创部分禁止擅自转载 / No unauthorized redistribution. */
+var o=new Map;function h(c,f,l){let{url:e,offset:n=0,length:a}=f;if(!o.has(e)){let t=new AbortController,i=setTimeout(()=>t.abort(),15e3);o.set(e,fetch(e,{signal:t.signal}).then(r=>{if(!r.ok)throw Error("\u97F3\u9891\u52A0\u8F7D\u5931\u8D25");return r.arrayBuffer()}).finally(()=>clearTimeout(i)).catch(r=>{throw o.delete(e),r}))}return o.get(e).then(t=>(l?.throwIfAborted(),c.decodeAudioData(t.slice(n,a===void 0?void 0:n+a))))}export{h as a};
