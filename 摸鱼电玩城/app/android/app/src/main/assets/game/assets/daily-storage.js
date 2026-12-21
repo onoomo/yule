@@ -1,4 +1,4 @@
-/*! 本地 storage 适配层：为原版 daily-ui-NERBYMXF.js 提供 daily() / getCloudStorage() 接口。
+/*! 本地 storage 适配层：为原版 daily-ui-2YZQLTKU.js 提供 daily() / getCloudStorage() 接口。
  *  数据来自本地存档；严格遵守原版 T()/Ee()/Be() 校验规则。不改原版脚本一行。 */
 (function(){
   'use strict';
