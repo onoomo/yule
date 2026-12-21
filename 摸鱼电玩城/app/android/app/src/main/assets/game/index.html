@@ -471,22 +471,6 @@ else{W.addEventListener("load",arm,false);}
 .sg-bets button{height:32px;color:#e0d7ff;background:#221739;border:1px solid #9d88c55e;border-radius:8px;font-size:.9em}
 .sg-bets button[aria-pressed=true]{background:#58406f;color:#ffdd89;border-color:#ffcf70}
 .race-card{grid-column:1/-1;display:block}
-.race-hall{display:flex;align-items:center;gap:16px;width:100%;padding:4px}
-.race-cover{position:relative;flex:0 0 clamp(110px,26vw,168px);width:clamp(110px,26vw,168px);aspect-ratio:1.18;border-radius:16px;
-  border:2px solid #7ce0c0;overflow:hidden;box-shadow:0 0 0 2px #0a0d2f,0 0 18px #1b6b57;cursor:pointer;padding:0;background:#0a3a4a}
-.race-cover:active{transform:translateY(2px)}
-.race-cover svg{display:block;width:100%;height:100%}
-.race-cover-q{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:#0a0d2fb0;
-  border:2px solid #7ce0c0;color:#fff;font-size:16px;font-weight:900;display:flex;align-items:center;justify-content:center}
-.race-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;align-items:stretch;padding-right:4px}
-.race-title{font-size:clamp(24px,6vw,36px);font-weight:900;color:#fff9e8;letter-spacing:.06em;text-shadow:0 3px 0 #12324f,0 0 12px #7ce0c066;white-space:nowrap}
-.race-count{font-size:clamp(13px,3.4vw,18px);color:#bfe9d8;font-weight:800}
-.race-count b{color:#ffd45e;font-size:1.2em;font-variant-numeric:tabular-nums}
-.race-enter{margin-top:auto;border:2px solid #ffd76b;border-radius:14px;padding:12px 16px;cursor:pointer;
-  background:linear-gradient(#ffe488,#f0af2a);color:#5c3a08;font-size:clamp(16px,4.5vw,24px);font-weight:900;white-space:nowrap;
-  box-shadow:0 5px 0 #a3762a,0 0 18px #ffcf5e55}
-.race-enter:active{transform:translateY(3px);box-shadow:0 2px 0 #a3762a}
-.race-instant{border:none;background:transparent;color:#9fd8c4;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;padding:2px}
 </style>
   <script src="./assets/toy-sdk.js"></script>
 <script src="./assets/local-offline.js"></script>
@@ -1251,9 +1235,9 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
             </div>
           </article>
         <article class="game-card gold race-card">
-          <div class="race-hall">
-            <button id="racePlay" type="button" aria-label="摸鱼赛马" class="race-cover">
-              <svg viewBox="0 0 560 420" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" preserveAspectRatio="xMidYMid slice">
+          <div class="waiting-game">
+            <button id="racePlay" type="button" aria-label="摸鱼赛马" class="poster" aria-haspopup="dialog">
+              <svg class="hall-cover" viewBox="0 0 560 420" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" preserveAspectRatio="xMidYMid slice">
   <defs>
       <g id="rmcover-rp-star">
       <circle r="39" fill="url(#rmcover-rp-flare)"/>
@@ -1388,13 +1372,21 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
       <use href="#rmcover-rp-star" transform="translate(511 252) scale(.6)"/>
     
 </svg>
-              <span class="race-cover-q">?</span>
+              <span class="how" aria-hidden="true">?</span>
             </button>
-            <div class="race-info">
-              <div class="race-title">摸鱼赛马</div>
-              <div class="race-count">距开赛 <b id="raceCountdown">--:--</b></div>
-              <button id="raceEnter" class="race-enter" type="button">进入马场</button>
-              <button id="raceInstant" class="race-instant" type="button">即玩（2000币，不保存）</button>
+            <div class="card-panel">
+              <h3>摸鱼赛马</h3>
+              <span class="hall-pool">距开赛 <b id="raceCountdown">--:--</b></span>
+              <div class="mode-list" role="group" aria-label="摸鱼赛马模式">
+                <button id="raceInstant" class="mode" type="button" aria-label="即玩模式" title="2000币开局，退出不保存">
+                  <svg class="art" viewBox="0 0 44 44" aria-hidden="true"><use href="#quick-icon"/></svg>
+                  <span>即玩</span>
+                </button>
+                <button id="raceEnter" class="mode" type="button" aria-label="进入马场" title="保存摸鱼币和进度">
+                  <svg class="art" viewBox="0 0 44 44" aria-hidden="true"><use href="#save-icon"/></svg>
+                  <span>进入游戏</span>
+                </button>
+              </div>
             </div>
           </div>
         </article>
@@ -2286,7 +2278,7 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
       });
       // 摸鱼赛马封面「?」：本页弹出赛马玩法（阻止冒泡，避免触发进入马场）
       (function(){
-        var rq=document.querySelector('#racePlay .race-cover-q'), dlg=document.getElementById('neo-race-guide');
+        var rq=document.querySelector('#racePlay .how'), dlg=document.getElementById('neo-race-guide');
         if(!rq)return;
         rq.style.cursor='pointer';
         rq.setAttribute('role','button');

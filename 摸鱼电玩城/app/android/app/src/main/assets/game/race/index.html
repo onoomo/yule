@@ -144,7 +144,7 @@
         <span class="timer" id="timer">—</span>
       </div>
       <div class="cell right">
-        <span class="lbl">全服奖池</span>
+        <span class="lbl" id="potLbl">全服奖池</span>
         <span class="pot"><span class="star">★</span> <span id="potBar">—</span></span>
       </div>
     </div>
@@ -269,32 +269,53 @@
 
   function renderHud(){
     var r=RACE.roundInfo();
+    var isInst=RACE.isInstant();
     var ph=$("phase");
     var labels={betting:"可下注",locked:"已封盘",racing:"比赛中",finished:"已完赛"};
     ph.textContent=labels[r.phase];
     ph.className="phasepill "+r.phase;
-    $("roundTime").textContent=clockOf(r.start);
+    $("roundTime").textContent = isInst ? ("第"+r.seq+"场") : clockOf(r.start);
     var info=RACE.potInfo(s,r.seq);
     $("players").textContent=info.players;
-    $("potBar").textContent=fmt(info.distributable);
-    $("rollText").textContent="滚存 "+fmt(info.carry)+" 枚 · 按比例分奖";
+    if(isInst){
+      // 即玩：本场奖池，不计入全服卡池
+      $("potLbl").textContent="本场奖池";
+      $("potBar").textContent=fmt(info.distributable);
+      $("rollText").textContent="即玩模式 · 不计入全服卡池";
+    }else{
+      // 进入马场：全服卡池累计（含摸鱼金机器人的每一场下注）
+      var gp=RACE.globalPool();
+      $("potLbl").textContent="全服卡池";
+      $("potBar").textContent=fmt(gp.total||0);
+      $("rollText").textContent="含摸鱼金机器人 · 已开 "+fmt(gp.rounds||0)+" 场 · 抽水 "+fmt(gp.fei||0);
+    }
     var closeMs=r.remainMs-5*60*1000;
-    if(r.phase==="betting"){ $("timerLbl").textContent="距开赛"; $("timer").textContent=cd(r.remainMs); $("closeTime").textContent=closeMs>0?(cd(closeMs)+" 后封盘"):"即将封盘"; }
-    else if(r.phase==="locked"){ $("timerLbl").textContent="距开赛"; $("timer").textContent=cd(r.remainMs); $("closeTime").textContent="已封盘"; }
-    else if(r.phase==="racing"){ $("timerLbl").textContent="距冲线"; $("timer").textContent=cd(r.remainMs); $("closeTime").textContent="比赛中"; }
-    else { $("timerLbl").textContent="距开赛"; $("timer").textContent="—"; $("closeTime").textContent="已完赛"; }
-    $("statusText").textContent = r.phase==="racing"?"比赛中":r.phase==="finished"?"已完赛":r.phase==="locked"?"即将开赛":"正在准备中";
+    if(isInst){
+      if(r.phase==="betting"){ $("timerLbl").textContent="下注即开赛"; $("timer").textContent="—"; $("closeTime").textContent="下注后立即开赛"; }
+      else if(r.phase==="racing"){ $("timerLbl").textContent="距冲线"; $("timer").textContent=cd(r.remainMs); $("closeTime").textContent="比赛中"; }
+      else { $("timerLbl").textContent="本场结束"; $("timer").textContent="—"; $("closeTime").textContent="再来一局"; }
+    }else{
+      if(r.phase==="betting"){ $("timerLbl").textContent="距开赛"; $("timer").textContent=cd(r.remainMs); $("closeTime").textContent=closeMs>0?(cd(closeMs)+" 后封盘"):"即将封盘"; }
+      else if(r.phase==="locked"){ $("timerLbl").textContent="距开赛"; $("timer").textContent=cd(r.remainMs); $("closeTime").textContent="已封盘"; }
+      else if(r.phase==="racing"){ $("timerLbl").textContent="距冲线"; $("timer").textContent=cd(r.remainMs); $("closeTime").textContent="比赛中"; }
+      else { $("timerLbl").textContent="距开赛"; $("timer").textContent="—"; $("closeTime").textContent="已完赛"; }
+    }
+    $("statusText").textContent = r.phase==="racing"?"比赛中":r.phase==="finished"?"已完赛":r.phase==="locked"?"即将开赛":(isInst?"下注即开赛":"正在准备中");
 
     if(r.phase==="racing" && lastPhase!=="racing"){ playRace(r); }
     if(r.phase!=="racing"){ RaceGame.stop(); }
 
-    if((r.phase==="finished"||r.phase==="racing") && r.seq-1>settledThisSeq){
-      var doneSeq=r.seq-1;
-      if(RACE.roundInfo().seq>doneSeq){
-        var tk=RACE.settleRound(s,doneSeq);
-        settledThisSeq=doneSeq;
-        if(tk){ renderBalance(); renderTickets(); renderHorses(); renderLimits(); renderLastWin(); showResult(tk); }
-      }
+    var doneSeq=-1;
+    if(isInst){
+      // 即玩：本场结束后立即结算当前场
+      if(r.phase==="finished" && r.seq>settledThisSeq) doneSeq=r.seq;
+    }else{
+      if((r.phase==="finished"||r.phase==="racing") && r.seq-1>settledThisSeq && RACE.roundInfo().seq>r.seq-1) doneSeq=r.seq-1;
+    }
+    if(doneSeq>=0){
+      var tk=RACE.settleRound(s,doneSeq);
+      settledThisSeq=doneSeq;
+      if(tk){ renderBalance(); renderTickets(); renderHorses(); renderLimits(); renderLastWin(); showResult(tk); }
     }
     lastPhase=r.phase;
   }
@@ -302,7 +323,13 @@
   function playRace(r){
     var info=RACE.potInfo(s,r.seq);
     var QT=75000; // 与引擎一致：全程75秒
-    // 动画跟随真实剩余时间：剩余多久就播多久，且从对应进度起点开始，避免中途进场时动画早已播完定格
+    if(RACE.isInstant()){
+      // 即玩：下注即开赛，用固定短动画从头跑完，播完即结算
+      var dur=RACE.instRaceMs||12000;
+      RaceGame.startRace(r.seq, info.champion, dur, function(){ renderHud(); }, 0);
+      return;
+    }
+    // 存档：动画跟随真实剩余时间：剩余多久就播多久，且从对应进度起点开始，避免中途进场时动画早已播完定格
     var remain=Math.max(1000,Math.min(QT, r.remainMs||QT));
     RaceGame.startRace(r.seq, info.champion, remain, function(){ renderHud(); }, QT-remain);
   }
@@ -314,10 +341,18 @@
     if(tk.hit){ html+='<div class="big">+'+fmt(tk.payout)+'</div><p style="text-align:center;color:#1c8a4a">押中'+hitH.name+'，奖金已到账</p>'; }
     else if(tk.bet>0){ html+='<div class="big" style="color:#9a8460">未中</div><p style="text-align:center">本场押'+hitH.name+'，无奖金</p>'; }
     else { html+='<p style="text-align:center;color:#9a8460">本场未下注</p>'; }
-    html+='<div class="actions"><button class="btn" id="okBtn">知道了</button></div>';
+    html+='<div class="actions">';
+    if(RACE.isInstant()) html+='<button class="btn" id="againBtn">再来一局</button>';
+    html+='<button class="btn" id="okBtn">知道了</button></div>';
     $("modal").className="modal";
     $("modal").innerHTML=html; $("mask").classList.add("show");
     $("okBtn").onclick=function(){ $("mask").classList.remove("show"); };
+    if(RACE.isInstant()) $("againBtn").onclick=function(){
+      $("mask").classList.remove("show");
+      RACE.instNextRound();
+      lastPhase=""; sel=-1;
+      renderHorses(); renderLimits(); updateBetBtn(); renderHud();
+    };
   }
 
   var RULES={
@@ -407,6 +442,11 @@
     $("amount").value="";
     toast("下注成功："+fmt(amt)+" 枚押 "+RACE.HORSES[horse].name);
     renderBalance(); renderHorses(); renderLimits(); updateBetBtn();
+    if(RACE.isInstant()){
+      // 即玩：确认下注立即开赛
+      RACE.instStartRace();
+      renderHud();
+    }
   };
   document.querySelectorAll(".quick[data-q]").forEach(function(b){
     b.onclick=function(){ $("amount").value=b.getAttribute("data-q"); };
