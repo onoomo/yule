@@ -228,7 +228,7 @@ else{W.addEventListener("load",arm,false);}
 /* 在线版图1同款卡片：真实封面 + 横向排版 */
 .game-card.wr-card{--edge:#68ffb8;--rim:#d9fff4;--shade:#008b90;--glow:#11ffcb;--tint:#085571;--glass:#0b514e}
 .game-card.mine-card{--edge:#67ddff;--rim:#defaff;--glow:#36b2ff;--tint:#284981;--glass:#231e67}
-.game-card.bullion{--edge:#ffb451;--rim:#fff9aa;--shade:#9b393b;--glow:#ff913a;--tint:#703965;--glass:#371639}.game-card.pusher3d{--edge:#c084fc;--rim:#f3e8ff;--shade:#5b21b6;--glow:#a855f7;--tint:#3b1d6e;--glass:#2a1052}.game-card.tx2026{--edge:#ffd36a;--rim:#fff6d8;--shade:#8a5a1e;--glow:#ffb32e;--tint:#5a3d12;--glass:#3a2710}
+.game-card.bullion{--edge:#ffb451;--rim:#fff9aa;--shade:#9b393b;--glow:#ff913a;--tint:#703965;--glass:#371639}.game-card.pusher3d{--edge:#c084fc;--rim:#f3e8ff;--shade:#5b21b6;--glow:#a855f7;--tint:#3b1d6e;--glass:#2a1052}.game-card.tx2026{--edge:#ffd36a;--rim:#fff6d8;--shade:#8a5a1e;--glow:#ffb32e;--tint:#5a3d12;--glass:#3a2710}.game-card.lottery{--edge:#ff6b7a;--rim:#ffe3e6;--shade:#8a1e2e;--glow:#ff3c50;--tint:#5a121c;--glass:#3a1018}.game-card.scratch{--edge:#6ee7c8;--rim:#ddfff4;--shade:#126a56;--glow:#1fe0a8;--tint:#0d4a3a;--glass:#0d2e26}
 .hall-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .poster:has(.hall-cover):before{background:none}
 .hall-pool{display:block;height:1.5em;color:#c0cbee;font-size:clamp(13px,1.51cqw,20px);line-height:1.5;margin:clamp(3px,.5cqw,9px) 0 clamp(9px,1cqw,18px);overflow:hidden;white-space:nowrap}.pool-reel,.pool-reel>span{display:block;height:100%}
@@ -1901,6 +1901,36 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
             </div>
           </div>
         </article>
+        <article class="game-card lottery">
+          <div class="waiting-game">
+            <button id="gotoLottery" type="button" aria-label="摸鱼彩票" class="poster">
+              <img class="hall-cover" src="./tickets/cover-lotto.webp" alt="" draggable="false">
+              <span class="how" aria-hidden="true">?</span>
+            </button>
+            <div class="card-panel">
+              <h3>摸鱼彩票</h3>
+              <span class="hall-pool">七位选号 · 每日开奖 · 全服奖池</span>
+              <div class="mode-list">
+                <button id="lotteryEnter" class="mode" type="button"><svg class="art" viewBox="0 0 44 44" aria-hidden="true"><use href="#coin"/></svg><span>去选号</span></button>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="game-card scratch">
+          <div class="waiting-game">
+            <button id="gotoScratch" type="button" aria-label="摸鱼刮刮乐" class="poster">
+              <img class="hall-cover" src="./tickets/cover-scratch.webp" alt="" draggable="false">
+              <span class="how" aria-hidden="true">?</span>
+            </button>
+            <div class="card-panel">
+              <h3>摸鱼刮刮乐</h3>
+              <span class="hall-pool">五档票面 · 10 币起 · 即刮即中</span>
+              <div class="mode-list">
+                <button id="scratchEnter" class="mode" type="button"><svg class="art" viewBox="0 0 44 44" aria-hidden="true"><use href="#coin"/></svg><span>去刮奖</span></button>
+              </div>
+            </div>
+          </div>
+        </article>
 
         </div>
         <!-- 离线版任务中心（主界面原生，复用顶栏+公告栏外壳） -->
@@ -2264,6 +2294,33 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     <article class="guide-page-2" tabindex="0" aria-label="投资与图鉴"><h3>投资水平评级</h3><p>年底按全年收益率给出评级，并对比「久留美」与「巴菲特」，跑赢巴菲特会有专属结算展示。</p>
     <h3>装扮与保存</h3><p>可用多种装饰打扮你的树（涨停板、泡面、大韭菜、电子木鱼、小财神、天台标志、久留美、巴菲特等），完成之后保存或分享战绩图。</p>
     <h3>离线版说明</h3><p>本版为纯离线移植：玩法、事件、概率与原版完全一致；因不联网，全站排行榜与关注/转发解锁等 B 站账号功能不可用，不影响单机游玩。</p></article></div></section></form></dialog>
+<dialog class="hall-guide" id="neo-lottery-guide" aria-labelledby="neo-lottery-guide-heading"><form method="dialog"><header><h2 id="neo-lottery-guide-heading">摸鱼彩票玩法</h2><button aria-label="关闭玩法说明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"></path></svg></button></header><section><div class="guide-pages" role="group" aria-label="摸鱼彩票玩法"><input type="radio" id="lot-page-0" name="lot-pages" checked=""><label for="lot-page-0">怎么玩</label><input type="radio" id="lot-page-1" name="lot-pages"><label for="lot-page-1">如何兑奖</label><input type="radio" id="lot-page-2" name="lot-pages"><label for="lot-page-2">奖池与大奖</label>
+    <article class="guide-page-0" tabindex="0" aria-label="怎么玩"><h3>选七个不同的数字</h3>
+    <div class="guide-stats"><span>每注<strong>20 币</strong></span><span>每期上限<strong>20 注</strong></span><span>开奖<strong>21:00</strong></span></div>
+    <p>从 0 到 9 选 7 个不重复的数字，也可以机选。前六位是红球，末位是蓝球。必须从左到右、对应位置和数字都相同才算命中。</p>
+    <p>每人每期一组号码，确认后可以追加同号。票款全部进入奖池，购买后须留足 500 摸鱼币。离线版每 2 分钟开奖一次，方便体验。</p></article>
+    <article class="guide-page-1" tabindex="0" aria-label="如何兑奖"><h3>按位置兑奖</h3>
+    <div class="guide-stats"><span>前六位<strong>每中一位 20 币</strong></span><span>蓝球<strong>中得 40 币</strong></span><span>手续费<strong>10%</strong></span></div>
+    <p>先把各个位置的奖励相加，再乘以注数，七位全中只分大奖、普通奖不再重复计算。所有奖金收取 10% 手续费，不足一枚的部分向上取整。</p>
+    <p>买 1 注，前六位对中 2 位、蓝球也命中：20 + 20 + 40 = 80 币，扣 8 币手续费，实际到账 72 摸鱼币。点「我的彩票」可领奖。</p></article>
+    <article class="guide-page-2" tabindex="0" aria-label="奖池与大奖"><h3>七位全中分大奖</h3>
+    <p>开奖时奖池的 50% 作为基础大奖。无人全中时不提取大奖，多人全中时按各自全中的注数分配。只有一人全中时，从第 2 注起每注再分可用余额的 2%。</p>
+    <p>基础大奖和加奖分别取整，零钱留在奖池。奖池由票款累积，普通奖不足由平台补足，结余滚入下一期。摸鱼币仅供游戏内体验，不能兑换现金。</p></article></div></section>
+  </form></dialog>
+<dialog class="hall-guide" id="neo-scratch-guide" aria-labelledby="neo-scratch-guide-heading"><form method="dialog"><header><h2 id="neo-scratch-guide-heading">摸鱼刮刮乐玩法</h2><button aria-label="关闭玩法说明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"></path></svg></button></header><section><div class="guide-pages" role="group" aria-label="摸鱼刮刮乐玩法"><input type="radio" id="sc-page-0" name="sc-pages" checked=""><label for="sc-page-0">怎么玩</label><input type="radio" id="sc-page-1" name="sc-pages"><label for="sc-page-1">票面玩法</label><input type="radio" id="sc-page-2" name="sc-pages"><label for="sc-page-2">奖励概率</label>
+    <article class="guide-page-0" tabindex="0" aria-label="怎么玩"><h3>先看票面再决定</h3>
+    <p>点选面额查看预览。点「奖励概率」看本档完整奖表，点「中奖示例」看哪些图案能得奖，这两项都不会扣币。</p>
+    <p>用手指滑动或按住鼠标刮开，可逐格刮，也可点「全部刮开」。每张票只结算一次，刮的顺序、速度和方式都不影响结果。结算后彩色金边标出获奖格，单色印花代表未中。</p>
+    <p>购票后须保留 500 摸鱼币。点「我的刮刮乐」可查票据和结果。</p></article>
+    <article class="guide-page-1" tabindex="0" aria-label="票面玩法"><h3>五档票面</h3>
+    <div class="guide-stats"><span>摸鱼大吉<strong>10 币</strong></span><span>深海摸鱼<strong>20 币</strong></span><span>锦鲤送福<strong>50 币</strong></span><span>星际摸鱼<strong>100 币</strong></span><span>金龙献瑞<strong>1000 币</strong></span></div>
+    <p>小猫连线：三只小猫横竖斜连成线，每条 60 币，未成线的猫每只 10 币。海底寻宝：每颗珍珠 20 币、每只潜水猫 120 币，宝物奖金相加。</p>
+    <p>金兔把 12 格金额全部相加（最高 10 万币）；火箭每行按 1/2/3 枚赢行奖 1/2/5 倍；金龙按龙珠总数领奖并翻倍，最高 50 万币。</p></article>
+    <article class="guide-page-2" tabindex="0" aria-label="奖励概率"><h3>每张票都有奖表</h3>
+    <p>各档票面按官方奖表设置中奖金额与概率，中奖率约 45%，包含返还票价的奖项。点每档的「奖励概率」可查看完整的金额—概率对照表。</p>
+    <p>中奖示例只作演示，不扣币、不派奖，也不代表下一张票的结果。所有票面仅限游戏内虚拟币体验，中奖不能兑换现金。</p></article></div></section>
+  </form></dialog>
+
 
 
 
@@ -2659,8 +2716,8 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
       }
     }catch(e){}
     // 4 款在线游戏：主界面内直接切换
-    function neo(game){ if(game==='pusher3d'){ _openNeo('pusher3d/index.html'); return; } if(game==='tx2026'){ _openNeo('tx2026/index.html'); return; } _openNeo('online/index.html?game='+game+'&from=neo') }
-    [['slots',['gotoSlots','slotsEnter','slotsInstant']],['wheel',['gotoWheel','wheelEnter','wheelInstant']],['mine',['gotoMine','mineEnter']],['gold',['gotoGold','goldEnter']],['pusher3d',['gotoPusher3d','pusher3dEnter']],['tx2026',['gotoTx2026','tx2026Enter']]].forEach(function(p){
+    function neo(game){ if(game==='pusher3d'){ _openNeo('pusher3d/index.html'); return; } if(game==='tx2026'){ _openNeo('tx2026/index.html'); return; } if(game==='lottery'||game==='scratch'){ _openNeo('tickets/index.html?tab='+game); return; } _openNeo('online/index.html?game='+game+'&from=neo') }
+    [['slots',['gotoSlots','slotsEnter','slotsInstant']],['wheel',['gotoWheel','wheelEnter','wheelInstant']],['mine',['gotoMine','mineEnter']],['gold',['gotoGold','goldEnter']],['pusher3d',['gotoPusher3d','pusher3dEnter']],['tx2026',['gotoTx2026','tx2026Enter']],['lottery',['gotoLottery','lotteryEnter']],['scratch',['gotoScratch','scratchEnter']]].forEach(function(p){
       p[1].forEach(function(id){
         var el=document.getElementById(id);
         if(el)el.addEventListener('click',(function(g){return function(){neo(g)}})(p[0]));
@@ -2699,8 +2756,8 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     window.__neoTaskBack=function(){if(_taskViewOn){_showTaskView(false);return true;}return false;};
     // ===== 游戏卡片右上「?」：像推币机一样，本页直接弹出原版玩法弹窗 =====
     (function(){
-      var map={gotoSlots:'neo-slots-guide',gotoWheel:'neo-wheel-guide',gotoMine:'neo-mine-guide',gotoGold:'neo-gold-guide',gotoPusher3d:'neo-pusher3d-guide',gotoTx2026:'neo-tx2026-guide'};
-      var names={gotoSlots:'带薪暴富机玩法',gotoWheel:'下班转盘玩法',gotoMine:'摸鱼矿场玩法',gotoGold:'摸鱼金玩法',gotoPusher3d:'3D狂热推币城玩法',gotoTx2026:'重回2026玩法'};
+      var map={gotoSlots:'neo-slots-guide',gotoWheel:'neo-wheel-guide',gotoMine:'neo-mine-guide',gotoGold:'neo-gold-guide',gotoPusher3d:'neo-pusher3d-guide',gotoTx2026:'neo-tx2026-guide',gotoLottery:'neo-lottery-guide',gotoScratch:'neo-scratch-guide'};
+      var names={gotoSlots:'带薪暴富机玩法',gotoWheel:'下班转盘玩法',gotoMine:'摸鱼矿场玩法',gotoGold:'摸鱼金玩法',gotoPusher3d:'3D狂热推币城玩法',gotoTx2026:'重回2026玩法',gotoLottery:'摸鱼彩票玩法',gotoScratch:'摸鱼刮刮乐玩法'};
       Object.keys(map).forEach(function(id){
         var btn=document.getElementById(id), how=btn&&btn.querySelector('.how'), dlg=document.getElementById(map[id]);
         if(!how)return;
