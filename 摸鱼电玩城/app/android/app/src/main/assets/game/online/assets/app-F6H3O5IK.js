@@ -115,7 +115,7 @@ try{
               var _rb=document.getElementById("gold-refresh");
               if(_rb && !document.querySelector("dialog[open]")) _rb.click();
             }catch(e){}
-          }, 5000);
+          }, 10000);
         }, 1500);
       }
     }else if(_tab==="task"){
