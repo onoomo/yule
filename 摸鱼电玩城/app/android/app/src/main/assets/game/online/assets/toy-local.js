@@ -1628,6 +1628,94 @@
       mine: myRank > 10 ? { rank: myRank, profit: myProfit, total: Math.round(myWorth), c: Math.round(wallet), u: Math.round(st.units) / 100 } : null,
       ai: aiRank > 10 ? { rank: aiRank, profit: aiEnt.profit, total: aiEnt.total, c: aiEnt.c, u: aiEnt.u } : null };
   }
+  // ===== 生成两个月历史金价K线（基于真实伦敦金序列，离线自足）=====
+  // K线结构符合 gold-session 校验: {asOf, intraday:[], hour:[], day:[], month:[]}，每根 {time,open,high,low,close}
+  var CHART_CACHE_KEY = "moyu_gold_charts_v1";
+  var TZ8 = 288e5; // UTC+8 毫秒
+  function genGoldCharts(st) {
+    // 缓存命中直接返回（每次刷新重算会导致走势跳变），但 asOf 保持原值以稳定索引
+    try {
+      var cache = JSON.parse(localStorage.getItem(CHART_CACHE_KEY));
+      if (cache && cache.asOf && Array.isArray(cache.day) && cache.day.length >= 40 &&
+          Array.isArray(cache.intraday) && Array.isArray(cache.hour) && Array.isArray(cache.month)) {
+        return cache;
+      }
+    } catch (e) {}
+    var now = Date.now();
+    // 用伦敦金真实序列换算游戏金价：200 * close / 基准
+    var N = LDN_CLOSE.length;
+    var span = 62; // 约两个月（62个交易日）
+    var start = Math.max(0, N - span);
+    var seq = [];
+    for (var i = start; i < N; i++) seq.push(200 * LDN_CLOSE[i] / LDN_BASE);
+    // 让最后一根贴近当前实际金价，避免与大厅显示价脱节
+    var cur = goldPrice(st);
+    if (!(cur > 0)) cur = seq[seq.length - 1];
+    var scale = cur / seq[seq.length - 1];
+    for (var i2 = 0; i2 < seq.length; i2++) seq[i2] = seq[i2] * scale;
+
+    // 按自然天生成 day 桶（每日一根，time 落在当天 UTC+8 的 00:00 桶起点）
+    var dayK = [];
+    for (var d = 0; d < seq.length; d++) {
+      var p = seq[d];
+      var prev = d > 0 ? seq[d - 1] : p * 0.992;
+      var open = prev, close = p;
+      var hi = Math.max(open, close) * (1 + 0.003 + Math.random() * 0.005);
+      var lo = Math.min(open, close) * (1 - 0.003 - Math.random() * 0.005);
+      var ts = now - (seq.length - 1 - d) * 864e5;
+      var dt = new Date(ts + TZ8);
+      var dayTs = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()) - TZ8;
+      dayK.push({ time: dayTs, open: +open.toFixed(2), high: +hi.toFixed(2), low: +lo.toFixed(2), close: +close.toFixed(2) });
+    }
+    // 严格递增 time（自然日桶）：dayK 已是按天递增，无需去重
+    // hour：最近 168 小时，用 day 序列线性插值 + 小幅波动
+    var hourK = [];
+    var H = 168;
+    for (var h = 0; h < H; h++) {
+      var fpos = (h / (H - 1)) * (seq.length - 1);
+      var idx = Math.floor(fpos), fr = fpos - idx;
+      var base = seq[idx] + (seq[Math.min(seq.length - 1, idx + 1)] - seq[idx]) * fr;
+      var wob = 1 + (Math.random() - 0.5) * 0.012;
+      var hp = base * wob;
+      var ht = now - (H - 1 - h) * 36e5;
+      var hdt = new Date(ht + TZ8);
+      var hourTs = Math.floor((ht + TZ8) / 36e5) * 36e5 - TZ8;
+      hourK.push({ time: hourTs, open: +(base).toFixed(2), high: +(Math.max(base, hp) * 1.002).toFixed(2), low: +(Math.min(base, hp) * 0.998).toFixed(2), close: +hp.toFixed(2) });
+    }
+    // intraday：近 24 小时，5 分钟一根（288 根）
+    var intraK = [];
+    var lastClose = seq[seq.length - 1];
+    for (var m = 0; m < 288; m++) {
+      var t = now - (287 - m) * 3e5;
+      var drift = lastClose * (1 + (Math.random() - 0.5) * 0.02);
+      var mt = Math.floor((t + TZ8) / 3e5) * 3e5 - TZ8;
+      intraK.push({ time: mt, open: +lastClose.toFixed(2), high: +(Math.max(lastClose, drift) * 1.001).toFixed(2), low: +(Math.min(lastClose, drift) * 0.999).toFixed(2), close: +drift.toFixed(2) });
+      lastClose = drift;
+    }
+    // month：最近 12 个月，用 day 序列按月取末值
+    var monthK = [];
+    var monthMap = {};
+    for (var md = 0; md < dayK.length; md++) {
+      var dd = new Date(dayK[md].time + TZ8);
+      var key = dd.getUTCFullYear() * 12 + dd.getUTCMonth(); // 数值key，可正确排序
+      monthMap[key] = { close: dayK[md].close, y: dd.getUTCFullYear(), mo: dd.getUTCMonth() };
+    }
+    var keys = Object.keys(monthMap).map(Number).sort(function(a,b){return a-b;});
+    var mkeys = keys.slice(-12);
+    var prevM = null;
+    for (var mk = 0; mk < mkeys.length; mk++) {
+      var mv = monthMap[mkeys[mk]];
+      var mts = Date.UTC(mv.y, mv.mo, 1) - TZ8;
+      var mc = mv.close;
+      var mo = prevM != null ? prevM : mc * 0.99;
+      monthK.push({ time: mts, open: +mo.toFixed(2), high: +(Math.max(mo, mc) * 1.01).toFixed(2), low: +(Math.min(mo, mc) * 0.99).toFixed(2), close: +mc.toFixed(2) });
+      prevM = mc;
+    }
+    var charts = { asOf: now, intraday: intraK, hour: hourK, day: dayK, month: monthK };
+    try { localStorage.setItem(CHART_CACHE_KEY, JSON.stringify(charts)); } catch (e) {}
+    return charts;
+  }
+
   function goldSt0() {
     var initPrice = 200;
     try{ var r=parseFloat(localStorage.getItem('moyu_gold_price')); if(isFinite(r)&&r>0) initPrice=r; }catch(e){}
@@ -1728,6 +1816,7 @@
     _out.cost = Math.max(0, Math.round(goldSt.costBasis || 0));
     _out.profit = Number.isSafeInteger(goldSt.profit) ? goldSt.profit : 0;
     _out.totalFees = Number.isSafeInteger(goldSt.totalFees) ? goldSt.totalFees : 0;
+    try { _out.charts = genGoldCharts(goldSt); } catch (e) {}
     return _out;
   };
   // 在线版大厅隐藏推币机卡片（APK 保留老版推币机，避免重复/混淆）
