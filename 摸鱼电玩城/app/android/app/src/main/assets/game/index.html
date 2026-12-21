@@ -228,7 +228,7 @@ else{W.addEventListener("load",arm,false);}
 /* 在线版图1同款卡片：真实封面 + 横向排版 */
 .game-card.wr-card{--edge:#68ffb8;--rim:#d9fff4;--shade:#008b90;--glow:#11ffcb;--tint:#085571;--glass:#0b514e}
 .game-card.mine-card{--edge:#67ddff;--rim:#defaff;--glow:#36b2ff;--tint:#284981;--glass:#231e67}
-.game-card.bullion{--edge:#ffb451;--rim:#fff9aa;--shade:#9b393b;--glow:#ff913a;--tint:#703965;--glass:#371639}
+.game-card.bullion{--edge:#ffb451;--rim:#fff9aa;--shade:#9b393b;--glow:#ff913a;--tint:#703965;--glass:#371639}.game-card.pusher3d{--edge:#c084fc;--rim:#f3e8ff;--shade:#5b21b6;--glow:#a855f7;--tint:#3b1d6e;--glass:#2a1052}
 .hall-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .poster:has(.hall-cover):before{background:none}
 .hall-pool{display:block;height:1.5em;color:#c0cbee;font-size:clamp(13px,1.51cqw,20px);line-height:1.5;margin:clamp(3px,.5cqw,9px) 0 clamp(9px,1cqw,18px);overflow:hidden;white-space:nowrap}.pool-reel,.pool-reel>span{display:block;height:100%}
@@ -1871,6 +1871,21 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
             </div>
           </div>
         </article>
+        <article class="game-card pusher3d">
+          <div class="waiting-game">
+            <button id="gotoPusher3d" type="button" aria-label="3D狂热推币城" class="poster">
+              <img class="hall-cover" src="./pusher3d/cover-pusher3d.png" alt="" draggable="false">
+              <span class="how" aria-hidden="true">?</span>
+            </button>
+            <div class="card-panel">
+              <h3>3D狂热推币城</h3>
+              <span class="hall-pool">真 3D 物理推塔 · 转盘肉鸽 · 藏品图鉴</span>
+              <div class="mode-list">
+                <button id="pusher3dEnter" class="mode" type="button"><svg class="art" viewBox="0 0 44 44" aria-hidden="true"><use href="#coin"/></svg><span>进入游戏</span></button>
+              </div>
+            </div>
+          </div>
+        </article>
 
         </div>
         <!-- 离线版任务中心（主界面原生，复用顶栏+公告栏外壳） -->
@@ -2609,8 +2624,8 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
       }
     }catch(e){}
     // 4 款在线游戏：主界面内直接切换
-    function neo(game){ _openNeo('online/index.html?game='+game+'&from=neo') }
-    [['slots',['gotoSlots','slotsEnter','slotsInstant']],['wheel',['gotoWheel','wheelEnter','wheelInstant']],['mine',['gotoMine','mineEnter']],['gold',['gotoGold','goldEnter']]].forEach(function(p){
+    function neo(game){ if(game==='pusher3d'){ _openNeo('pusher3d/index.html'); return; } _openNeo('online/index.html?game='+game+'&from=neo') }
+    [['slots',['gotoSlots','slotsEnter','slotsInstant']],['wheel',['gotoWheel','wheelEnter','wheelInstant']],['mine',['gotoMine','mineEnter']],['gold',['gotoGold','goldEnter']],['pusher3d',['gotoPusher3d','pusher3dEnter']]].forEach(function(p){
       p[1].forEach(function(id){
         var el=document.getElementById(id);
         if(el)el.addEventListener('click',(function(g){return function(){neo(g)}})(p[0]));
