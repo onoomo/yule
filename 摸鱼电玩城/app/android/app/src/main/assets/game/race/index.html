@@ -278,16 +278,16 @@
     var info=RACE.potInfo(s,r.seq);
     $("players").textContent=info.players;
     if(isInst){
-      // 即玩：本场奖池，不计入全服卡池
+      // 即玩：本场奖池，不计入全服奖池
       $("potLbl").textContent="本场奖池";
       $("potBar").textContent=fmt(info.distributable);
-      $("rollText").textContent="即玩模式 · 不计入全服卡池";
+      $("rollText").textContent="即玩模式 · 不计入全服奖池";
     }else{
-      // 进入马场：全服卡池累计（含摸鱼金机器人的每一场下注）
+      // 进入马场：全服奖池 = 累计下注（含摸鱼金机器人每一场），并显示分配明细
       var gp=RACE.globalPool();
-      $("potLbl").textContent="全服卡池";
+      $("potLbl").textContent="全服奖池";
       $("potBar").textContent=fmt(gp.total||0);
-      $("rollText").textContent="含摸鱼金机器人 · 已开 "+fmt(gp.rounds||0)+" 场 · 抽水 "+fmt(gp.fei||0);
+      $("rollText").textContent="机器人已开 "+fmt(gp.rounds||0)+" 场 · 已派奖 "+fmt(gp.paid||0)+" · 抽水 "+fmt(gp.fei||0)+" · 滚存 "+fmt(gp.carry||0);
     }
     var closeMs=r.remainMs-5*60*1000;
     if(isInst){
@@ -306,12 +306,8 @@
     if(r.phase!=="racing"){ RaceGame.stop(); }
 
     var doneSeq=-1;
-    if(isInst){
-      // 即玩：本场结束后立即结算当前场
-      if(r.phase==="finished" && r.seq>settledThisSeq) doneSeq=r.seq;
-    }else{
-      if((r.phase==="finished"||r.phase==="racing") && r.seq-1>settledThisSeq && RACE.roundInfo().seq>r.seq-1) doneSeq=r.seq-1;
-    }
+    // 进入马场 / 即玩统一：等本场比赛结束(finished)才结算并弹出当前场赛果，比赛进行中(racing)不提前弹
+    if(r.phase==="finished" && r.seq>settledThisSeq) doneSeq=r.seq;
     if(doneSeq>=0){
       var tk=RACE.settleRound(s,doneSeq);
       settledThisSeq=doneSeq;

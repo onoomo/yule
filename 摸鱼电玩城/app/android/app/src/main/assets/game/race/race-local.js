@@ -143,7 +143,7 @@
     };
   }
 
-  // 摸鱼金机器人参与赛马：读取 200 个交易员（存档/进入马场模式专用，即玩不进全服卡池）
+  // 摸鱼金机器人参与赛马：读取 200 个交易员（存档/进入马场模式专用，即玩不进全服奖池）
   var GOLD_BOT_KEY = "moyu_gold_bots_v4";
   var BOT_STYLES = ["trend", "contrarian", "random", "dca", "holder", "whale", "value"];
   var BOT_NAMES = ["老王","摸鱼达人","带薪躺平","冲浪选手","矿场老板","金鱼记忆","下班狂魔","咸鱼一条","卷王本王","工位战神",
@@ -177,7 +177,7 @@
     var champion = Math.floor(rng() * HORSES.length);
     var bots = [];
     if (!INSTANT) {
-      // 存档/进入马场：摸鱼金机器人参与本场，按性格下注，全服卡池统计
+      // 存档/进入马场：摸鱼金机器人参与本场，按性格下注，全服奖池统计
       var gold = loadGoldBots();
       if (gold) {
         // 每场按种子确定性选取 40~80 个机器人参与（模拟全服同时在线的一部分）
@@ -207,7 +207,7 @@
         return { champion: champion, bots: bots, fromGoldBots: true };
       }
     }
-    // 即玩模式 / 无机器人存档：用赛马自己的虚拟玩家（不进全服卡池）
+    // 即玩模式 / 无机器人存档：用赛马自己的虚拟玩家（不进全服奖池）
     var n2 = 18 + Math.floor(rng() * 16);
     for (var k = 0; k < n2; k++) {
       bots.push({ horse: Math.floor(rng() * HORSES.length), amount: 1 + Math.floor(rng() * 24) });
@@ -322,21 +322,34 @@
     return ticket;
   }
 
-  // 全服卡池统计（存档模式）：摸鱼金机器人每场都参与，按确定性补算历史场次，进场即有数据
+  // 全服奖池统计（存档模式）：摸鱼金机器人每场都参与，按确定性补算历史场次，进场即有数据
+  // 累计(total) + 分配(已派奖 paid / 抽水 fei / 滚存 carry)，与 settleRound 的分奖口径一致
   function globalPool() {
-    if (INSTANT) return { total: 0, fei: 0, rounds: 0 };
+    if (INSTANT) return { total: 0, fei: 0, paid: 0, carry: 0, rounds: 0 };
     var curSeq = roundInfo().seq;
-    var total = 0, fei = 0, rounds = 0;
+    var total = 0, fei = 0, paid = 0, carry = 0, rounds = 0;
     // 补算最近 30 场（约 15 小时）的摸鱼金机器人下注，避免每次从头算太多
     var from = Math.max(1, curSeq - 30);
     for (var seq = from; seq <= curSeq; seq++) {
       var rd = roundData(seq);
       if (!rd.fromGoldBots) continue;
-      var t = 0;
-      for (var i = 0; i < rd.bots.length; i++) t += rd.bots[i].amount;
-      total += t; fei += Math.floor(t * 0.30); rounds++;
+      var t = 0, champT = 0;
+      for (var i = 0; i < rd.bots.length; i++) {
+        t += rd.bots[i].amount;
+        if (rd.bots[i].horse === rd.champion) champT += rd.bots[i].amount;
+      }
+      var fee = Math.floor(t * 0.30);      // 平台抽水
+      var dist = t - fee + carry;          // 本场可分（含上场滚存）
+      var win = 0;                          // 本场派给押中冠军者的奖金
+      if (champT > 0) {
+        for (var j = 0; j < rd.bots.length; j++) {
+          if (rd.bots[j].horse === rd.champion) win += Math.floor(rd.bots[j].amount / champT * dist);
+        }
+      }
+      carry = Math.max(0, dist - win);     // 尾数滚存到下一场
+      total += t; fei += fee; paid += win; rounds++;
     }
-    return { total: total, fei: fei, rounds: rounds };
+    return { total: total, fei: fei, paid: paid, carry: carry, rounds: rounds };
   }
 
   function reset() { var s = emptyState(); save(s); return s; }
