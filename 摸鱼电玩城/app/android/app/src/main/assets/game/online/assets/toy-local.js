@@ -994,6 +994,27 @@
     }
     return { ok: false };
   };
+  // 新闻：自定义发布 / 读取快讯流
+  localApi["gold/news"] = function (body) {
+    var act = body && body.act;
+    if (act === "list") {
+      var stL = goldSt || loadGoldSt();
+      return { ok: true, list: stL.newsFeed || (stL.news ? [stL.news] : []) };
+    }
+    if (act === "publish") {
+      if (!goldSt) goldSt = loadGoldSt();
+      var txt = String((body && body.txt) || "").trim().slice(0, 80);
+      if (!txt) return { ok: false, err: "empty" };
+      var up = !!(body && body.up);
+      var imp = (up ? 1 : -1) * (0.006 + Math.random() * 0.012);
+      var n = pushNews(goldSt, { txt: txt, up: up, imp: imp, kind: "custom" });
+      goldSt.sentiment = Math.max(-0.05, Math.min(0.05, (goldSt.sentiment || 0) + imp));
+      goldSt.marketRevision += 1;
+      try { localStorage.setItem("moyu_gold_state_v1", JSON.stringify(goldSt)); } catch (e) {}
+      return { ok: true, news: n };
+    }
+    return { ok: false };
+  };
   // AI 连接测试：发送一句固定提示词，把原始回复或具体报错写进 moyu_ai_last_v1 供弹窗展示
   localApi["gold/ai-test"] = function () {
     var cfg = aiCfg();
@@ -1143,6 +1164,21 @@
     return bots;
   }
   function botsSave(bots){ try { localStorage.setItem(BOT_KEY, JSON.stringify(bots)); } catch (e) {} }
+  // ===== 国家队机器人：社保基金等超大资金，护盘/趋势大额买卖，成交写入新闻供其他机器人参考 =====
+  var NAT_KEY = "moyu_gold_national_v1";
+  var NAT_NAMES = ["\u793e\u4fdd\u57fa\u91d1","\u5168\u56fd\u793e\u4fdd\u57fa\u91d1\u7406\u4e8b\u4f1a","\u56fd\u5bb6\u5927\u57fa\u91d1","\u4e2d\u592e\u6c47\u91d1","\u4e2d\u56fd\u8bc1\u91d1","\u57fa\u672c\u517b\u8001\u57fa\u91d1","\u4e3b\u6743\u8d22\u5bcc\u57fa\u91d1","\u4fdd\u9669\u8d44\u91d1"];
+  var NAT_NAMES_CN = ["社保基金","全国社保基金理事会","国家大基金","中央汇金","中国证金","基本养老基金","主权财富基金","保险资金"];
+  var NAT_BASE = 5000000; // 每支国家队初始资金（枚）
+  function nationalLoad(){
+    var arr=null;
+    try { var raw=localStorage.getItem(NAT_KEY); arr=raw?JSON.parse(raw):null; } catch(e){}
+    if (!arr || !Array.isArray(arr) || arr.length!==NAT_NAMES.length){
+      arr=NAT_NAMES.map(function(n,i){return {n:n,c:NAT_BASE+i*1000000,u:0,base:NAT_BASE+i*1000000,st:"national"};});
+      try { localStorage.setItem(NAT_KEY,JSON.stringify(arr)); } catch(e){}
+    }
+    return arr;
+  }
+  function nationalSave(arr){ try { localStorage.setItem(NAT_KEY,JSON.stringify(arr)); } catch(e){} }
   // 记录机器人大额成交单，供金行「最近成交」展示（阈值 2000 枚，只留大额避免刷屏）
   var BIG_TRADE_MIN = 2000;
   function recordBotTrade(st, bot, side, coins, units, px){
@@ -1213,6 +1249,37 @@
         if (sellCoins >= BIG_TRADE_MIN) recordBotTrade(st, b, "sell", sellCoins, sell, sellPx);
       }
     }
+    // 国家队：超大资金大额买卖，护盘为主（低估买、高估卖），成交写入新闻供其他机器人参考
+    var nat = nationalLoad(), natDirty = false;
+    for (var nk=0; nk<nat.length; nk++){
+      var nb = nat[nk];
+      if (Math.random() > 0.4) continue; // 约 40% 每批出手，避免刷屏
+      var nbias = dev*14 + newsBias*2 + (Math.random()*2-1)*0.6;
+      var nsize = 0.06 + Math.random()*0.14; // 单笔 6%~20% 资金，大额
+      if (nbias > 0.2 && nb.c > 1000){
+        var bpx = price*(1+0.008);
+        var spend = Math.round(nb.c*nsize);
+        nb.c -= spend; nb.u += spend/bpx;
+        net += spend;
+        natDirty = true;
+        if (spend>=BIG_TRADE_MIN) recordBotTrade(st, nb, "buy", spend, spend/bpx, bpx);
+        pushNews(st, {kind:"national", name:nb.n, side:"buy", up:true,
+          txt:nb.n+"\u5927\u989d\u4e70\u5165 "+fmtInt(spend)+" \u679a\u6478\u9c7c\u91d1\uff08\u7ea6 "+(spend/bpx/100).toFixed(2)+" \u514b\uff09",
+          imp:Math.min(0.02, spend/2e7)});
+      } else if (nbias < -0.2 && nb.u > 0.01){
+        var spx = price*(1-0.008);
+        var sell = nb.u*nsize;
+        var sellCoins = sell*spx;
+        nb.u -= sell; nb.c += sellCoins;
+        net -= sell*price;
+        natDirty = true;
+        if (sellCoins>=BIG_TRADE_MIN) recordBotTrade(st, nb, "sell", sellCoins, sell, spx);
+        pushNews(st, {kind:"national", name:nb.n, side:"sell", up:false,
+          txt:nb.n+"\u5927\u989d\u5356\u51fa "+(sell/100).toFixed(2)+" \u514b\u6478\u9c7c\u91d1\uff08\u5957\u73b0 "+fmtInt(sellCoins)+" \u679a\uff09",
+          imp:-Math.min(0.02, sellCoins/2e7)});
+      }
+    }
+    if (natDirty) nationalSave(nat);
     botsSave(bots);
     return net;
   }
@@ -1353,6 +1420,19 @@
     ["知名投行发布看多报告：目标价上调至历史高位", true],
     ["知名投行警告金价泡沫风险，市场情绪转向谨慎", false]
   ];
+  // 统一新闻写入：newsFeed 保留最近若干条，st.news 指向最新一条供机器人/AI 参考
+  function fmtInt(x){ return String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function pushNews(st, item){
+    var now = Date.now();
+    var n = { t: now, txt: item.txt, up: !!item.up, imp: item.imp || 0, kind: item.kind || "auto" };
+    if (item.name) n.name = item.name;
+    if (item.side) n.side = item.side;
+    if (!Array.isArray(st.newsFeed)) st.newsFeed = [];
+    st.newsFeed.unshift(n);
+    if (st.newsFeed.length > 16) st.newsFeed.length = 16;
+    st.news = n;
+    return n;
+  }
   function newsTick(st){
     var now = Date.now();
     var wait = (18 + Math.random() * 24) * 60000; // 每 18~42 分钟一条
@@ -1369,7 +1449,7 @@
     var pick = NEWS_POOL[st.newsPool.pop()];
     var imp = (pick[1] ? 1 : -1) * (0.006 + Math.random() * 0.012); // 情绪冲击 ±0.6%~1.8%
     st.sentiment = Math.max(-0.05, Math.min(0.05, (st.sentiment || 0) + imp));
-    st.news = { t: now, txt: pick[0], up: pick[1], imp: imp };
+    pushNews(st, { txt: pick[0], up: pick[1], imp: imp, kind: "auto" });
     try { localStorage.setItem("moyu_gold_state_v1", JSON.stringify(st)); } catch (e) {}
   }
   // AI 决策用：把当前有效新闻拼进提示词（90 分钟内有效，含方向与冲击幅度）
@@ -1608,6 +1688,12 @@
       var worth = b.c + b.u * price;
       list.push({ name: b.n, profit: Math.round(worth - (b.base || b.c)), total: Math.round(worth), c: Math.round(b.c), u: Math.round(b.u * 100) / 100, me: false, style: STRAT_LABEL[b.st] || "" });
     }
+    var nat = nationalLoad();
+    for (var nk=0; nk<nat.length; nk++){
+      var nb = nat[nk];
+      var worth = nb.c + nb.u*price;
+      list.push({ name: nb.n, profit: Math.round(worth-(nb.base||nb.c)), total: Math.round(worth), c: Math.round(nb.c), u: Math.round(nb.u*100)/100, me:false, style:"\u56fd\u5bb6\u961f" });
+    }
     var ai = aiTraderLoad();
     var aiWorth = ai.c + ai.u * price;
     list.push({ name: "AI 交易员", profit: Math.round(aiWorth - (ai.base || AI_TRADER_BASE)), total: Math.round(aiWorth), c: Math.round(ai.c), u: Math.round(ai.u * 100) / 100, me: false, ai: true });
@@ -1723,7 +1809,7 @@
     return { revision: 1, marketRevision: 1, cash: 100000, stock: stock, fees: 0,
       balance: (mainBalance() != null ? mainBalance() : 2000), units: 0, costBasis: 0,
       profit: 0, totalFees: 0,
-      history: [{ time: Date.now(), price: initPrice }], trades: [], botTrades: [] };
+      history: [{ time: Date.now(), price: initPrice }], trades: [], botTrades: [], newsFeed: [] };
   }
   var goldSt = null;
   function loadGoldSt() {
@@ -1739,6 +1825,7 @@
           if (!Array.isArray(o.history) || !o.history.length) o.history = [{ time: Date.now(), price: goldPrice(o) }];
           if (!Array.isArray(o.trades)) o.trades = [];
           if (!Array.isArray(o.botTrades)) o.botTrades = [];
+          if (!Array.isArray(o.newsFeed)) o.newsFeed = [];
           if (typeof o.fees !== "number") o.fees = 0;
           // 新版界面字段：累计已实现收益 / 累计手续费
           if (!Number.isSafeInteger(o.profit)) o.profit = 0;
