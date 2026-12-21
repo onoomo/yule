@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>摸鱼赛马 · 摸鱼电玩城</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#0e1a2b;color:#1f2b3a;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-tap-highlight-color:transparent;user-select:none}
+  .app{max-width:480px;margin:0 auto;min-height:100vh;background:linear-gradient(#0e1a2b,#12243a);padding-bottom:24px}
+  /* 顶部导航 */
+  .nav{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 12px;background:#0e1a2b;color:#fff}
+  .nav .back,.nav .help{width:42px;height:42px;border-radius:14px;border:2px solid #2f4a63;background:#152b40;color:#cfe0f5;
+    display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;flex:none}
+  .nav .back:active,.nav .help:active{transform:translateY(2px)}
+  .nav h1{flex:1;text-align:center;font-size:22px;font-weight:900;margin:0;color:#ffe98a;
+    text-shadow:0 2px 0 #8a5a10;font-style:italic}
+  .nav h1 em{color:#ffd45e;font-style:normal}
+  .wallet{display:flex;align-items:center;gap:5px;background:#1a3348;border:2px solid #c9a24a;border-radius:22px;
+    padding:7px 12px;color:#ffdf8a;font-weight:900;font-size:15px;white-space:nowrap}
+  .wallet b{color:#fff6d8;font-variant-numeric:tabular-nums}
+  /* 卡片容器 */
+  .panel{background:linear-gradient(#fdf6e3,#f3e6c4);border:3px solid #b98a3e;border-radius:20px;
+    margin:0 12px 14px;padding:12px;box-shadow:0 6px 0 #7c5a24,0 10px 20px #0006}
+  /* 赛程/赛场 */
+  .hud{display:flex;align-items:center;justify-content:space-between;background:#12324f;color:#fff;border-radius:12px 12px 0 0;
+    padding:8px 12px;font-size:13px;flex-wrap:wrap;gap:6px}
+  .hud .phase{font-weight:900;color:#ffe08a}
+  .hud .timer{font-variant-numeric:tabular-nums;font-weight:900;color:#fff;font-size:16px}
+  .hud .pot{color:#ffdf8a;font-weight:900}
+  .board{position:relative;width:100%;height:250px;border-radius:0 0 10px 10px;overflow:hidden;border:3px solid #12324f;border-top:none;background:#7ec8a0}
+  canvas{display:block;width:100%;height:100%}
+  .statusbar{display:flex;align-items:center;justify-content:center;gap:8px;background:#12324f;color:#ffe08a;
+    font-weight:900;font-size:15px;padding:8px;border-radius:10px;margin-top:8px;letter-spacing:1px}
+  .statusbar .dots{letter-spacing:2px}
+  .rulestrip{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:#5c4a2c;font-weight:700}
+  .rulestrip span{flex:1;text-align:center;background:#e8d6a8;border-radius:8px;padding:6px 2px}
+  .lastwin{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;background:#e3d0a0;border-radius:8px;padding:8px 10px;color:#4a3a1c}
+  .lastwin b{color:#b03020}
+  /* 选择赛马 */
+  .pick-head{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 10px}
+  .pick-head h2{font-size:19px;font-weight:900;color:#2a2010;margin:0}
+  .pick-head .close{font-size:13px;color:#b03020;font-weight:800}
+  .horses{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+  .horse{background:#fff9e8;border:2px solid #c9a24a;border-radius:12px;padding:8px 2px 6px;text-align:center;cursor:pointer;transition:.12s;min-width:0}
+  .horse:active{transform:scale(.95)}
+  .horse.sel{border-color:#b03020;background:#ffe9c2;box-shadow:0 0 0 2px #b0302055}
+  .horse .num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;
+    font-size:15px;font-weight:900;color:#fff;margin-bottom:4px;box-shadow:inset 0 -2px 0 #0003}
+  .horse .nm{display:block;font-size:14px;font-weight:900;color:#2a2010;white-space:nowrap}
+  .horse .info{display:block;font-size:10px;color:#8a7450;margin-top:2px;white-space:nowrap}
+  .limits{display:flex;justify-content:space-between;gap:8px;margin:12px 2px 8px;font-size:12px;color:#6b5730;font-weight:700}
+  .limits b{color:#b03020}
+  .betrow{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  .betrow .custom{flex:1;min-width:120px;display:flex;align-items:center;gap:6px;background:#fff;border:2px solid #c9a24a;border-radius:12px;padding:8px 10px}
+  .betrow .custom span{color:#b03020;font-weight:900;font-size:13px;white-space:nowrap;flex:none}
+  .betrow input{width:100%;min-width:0;border:none;outline:none;font-size:16px;font-weight:800;color:#2a2010;background:transparent}
+  .betrow .quick{background:#fff;border:2px solid #c9a24a;border-radius:12px;padding:8px 12px;font-weight:900;font-size:14px;color:#2a2010;cursor:pointer}
+  .betrow .quick:active{transform:translateY(2px)}
+  .betbtn{width:100%;margin-top:9px;background:linear-gradient(#e8c15a,#d19a24);border:2px solid #b98a3e;border-radius:14px;
+    padding:13px;font-size:17px;font-weight:900;color:#5c3a08;box-shadow:0 4px 0 #a3762a;cursor:pointer}
+  .betbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #a3762a}
+  .betbtn:disabled{opacity:.6;cursor:not-allowed}
+  .fee{text-align:center;font-size:12px;color:#8a7450;margin-top:10px}
+  /* 赛票 */
+  .tickets h2{font-size:15px;font-weight:900;color:#2a2010;margin:0 0 8px}
+  .ticket{display:flex;justify-content:space-between;gap:6px;padding:7px 2px;border-bottom:1px dashed #c9a24a;font-size:12px;color:#5c4a2c}
+  .ticket .win{color:#1c8a4a;font-weight:900}
+  .ticket .lose{color:#9a8460}
+  /* 弹窗 */
+  .mask{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:#000a;padding:18px}
+  .mask.show{display:flex}
+  .modal{width:min(400px,94vw);max-height:86vh;overflow:auto;background:linear-gradient(#fdf6e3,#f0dfb8);
+    border:3px solid #b98a3e;border-radius:20px;padding:20px;box-shadow:0 12px 40px #000;color:#2a2010}
+  .modal h3{margin:0 0 12px;color:#b03020;font-size:20px;text-align:center}
+  .modal p{font-size:13px;line-height:1.8;margin:8px 0}
+  .modal .big{font-size:34px;font-weight:900;text-align:center;color:#1c8a4a;margin:10px 0}
+  .modal .actions{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+  .modal .btn{background:linear-gradient(#e8c15a,#d19a24);border:2px solid #b98a3e;border-radius:12px;padding:10px 22px;font-weight:900;color:#5c3a08;cursor:pointer}
+  /* 玩法弹窗：深色金边 + 三标签 */
+  .modal.rules{background:linear-gradient(#241b3a,#171228);border:3px solid #d9a94a;box-shadow:0 0 0 2px #6b4a12,0 12px 40px #000;color:#e8dcc0;padding:0;overflow:hidden}
+  .modal.rules .rh{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px}
+  .modal.rules .rh h3{margin:0;color:#ffe98a;font-size:20px;text-align:left;text-shadow:0 2px 0 #8a5a10}
+  .modal.rules .rx{width:34px;height:34px;border-radius:50%;border:2px solid #d9a94a;background:#2a1f45;color:#ffe98a;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+  .modal.rules .rtabs{display:flex;gap:6px;padding:0 14px 12px}
+  .modal.rules .rtab{flex:1;background:#2a2145;border:2px solid #5a467f;border-radius:12px;padding:10px 0;text-align:center;color:#c3b2e0;font-size:15px;font-weight:900;cursor:pointer}
+  .modal.rules .rtab.on{background:linear-gradient(#f6d477,#e8b23c);border-color:#ffe9a0;color:#5c3a08;box-shadow:0 3px 0 #a3762a}
+  .modal.rules .rbody{padding:0 16px 18px;max-height:60vh;overflow:auto}
+  .modal.rules .rlead{color:#ffe08a;font-size:16px;font-weight:900;margin:6px 0 12px;display:flex;align-items:center;gap:6px}
+  .modal.rules .rstat{display:flex;gap:8px}
+  .modal.rules .rstat div{flex:1;background:#0f1a30;border:2px solid #3a2f5c;border-radius:12px;padding:10px 4px;text-align:center}
+  .modal.rules .rstat span{display:block;font-size:12px;color:#a99bc7;margin-bottom:4px}
+  .modal.rules .rstat b{display:block;font-size:17px;color:#ffe98a;font-weight:900;font-variant-numeric:tabular-nums}
+  .modal.rules .rdesc{font-size:13px;line-height:1.8;color:#c9bfe0;margin:12px 0}
+  .modal.rules .rline{height:1px;background:linear-gradient(90deg,transparent,#5a467f,transparent);margin:14px 0}
+  .modal.rules .rcard{display:flex;gap:12px;align-items:center;background:#0f1a30;border:2px solid #3a2f5c;border-radius:14px;padding:10px}
+  .modal.rules .rcard .thumb{width:84px;height:70px;border-radius:10px;flex:none;overflow:hidden;border:2px solid #d9a94a;background:#5fb891}
+  .modal.rules .rcard .thumb svg{display:block;width:100%;height:100%}
+  .modal.rules .rcard h4{margin:0 0 6px;font-size:16px;color:#ffe98a;font-weight:900}
+  .modal.rules .rcard p{margin:0;font-size:13px;line-height:1.7;color:#c9bfe0}
+  .modal.rules .rfoot{font-size:13px;line-height:1.8;color:#c9bfe0;margin:12px 0 0}
+  .modal.rules .rfoot b{color:#ffe08a}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:300;background:#12324f;
+    border:2px solid #c9a24a;color:#ffe9b8;padding:10px 18px;border-radius:24px;font-size:13px;font-weight:800;
+    opacity:0;transition:.25s;pointer-events:none;box-shadow:0 6px 20px #0008}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="nav">
+    <button class="back" id="back" type="button">‹</button>
+    <h1>摸鱼<em>赛马</em></h1>
+    <div class="wallet">⭐ <b id="bal">—</b></div>
+    <button class="help" id="help" type="button">?</button>
+  </div>
+
+  <div class="panel">
+    <div class="hud">
+      <div><span class="phase" id="phase">—</span> · <span id="players">—</span> 人</div>
+      <div class="timer" id="timer">—</div>
+      <div class="pot">⭐ <span id="potBar">—</span></div>
+    </div>
+    <div class="board"><canvas id="board"></canvas></div>
+    <div class="statusbar"><span class="dots">●●●</span><span id="statusText">正在准备中</span><span class="dots">●●●</span></div>
+    <div class="rulestrip"><span>每场限选一匹</span><span>同马可追加</span><span>按投注占比分奖</span></div>
+    <div class="lastwin"><span id="lastWin">上场冠军 —</span></div>
+  </div>
+
+  <div class="panel">
+    <div class="pick-head"><h2>🏁 选择赛马</h2><span class="close" id="closeTime">— 后封盘</span></div>
+    <div class="horses" id="horses"></div>
+    <div class="limits"><span id="capText">本场上限 —</span><b id="leftText">还可投 —</b></div>
+    <div class="betrow">
+      <div class="custom"><span>⭐ 自定义</span><input id="amount" type="number" inputmode="numeric" min="1" placeholder=""/></div>
+      <button class="quick" type="button" data-q="10">10</button>
+      <button class="quick" type="button" data-q="100">100</button>
+      <button class="quick" type="button" id="maxBtn">最大</button>
+    </div>
+    <button class="betbtn" id="betBtn" type="button">请先选择一匹马</button>
+    <div class="fee">平台抽取 30%，押中者按投注占比分奖。</div>
+  </div>
+
+  <div class="panel tickets">
+    <h2>最近赛票</h2>
+    <div id="ticketList"><div class="ticket">暂无赛票</div></div>
+  </div>
+</div>
+
+<div class="mask" id="mask"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="race-local.js"></script>
+<script src="race.js"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var s = RACE.load();
+  var sel = -1, settledThisSeq = -1, lastPhase = "";
+
+  function fmt(n){ return Number(n||0).toLocaleString(); }
+  function toast(msg){
+    var t=$("toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(toast._t); toast._t=setTimeout(function(){t.classList.remove("show")},2000);
+  }
+  function cd(ms){ var sec=Math.max(0,Math.floor(ms/1000)); var m=Math.floor(sec/60),ss=sec%60;
+    return (m>0?m+"分":"")+(ss<10?"0":"")+ss+"秒"; }
+
+  function renderHorses(){
+    var wrap=$("horses"); wrap.innerHTML="";
+    var seq=RACE.roundInfo().seq;
+    var info=RACE.potInfo(s,seq);
+    var bet=RACE.getBet(s,seq);
+    RACE.HORSES.forEach(function(h){
+      var el=document.createElement("div");
+      el.className="horse"+((bet&&bet.horse===h.id)||(!bet&&sel===h.id)?" sel":"");
+      var ph=info.perHorse[h.id];
+      el.innerHTML='<span class="num" style="background:'+h.color+'">'+(h.id+1)+'</span>'+
+        '<span class="nm">'+h.name+'</span>'+
+        '<span class="info">'+(bet&&bet.horse===h.id?("已押 "+fmt(bet.amount)):(ph.people+"人 "+fmt(ph.coins)+"币"))+'</span>';
+      el.onclick=function(){
+        if(bet && bet.horse!==h.id){ toast("本场已押 "+RACE.HORSES[bet.horse].name+"，不能改选"); return; }
+        sel=h.id; RaceGame.setSelected(sel); renderHorses(); updateBetBtn();
+      };
+      wrap.appendChild(el);
+    });
+  }
+
+  function updateBetBtn(){
+    var r=RACE.roundInfo();
+    if(r.phase!=="betting"){ $("betBtn").disabled=true; $("betBtn").textContent="本场已封盘"; return; }
+    var bet=RACE.getBet(s,r.seq);
+    var h=bet?bet.horse:sel;
+    $("betBtn").disabled=false;
+    $("betBtn").textContent = h>=0 ? ("确认下注 · "+RACE.HORSES[h].name) : "请先选择一匹马";
+  }
+
+  function renderBalance(){ $("bal").textContent = fmt(RACE.balance(s)); }
+
+  function renderTickets(){
+    var box=$("ticketList");
+    if(!s.tickets.length){ box.innerHTML='<div class="ticket">暂无赛票</div>'; return; }
+    box.innerHTML="";
+    s.tickets.slice(0,6).forEach(function(t){
+      var row=document.createElement("div"); row.className="ticket";
+      var horse=t.horse>=0?RACE.HORSES[t.horse].name:"未下注";
+      var res=t.hit?'<span class="win">中奖 +'+fmt(t.payout)+'</span>':'<span class="lose">未中</span>';
+      row.innerHTML='<span>第'+t.seq+'场 · 押'+horse+' '+fmt(t.bet)+' → 冠军'+RACE.HORSES[t.champion].name+'</span>'+res;
+      box.appendChild(row);
+    });
+  }
+
+  function renderLimits(){
+    var seq=RACE.roundInfo().seq;
+    var cap=RACE.betCap(s,seq);
+    var bet=RACE.getBet(s,seq);
+    var used=bet?bet.amount:0;
+    var left=Math.min(cap-used, RACE.balance(s));
+    $("capText").textContent="本场上限 "+fmt(cap)+" · 10%";
+    $("leftText").textContent="还可投 "+fmt(left);
+  }
+
+  function renderLastWin(){
+    var seq=RACE.roundInfo().seq, prev=seq-1;
+    if(prev<1){ $("lastWin").textContent="上场冠军 —"; return; }
+    var rd=RACE.roundData(prev);
+    var hitTip="";
+    for(var i=0;i<s.tickets.length;i++){ if(s.tickets[i].seq===prev && s.tickets[i].hit){ hitTip=" · 你押中了！"; break; } }
+    $("lastWin").innerHTML='上场冠军 <b>'+(rd.champion+1)+'号 '+RACE.HORSES[rd.champion].name+'</b>'+hitTip;
+  }
+
+  function renderHud(){
+    var r=RACE.roundInfo();
+    var ph=$("phase");
+    var labels={betting:"下注中",locked:"已封盘",racing:"比赛中",finished:"已完赛"};
+    ph.textContent=labels[r.phase];
+    var info=RACE.potInfo(s,r.seq);
+    $("players").textContent=info.players;
+    $("potBar").textContent=fmt(info.distributable);
+    if(r.phase==="betting"){ $("timer").textContent=cd(r.remainMs); $("closeTime").textContent=cd(r.remainMs)+" 后封盘"; }
+    else if(r.phase==="locked"){ $("timer").textContent=cd(r.remainMs); $("closeTime").textContent="已封盘"; }
+    else if(r.phase==="racing"){ $("timer").textContent=cd(r.remainMs); $("closeTime").textContent="比赛中"; }
+    else { $("timer").textContent="—"; $("closeTime").textContent="已完赛"; }
+    $("statusText").textContent = r.phase==="racing"?"比赛中":r.phase==="finished"?"已完赛":r.phase==="locked"?"即将开赛":"正在准备中";
+
+    if(r.phase==="racing" && lastPhase!=="racing"){ playRace(r); }
+    if(r.phase!=="racing"){ RaceGame.stop(); }
+
+    if((r.phase==="finished"||r.phase==="racing") && r.seq-1>settledThisSeq){
+      var doneSeq=r.seq-1;
+      if(RACE.roundInfo().seq>doneSeq){
+        var tk=RACE.settleRound(s,doneSeq);
+        settledThisSeq=doneSeq;
+        if(tk){ renderBalance(); renderTickets(); renderHorses(); renderLimits(); renderLastWin(); showResult(tk); }
+      }
+    }
+    lastPhase=r.phase;
+  }
+
+  function playRace(r){
+    var info=RACE.potInfo(s,r.seq);
+    RaceGame.startRace(r.seq, info.champion, 12000, function(){ renderHud(); });
+  }
+
+  function showResult(tk){
+    var hitH=RACE.HORSES[tk.horse], champH=RACE.HORSES[tk.champion];
+    var html='<h3>第'+tk.seq+'场赛果</h3>';
+    html+='<p style="text-align:center">冠军：<b style="color:#b03020">'+(tk.champion+1)+'号 '+champH.name+'</b></p>';
+    if(tk.hit){ html+='<div class="big">+'+fmt(tk.payout)+'</div><p style="text-align:center;color:#1c8a4a">押中'+hitH.name+'，奖金已到账</p>'; }
+    else if(tk.bet>0){ html+='<div class="big" style="color:#9a8460">未中</div><p style="text-align:center">本场押'+hitH.name+'，无奖金</p>'; }
+    else { html+='<p style="text-align:center;color:#9a8460">本场未下注</p>'; }
+    html+='<div class="actions"><button class="btn" id="okBtn">知道了</button></div>';
+    $("modal").className="modal";
+    $("modal").innerHTML=html; $("mask").classList.add("show");
+    $("okBtn").onclick=function(){ $("mask").classList.remove("show"); };
+  }
+
+  var RULES={
+    schedule:{
+      lead:'🏇 每逢整点、半点开赛',
+      stats:[['每场间隔','30分钟'],['提前封盘','5分钟'],['全程','5圈 · 75秒']],
+      desc:'比如 12:30 开赛，12:25 就停止下注。大厅倒计时时显示离开赛还有多久。比赛开始后，倒计时改为冲线的剩余时间。',
+      cardTitle:'10 匹马争冠军',
+      cardDesc:'不用下注也能观赛。中途进入或重新连接，直接跟上当前圈次。',
+      foot:'封盘后，服务器在开赛前随机决定冠军。<b>所有人看到的冠军都相同</b>，全程同步直播。'
+    },
+    bet:{
+      lead:'🐎 每场限选一匹马',
+      stats:[['参赛马匹','10 匹'],['同马追加','允许'],['单场上限','余额 10%']],
+      desc:'点选马匹卡片即可下注，最少 1 枚。每场累计上限为首次下注前余额的 10%。封盘前可给同一匹马追加，不能改选，也不能撤回。',
+      cardTitle:'选马下注 · 追加',
+      cardDesc:'选中一匹马后输入金额下注；封盘前可继续给这匹马加注，提高你的中奖占比。',
+      foot:'下注成功后可在「<b>最近赛票</b>」查看。开赛前 5 分钟封盘，逾期不再接受下注。'
+    },
+    pool:{
+      lead:'🏆 押中者按占比分奖',
+      stats:[['平台抽取','30%'],['可分奖池','70% + 滚存'],['尾数','滚入下场']],
+      desc:'平台从本场新增投注抽 30%，余款加滚存按押中者占比分配。你的占比 = 你押在冠军马上的金额 ÷ 所有人押在冠军马上的总额。',
+      cardTitle:'滚存不浪费',
+      cardDesc:'无人押中或分奖零头，自动滚入下一场奖池，奖池越滚越大。',
+      foot:'赛后奖金<b>自动到账</b>，无需手动领取。押得越多、占比越高，分到的奖金越多。'
+    }
+  };
+  function rulesThumb(){
+    return '<svg viewBox="0 0 84 70" xmlns="http://www.w3.org/2000/svg">'+
+      '<rect width="84" height="70" fill="#5fb891"/>'+
+      '<rect y="44" width="84" height="26" fill="#3f9e72"/>'+
+      '<path d="M0 52 H84 M0 62 H84" stroke="#8fdbb4" stroke-width="2" stroke-dasharray="7 6"/>'+
+      '<rect x="30" y="44" width="4" height="13" rx="2" fill="#7e241b"/>'+
+      '<rect x="46" y="44" width="4" height="13" rx="2" fill="#7e241b"/>'+
+      '<ellipse cx="42" cy="38" rx="19" ry="11" fill="#c0392b"/>'+
+      '<path d="M55 31 q11 -9 16 -3 q2 4 -5 9 l-6 4 z" fill="#c0392b"/>'+
+      '<path d="M50 27 q7 -7 14 -5 q-5 5 -10 9 z" fill="#7e241b"/>'+
+      '<circle cx="40" cy="23" r="5" fill="#f6d477"/>'+
+      '<path d="M34 29 h12 l-2 9 h-8 z" fill="#2a4a8a"/>'+
+      '<circle cx="13" cy="15" r="7" fill="#f6d477" stroke="#c8961e" stroke-width="2"/>'+
+      '<text x="13" y="19" font-size="10" text-anchor="middle" fill="#8a5a10" font-weight="bold">$</text>'+
+      '</svg>';
+  }
+  function rulesBody(key){
+    var d=RULES[key], h='';
+    h+='<div class="rlead">'+d.lead+'</div>';
+    h+='<div class="rstat">';
+    d.stats.forEach(function(s){ h+='<div><span>'+s[0]+'</span><b>'+s[1]+'</b></div>'; });
+    h+='</div>';
+    h+='<div class="rdesc">'+d.desc+'</div>';
+    h+='<div class="rline"></div>';
+    h+='<div class="rlead">'+(key==="schedule"?"随时进场看比赛":key==="bet"?"下注与追加":"奖池怎么分")+'</div>';
+    h+='<div class="rcard"><div class="thumb">'+rulesThumb()+'</div><div><h4>'+d.cardTitle+'</h4><p>'+d.cardDesc+'</p></div></div>';
+    h+='<p class="rfoot">'+d.foot+'</p>';
+    return h;
+  }
+  function showRules(){
+    var html='<div class="rh"><h3>摸鱼赛马玩法</h3><div class="rx" id="rClose">×</div></div>'+
+      '<div class="rtabs"><div class="rtab on" data-r="schedule">赛程</div>'+
+      '<div class="rtab" data-r="bet">选马下注</div>'+
+      '<div class="rtab" data-r="pool">奖池分配</div></div>'+
+      '<div class="rbody" id="rBody"></div>';
+    $("modal").className="modal rules";
+    $("modal").innerHTML=html; $("mask").classList.add("show");
+    $("rBody").innerHTML=rulesBody("schedule");
+    $("rClose").onclick=function(){ $("mask").classList.remove("show"); };
+    document.querySelectorAll("#modal .rtab").forEach(function(t){
+      t.onclick=function(){
+        document.querySelectorAll("#modal .rtab").forEach(function(x){ x.classList.remove("on"); });
+        t.classList.add("on");
+        $("rBody").innerHTML=rulesBody(t.getAttribute("data-r"));
+        $("rBody").scrollTop=0;
+      };
+    });
+  }
+
+  $("betBtn").onclick=function(){
+    var r=RACE.roundInfo();
+    var bet=RACE.getBet(s,r.seq);
+    var horse=bet?bet.horse:sel;
+    if(horse<0){ toast("请先选择一匹马"); return; }
+    var amt=parseInt($("amount").value,10);
+    if(!(amt>=1)){ toast("请输入正整数金额"); return; }
+    var res=RACE.placeBet(s,horse,amt);
+    if(!res.ok){ toast(res.msg); return; }
+    $("amount").value="";
+    toast("下注成功："+fmt(amt)+" 枚押 "+RACE.HORSES[horse].name);
+    renderBalance(); renderHorses(); renderLimits(); updateBetBtn();
+  };
+  document.querySelectorAll(".quick[data-q]").forEach(function(b){
+    b.onclick=function(){ $("amount").value=b.getAttribute("data-q"); };
+  });
+  $("maxBtn").onclick=function(){
+    var seq=RACE.roundInfo().seq, bet=RACE.getBet(s,seq);
+    var cap=RACE.betCap(s,seq), used=bet?bet.amount:0;
+    var left=Math.min(cap-used, RACE.balance(s));
+    $("amount").value=left>0?left:"";
+  };
+  $("back").onclick=function(){ location.href="../index.html"; };
+  $("help").onclick=showRules;
+
+  RaceGame.init($("board"), RACE.HORSES);
+  renderBalance(); renderHorses(); renderTickets(); renderLimits(); renderLastWin(); renderHud(); updateBetBtn();
+  setInterval(renderHud,1000);
+  window.addEventListener("race:balance",function(){ renderBalance(); });
+})();
+</script>
+</body>
+</html>

@@ -58,7 +58,8 @@
   }
 
   /* ---------- 身份 / 关注 / 视频任务：离线全部视为已完成 ---------- */
-  var FACE = "https://i0.hdslb.com/bfs/face/" + newSlot() + ".jpg";
+  // 头像本地化：默认头像用内置图集（mask:N），不再依赖 B站 CDN（离线必然裂图）
+  var FACE = "mask:8";
   var NICK = "本地玩家";
   function ok(data) { return Promise.resolve({ status: "ok", data: data }); }
   // updateProfile() 读顶层 nickname/avatar（经 B() 校验），其它调用读 data；两种格式都给，避免离线同步失败

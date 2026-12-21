@@ -4,6 +4,10 @@
     <!-- 离线模式本地运行；在线模式需要联网加载 B 站机台页 -->
     <!-- 前台游戏期间持有 CPU 唤醒锁，防止系统冻结 WebView 渲染线程导致 3D 画面短暂缩小/停顿 -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 中奖/中大奖触感反馈：navigator.vibrate 需要此权限才能在真机生效 -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 摸鱼金 AI 交易员：仅放行用户在设置中注册的 AI API 域名（原生白名单），其余仍离线 -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"
@@ -12,6 +16,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:hardwareAccelerated="true"
+        android:usesCleartextTraffic="true"
         android:theme="@style/Theme.OfflineApp">
         <activity
             android:name=".MainActivity"

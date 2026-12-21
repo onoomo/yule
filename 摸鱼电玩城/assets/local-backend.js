@@ -87,6 +87,11 @@
     if(typeof o.incognito!=="boolean") o.incognito=!!o.maskProfile;
     if(!o.realProfile || typeof o.realProfile.nickname!=="string")
       o.realProfile={nickname:"本地玩家",avatar:""};
+    // 旧存档/外部注入的存档可能缺 balance：补齐初始 2000 币，否则钱包快照的 solo 不带 balance，
+    // 大厅余额会显示「—」且无法进入游戏。revision/slot 同样补齐。
+    if(typeof o.balance!=="number" || !isFinite(o.balance) || o.balance<0) o.balance=2000;
+    if(typeof o.revision!=="number" || !isFinite(o.revision)) o.revision=1;
+    if(typeof o.slot!=="string" || !o.slot) o.slot=rid(16);
     return o;
   }
   function wsave(o){ jset(WSTATE,JSON.stringify(o)); }
@@ -95,11 +100,17 @@
    * 两边做并集同步：任一边购买过的皮肤，另一边都视为已购买。 */
   var OUTFIT="moyu-instant-outfit-v1";
   var CREAM=8; // 机器皮肤数组里 cream（午后摸鱼）的索引；官方仅在该皮肤下显示日历/农历/运势与老板动画
-  function normSkin(v){ // 机器皮肤 0..8
-    return (typeof v==="number" && v>=0 && v<=8) ? v : CREAM;
+  var SKIN_IDS=["classic","mint","sakura","midnight","duck","melon","aurora","neon","cream"];
+  var COIN_IDS=["silver","honey","rose","cosmos","egg","poop","jade","prism"];
+  function normSkin(v){ // 机器皮肤 0..8，兼容即玩写入的 id 字符串(如 neon)
+    if(typeof v==="number" && v>=0 && v<=8) return v;
+    if(typeof v==="string"){var i=SKIN_IDS.indexOf(v);if(i>=0) return i;}
+    return CREAM;
   }
-  function normCoin(v){ // 金币皮肤数组 0..7，缺省 silver(0)
-    return (typeof v==="number" && v>=0 && v<=7) ? v : 0;
+  function normCoin(v){ // 金币皮肤 0..7，兼容 id 字符串，缺省 silver(0)
+    if(typeof v==="number" && v>=0 && v<=7) return v;
+    if(typeof v==="string"){var i=COIN_IDS.indexOf(v);if(i>=0) return i;}
+    return 0;
   }
   function syncOutfit(metaStr){
     try{
@@ -111,13 +122,17 @@
       var coins=((Number(of.coins)||0)|(Number(d.coins)||0)|1)>>>0;
       // 当前穿戴皮肤：outfit/meta 谁有有效值用谁，缺省 cream(8)。
       // 关键：缺 skin 字段会让游戏侧 _[undefined].id 取不到皮肤，导致时间/日历/老板不显示。
-      var skin=normSkin(typeof of.skin==="number"?of.skin:d.skin);
-      var coin=normCoin(typeof of.coin==="number"?of.coin:d.coin);
-      // 写回 outfit（当前穿戴以 wallet meta 为准）
+      // 穿戴皮肤以 wallet meta(d.skin) 为准：不能让启动补齐的 outfit.skin=8 覆盖玩家在机台设置里选的皮肤。
+      // 仅当 meta 没有 skin 时才回退 outfit（兼容即玩写入）。
+      var srcSkin=(typeof d.skin!=="undefined")?d.skin:of.skin;
+      var srcCoin=(typeof d.coin!=="undefined")?d.coin:of.coin;
+      var skin=normSkin(srcSkin);
+      var coin=normCoin(srcCoin);
+      // 写回 outfit（保证即玩与正式游戏当前穿戴一致）
       jset(OUTFIT,JSON.stringify({skin:skin,coin:coin,machines:mach,coins:coins}));
       // 并集写回 meta（保证 meta.machines 含当前 skin 的 bit，过校验）
       d.skin=skin; d.coin=coin; d.machines=mach; d.coins=coins;
-      if(!(Number(d.purchases)||0)) d.purchases=1| (1<<skin);
+      // 注意：合法 v4 的 purchases=0 是有效值，强制置位会破坏 U() 校验导致皮肤回退默认，故不再改写。
       m.data=d;
       return JSON.stringify(m);
     }catch(e){ return metaStr; }
@@ -134,11 +149,18 @@
     // 注意：progress 必须省略（提供 {} 会触发 Kt() 校验失败，导致钱包无效、余额显示 —、无法进入游戏）
     // 存档完整回放：solo（余额/进度）与 meta（skin/coin/purchases 等，皮肤购买在这里）都必须持久化，
     // 否则每次启动返回空模板，买过的皮肤会丢失
-    var solo=o.solo, meta=o.meta;
-    if(typeof solo!=="string"||!solo){
-      solo=JSON.stringify({v:2,slot:o.slot,revision:o.revision,balance:o.balance,spent:0,
-        rewardClaimed:true,accessGranted:true});
-    }
+    var meta=o.meta;
+    // 始终重建为 SDK 认可的合法 7 字段：v,slot,revision,balance,spent,rewardClaimed,accessGranted。
+    // 不能带 deposits/lastWinAt/progress 等多余字段：w>7 会触发 save_invalid，
+    // 导致钱包余额显示「—」且无法进入游戏。balance/spent/revision 从存档提取，缺则用 o 的权威值兜底。
+    var ps=null;
+    try{ ps=JSON.parse(typeof o.solo==="string"?o.solo:"null"); }catch(e){}
+    ps=ps&&typeof ps==="object"?ps:{};
+    var sb=(typeof ps.balance==="number"&&isFinite(ps.balance)&&ps.balance>=0)?Math.floor(ps.balance):o.balance;
+    var ss=(typeof ps.spent==="number"&&isFinite(ps.spent)&&ps.spent>=0)?Math.floor(ps.spent):0;
+    var sr=(typeof ps.revision==="number"&&isFinite(ps.revision)&&ps.revision>=1)?Math.floor(ps.revision):o.revision;
+    var solo=JSON.stringify({v:2,slot:o.slot,revision:sr,balance:sb,spent:ss,
+      rewardClaimed:true,accessGranted:true});
     if(typeof meta!=="string"||!meta){
       meta=JSON.stringify({slot:o.slot,data:{}});
     }
@@ -147,17 +169,21 @@
   }
   // 隐身身份：固定「摸鱼玩家」+ 隐身头像(mask:8，右上角仅显示该头像)
   var INCOG={nickname:"摸鱼玩家", avatar:"mask:8"};
-  var FACE_URL="https://i0.hdslb.com/bfs/face/"+rid(16)+".jpg";
-  function validAvatar(){return FACE_URL}
+  // 注意：官方 SDK 的钱包写入校验 U() 只认 hdslb face URL，hallProfile.avatar 必须是合法格式，
+  // 否则 wallet/read 解析抛 save_invalid -> 余额显示「—」、无法进游戏。
+  // 这里给一个合法的伪 URL（不会被真正加载）；视觉头像由 ui-tweaks 用本地图集覆盖。
+  var HALL_FACE_URL="https://i0.hdslb.com/bfs/face/00000000000000000000000000000000.jpg";
+  // FACE_URL 供榜单/真实身份用内置 mask:N（本地图集渲染，离线不裂图）
+  var FACE_URL="mask:8";
+  function validAvatar(){return HALL_FACE_URL}
   // 真实身份：持久化、可通过「更新资料」修改（wallet/profile）
   function realProfileOf(o){
     var r=o&&o.realProfile;
     return (r&&r.nickname) ? {nickname:r.nickname, avatar:r.avatar||FACE_URL}
                            : {nickname:"本地玩家", avatar:FACE_URL};
   }
-  // hallProfile 的头像必须是通过严格校验的 URL（U() 只认 hdslb face 链接）；
-  // 自定义资料可能存 mask:N（内置头像，仅用于顶栏/榜单展示），此处强制回退为合法 URL
-  function hallAvatar(av){return /^https?:/i.test(av||"") ? av : FACE_URL}
+  // 大厅资料卡头像：必须返回合法 hdslb URL 通过 SDK 校验；视觉由 ui-tweaks 按 mask:N 画本地图集
+  function hallAvatar(av){return HALL_FACE_URL}
   function walletSnapshot(o){
     // incognito=true -> 隐身固定身份「摸鱼玩家」(maskProfile 非 null)；false -> 真实资料(maskProfile=null)
     var masked=o.incognito!==false, rp=realProfileOf(o);
@@ -247,7 +273,15 @@
       var dry=luck.dry, first=luck.first;
       var forced=(dry+1>=first); // 保底：本次必中(line)
       var lineP=forced?1:Math.min(.3,.05+.02*Math.max(0,dry-8+1));
-      var weights=[.0015,.00045,.00012,.00003,.006,.004,.015,.01,lineP];
+      /* 原版奖池累计 ke()：四个奖池按投币累计，概率随超出 base 的部分 Q 放大，
+       * 系数 = 1 + .25*Q/(me+Q)，最多 +25%；中奖后对应奖池重置回 base。
+       * 顺序 [JP1,JP2,JP3,ALL]：base=[500,1000,2000,3000] me=[30,40,55,80] v=[.0015,.00045,.00012,.00003] */
+      var JPBASE=[500,1000,2000,3000], JPME=[30,40,55,80], JPV=[.0015,.00045,.00012,.00003];
+      var pool=jparse(jget("moyu_jackpot_v1",""),null);
+      if(!Array.isArray(pool)||pool.length!==4)pool=JPBASE.slice();
+      for(var _pi=0;_pi<4;_pi++){pool[_pi]=Number(pool[_pi]);if(!isFinite(pool[_pi])||pool[_pi]<JPBASE[_pi])pool[_pi]=JPBASE[_pi];pool[_pi]+=1;}
+      var jpw=JPBASE.map(function(base,A){var Q=Math.max(0,pool[A]-base);return JPV[A]*(1+.25*Q/(JPME[A]+Q));});
+      var weights=[jpw[0],jpw[1],jpw[2],jpw[3],.006,.004,.015,.01,lineP];
       var kinds=["JP1","JP2","JP3","ALL","fruit","stack","boss","happy30","line"];
       var kind, r=Math.random();
       if(forced){ kind="line"; }
@@ -270,30 +304,50 @@
         result={cells:LINES[4].cells,sym:FISH,kind:"stack"}; bonus="stack";
       }else if(kind==="JP1"||kind==="JP2"||kind==="JP3"){
         var ji={JP1:1,JP2:0,JP3:2}[kind];
+        var jpIdx={JP1:1,JP2:0,JP3:2}[kind]; // 官方 jackpot 编号 0..2
         result={cells:LINES[ji].cells,sym:FISH,kind:"jp"}; // fish 填满一行=JP
-        pay.jackpotIndices=LINES[ji].cells.slice();
+        // pt() 要求 jackpotIndices 为 0..3 的编号且总数<=1；coins 按 JP 分值给
+        pay.jackpotIndices=[jpIdx];
+        pay.coins=JPDEF[jpIdx].base;
+        pool[({JP1:0,JP2:1,JP3:2})[kind]]=JPBASE[({JP1:0,JP2:1,JP3:2})[kind]]; // 该奖池重置
       }else if(kind==="ALL"){
         result={cells:[0,1,2,3,4,5,6,7,8],sym:pick(POOL_NOBOSS),kind:"all"}; // 全盘同符号
-        pay.jackpotIndices=[0,1,2,3,4,5,6,7,8];
+        pay.jackpotIndices=[3];  // ALL=编号3
+        pay.coins=JPDEF[3].base; // 3000
+        pool[3]=JPBASE[3]; // ALL 奖池重置
       }else if(kind==="line"){
         var L=pick(LINES.slice(0,3));
-        result={cells:L.cells,sym:pick(BASE8),kind:"line"};
+        var sym=pick(BASE8);
+        result={cells:L.cells,sym:sym,kind:"line"};
+        /* 官方规则：普通三连按停盘时下方对应图案的当前分数发币（横排 1 倍）。
+         * 前端 draw 请求体里带 scores（BASE8 顺序的图案分数数组），命中符号的分数即应发枚数。
+         * 无 scores / 异常时回退到按符号的固定小额值，保证离线始终合法。 */
+        var SYMVAL={coffee:8,paper:6,phone:12,headphones:10,tea:9,gamepad:15,pillow:7,clock:11};
+        var sc=body.scores&&body.scores[BASE8.indexOf(sym)];
+        pay.coins=(typeof sc==="number"&&isFinite(sc)&&sc>0&&sc<1e14)?Math.round(sc):(SYMVAL[sym]||8);
+        pay.lineSym=sym;
       }
       if(result&&result.cells.length===3){
         pay.winningCells=result.cells.slice();pay.winningLines=[result.cells.slice()];
       }
-      // 更新 luck：中奖(非 blank)清零 dry/first 并重掷 first；空转 dry+1
+      // 更新 luck：与官方 Ge(hit) 一致——中奖后归零 {dry:0,first:0}，
+      // first 由下一抽开头的 `first<=0` 分支重掷 5~8；空转 dry+1。
       if(kind==="blank"){
         luck.dry=Math.min(30,dry+1);
       }else{
-        luck.dry=0;luck.first=5+Math.floor(Math.random()*4);
+        luck.dry=0;luck.first=0;
       }
       try{sessionStorage.setItem("moyu_luck_v1",JSON.stringify(luck));}catch(e){}
+      try{jset("moyu_jackpot_v1",JSON.stringify(pool));}catch(e){}
       var grid=makeGrid(result);
       return reply({id:id,grid:grid,luck:{dry:luck.dry,first:luck.first},bonus:bonus,pay:pay});
     }
     if(p==="fruit"){
-      return reply({id:body.id,round:body.round,steps:Math.floor(Math.random()*16)});
+      // 客户端 N() 校验：g=round===1?2*h:h（h=Q.length=20），要求 steps-g ∈[0,h-1]。
+      // 旧值 floor(random*16) 第一轮必越界 -> P("invalid") -> 弹「机台暂时连不上」。
+      // 水果轮与叠叠乐共用本接口，修复后两者都能正常免费转。
+      var FH=20, fg=(Number(body.round)===1?2*FH:FH);
+      return reply({id:body.id,round:body.round,steps:fg+Math.floor(Math.random()*FH)});
     }
     /* ---------- 钱包协议 ---------- */
     var wp=p.replace(/^preview\//,"");

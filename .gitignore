@@ -7,3 +7,7 @@ local.properties
 *.iml
 .idea/
 .DS_Store
+
+# 编辑过程临时备份文件
+*.bak
+*.bak-*
