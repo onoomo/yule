@@ -9,84 +9,82 @@
   html,body{margin:0;padding:0;background:#0e1a2b;color:#1f2b3a;
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
     -webkit-tap-highlight-color:transparent;user-select:none}
-  .app{max-width:480px;margin:0 auto;min-height:100vh;background:linear-gradient(#12876a,#0d6b52 60%,#0b5c47);padding-bottom:24px}
+  .app{max-width:480px;margin:0 auto;min-height:100vh;background:linear-gradient(#1a9c7c,#147e64 55%,#0f6b55);padding-bottom:26px}
 
   /* 顶部导航：绿色主题 */
-  .nav{display:flex;align-items:center;gap:9px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;background:linear-gradient(#1aa07a,#12876a)}
-  .nav .back,.nav .help{width:40px;height:40px;border-radius:13px;border:2px solid #ffffff88;background:#ffffff2a;color:#fff;
+  .nav{display:flex;align-items:center;gap:9px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 11px;background:linear-gradient(#1fb08b,#169778)}
+  .nav .back{width:42px;height:42px;border-radius:13px;border:2px solid #ffffffcc;background:#fff;color:#147e64;
+    display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
+  .nav .back svg{width:22px;height:22px}
+  .nav .help{width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:#fff;color:#12876a;
     display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;flex:none;cursor:pointer}
-  .nav .help{background:#fff;color:#12876a;border-color:#fff;font-size:22px}
   .nav .back:active,.nav .help:active{transform:translateY(2px)}
-  .nav h1{flex:1;text-align:center;font-size:23px;font-weight:900;margin:0;color:#fff;
-    text-shadow:0 2px 0 #0a5a44;font-style:italic;white-space:nowrap}
-  .nav h1 em{color:#ffe14d;font-style:normal}
-  .wallet{display:flex;align-items:center;gap:5px;background:#0d2e4e;border:2px solid #f0b93f;border-radius:22px;
-    padding:6px 11px;color:#ffd85e;font-weight:900;font-size:15px;white-space:nowrap;box-shadow:inset 0 1px 0 #ffffff22}
-  .wallet .star{color:#ffd85e;font-size:16px}
-  .wallet b{color:#fff8e2;font-variant-numeric:tabular-nums}
+  .nav h1{flex:1;text-align:center;font-size:25px;font-weight:900;margin:0;color:#fff;
+    text-shadow:-1px -1px 0 #0a5a44,1px -1px 0 #0a5a44,-1px 1px 0 #0a5a44,1px 1px 0 #0a5a44,0 3px 0 #0a5a44;
+    font-style:italic;white-space:nowrap}
+  .nav h1 em{color:#ffe14d;font-style:italic}
+  .wallet{display:flex;align-items:center;gap:5px;background:linear-gradient(#ffe27a,#f5b73c);border:2px solid #d98a1e;border-radius:22px;
+    padding:6px 12px;color:#7a4a08;font-weight:900;font-size:15px;white-space:nowrap;box-shadow:inset 0 1px 0 #fff9,0 2px 0 #a86810}
+  .wallet .star{color:#7a4a08;font-size:15px}
+  .wallet b{color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 1px 0 #b97818}
 
-  /* 卡片容器 */
+  /* 赛程卡（深蓝整体卡片） */
+  .racepanel{margin:0 12px 14px;background:#16294b;border:3px solid #0d1c33;border-radius:16px;padding:8px;
+    box-shadow:0 6px 0 #09152a,0 10px 20px #0006}
+  .hud{display:flex;align-items:stretch;color:#fff;padding:6px 3px 9px;gap:0}
+  .hud .cell{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:3px;
+    border-right:1px solid #ffffff26}
+  .hud .cell:last-child{border-right:none}
+  .hud .cell.left{flex:1.1;text-align:left;align-items:flex-start;padding-left:5px}
+  .hud .cell.right{flex:1.05;text-align:right;align-items:flex-end;padding-right:5px}
+  .phasepill{display:inline-block;background:#1c8a55;color:#dfffea;border-radius:14px;padding:2px 12px;font-size:14px;font-weight:900;
+    box-shadow:inset 0 1px 0 #ffffff33}
+  .phasepill::before{content:"●";font-size:10px;margin-right:5px;vertical-align:2px}
+  .phasepill.locked{background:#a86a1f}.phasepill.racing{background:#b03020}.phasepill.finished{background:#55657a}
+  .hud .sub{font-size:12px;color:#9fb4cf;font-weight:700;white-space:nowrap}
+  .hud .lbl{font-size:12px;color:#9fb4cf;font-weight:700}
+  .hud .timer{font-size:24px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
+  .hud .pot{color:#ffdf8a;font-weight:900;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
+  .hud .pot .star{color:#ffd45e}
+  .board{position:relative;width:100%;height:238px;border-radius:10px;overflow:hidden;border:2px solid #0d1c33;background:#7ec8a0}
+  canvas{display:block;width:100%;height:100%}
+  .infobar{display:flex;justify-content:space-between;gap:8px;padding:8px 4px 2px;font-size:13px;font-weight:900;color:#fff}
+  .infobar .tag{color:#ffd85e}
+  .infobar .roll{color:#dbe7f6}
+  .lastwin{display:flex;justify-content:space-between;gap:8px;font-size:12px;background:#f3e6c4;border-radius:8px;padding:8px 10px;color:#4a3a1c;margin-top:5px}
+  .lastwin b{color:#b03020}
+  .lastwin svg{width:16px;height:14px;vertical-align:-2px;margin-right:3px}
+
+  /* 选择赛马（米黄卡） */
   .panel{background:linear-gradient(#fdf6e3,#f3e6c4);border:3px solid #b98a3e;border-radius:20px;
     margin:0 12px 14px;padding:12px;box-shadow:0 6px 0 #7c5a24,0 10px 20px #0006}
-
-  /* 赛程卡（深蓝） */
-  .hud{display:flex;align-items:stretch;background:#16294b;color:#fff;border-radius:12px 12px 0 0;
-    padding:9px 12px;gap:8px}
-  .hud .cell{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:2px}
-  .hud .cell.left{flex:1.1;text-align:left;align-items:flex-start}
-  .hud .cell.right{flex:1.1;text-align:right;align-items:flex-end}
-  .phasepill{display:inline-block;background:#1c8a55;color:#eaffef;border-radius:14px;padding:2px 12px;font-size:13px;font-weight:900;
-    box-shadow:inset 0 1px 0 #ffffff33}
-  .phasepill.locked{background:#a86a1f}.phasepill.racing{background:#b03020}.phasepill.finished{background:#55657a}
-  .hud .sub{font-size:11px;color:#9fb4cf;font-weight:700}
-  .hud .lbl{font-size:12px;color:#9fb4cf;font-weight:700}
-  .hud .timer{font-size:23px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;line-height:1.1}
-  .hud .pot{color:#ffdf8a;font-weight:900;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.1}
-  .hud .pot .star{color:#ffd45e}
-  .board{position:relative;width:100%;height:238px;border-radius:0 0 10px 10px;overflow:hidden;border:3px solid #16294b;border-top:none;background:#7ec8a0}
-  canvas{display:block;width:100%;height:100%}
-  .board .statusbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);white-space:nowrap;
-    background:linear-gradient(#fdf3d0,#f2dda8);border:2px solid #c9a24a;border-radius:12px;
-    color:#16324f;font-weight:900;font-size:15px;padding:6px 16px;letter-spacing:1px;
-    box-shadow:0 3px 0 #a3762a,0 4px 10px #0005;z-index:2}
-  .board .statusbar .dots{letter-spacing:2px;color:#1c8a55}
-  .infobar{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;font-weight:800;color:#5c4a2c}
-  .infobar .tag{color:#b03020}
-  .infobar .roll{color:#b03020}
-  .lastwin{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px;background:#e3d0a0;border-radius:8px;padding:8px 10px;color:#4a3a1c}
-  .lastwin b{color:#b03020}
-
-  /* 选择赛马 */
-  .pick-head{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 10px}
-  .pick-head h2{font-size:19px;font-weight:900;color:#2a2010;margin:0}
-  .pick-head .close{font-size:13px;color:#c0392b;font-weight:900}
+  .pick-head{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 11px}
+  .pick-head h2{font-size:20px;font-weight:900;color:#2a2010;margin:0;display:flex;align-items:center;gap:6px}
+  .pick-head h2 svg{width:22px;height:19px}
+  .pick-head .close{font-size:14px;color:#c0392b;font-weight:900;white-space:nowrap}
   .horses{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
-  .horse{background:#fff9e8;border:2px solid #c9a24a;border-radius:12px;padding:8px 2px 6px;text-align:center;cursor:pointer;transition:.12s;min-width:0}
+  .horse{background:#fffdf5;border:2px solid #d9c48c;border-radius:12px;padding:8px 2px 7px;text-align:center;cursor:pointer;transition:.12s;min-width:0}
   .horse:active{transform:scale(.95)}
   .horse.sel{border-color:#b03020;background:#ffe9c2;box-shadow:0 0 0 2px #b0302055}
-  .horse .num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9px;
-    font-size:16px;font-weight:900;color:#fff;margin-bottom:4px;box-shadow:inset 0 -2px 0 #0003}
+  .horse .num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;
+    font-size:17px;font-weight:900;color:#fff;margin-bottom:5px;box-shadow:inset 0 -2px 0 #0003,0 2px 0 #0002}
   .horse .nm{display:block;font-size:14px;font-weight:900;color:#2a2010;white-space:nowrap}
   .horse .info{display:block;font-size:10px;color:#8a7450;margin-top:2px;white-space:nowrap}
-  .limits{display:flex;justify-content:space-between;gap:8px;margin:12px 2px 8px;font-size:12px;color:#6b5730;font-weight:700}
+  .limits{display:flex;justify-content:space-between;gap:8px;margin:12px 2px 9px;font-size:12px;color:#6b5730;font-weight:700}
   .limits b{color:#1c8a4a}
   .betrow{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
-  .betrow .custom{flex:1;min-width:120px;display:flex;align-items:center;gap:6px;background:#fff;border:2px solid #c9a24a;border-radius:12px;padding:8px 10px}
-  .betrow .custom span{color:#b03020;font-weight:900;font-size:13px;white-space:nowrap;flex:none}
+  .betrow .custom{flex:1;min-width:120px;display:flex;align-items:center;gap:6px;background:#fff;border:2px solid #c9a24a;border-radius:12px;padding:9px 11px}
+  .betrow .custom span{color:#b03020;font-weight:900;font-size:14px;white-space:nowrap;flex:none}
   .betrow .custom span .star{color:#d19a24}
   .betrow input{width:100%;min-width:0;border:none;outline:none;font-size:16px;font-weight:800;color:#2a2010;background:transparent}
-  .betrow .quick{background:#fff;border:2px solid #c9a24a;border-radius:12px;padding:8px 12px;font-weight:900;font-size:14px;color:#2a2010;cursor:pointer}
+  .betrow .quick{background:#fff;border:2px solid #c9a24a;border-radius:12px;padding:9px 13px;font-weight:900;font-size:15px;color:#2a2010;cursor:pointer}
   .betrow .quick:active{transform:translateY(2px)}
-  .betbtn{width:100%;margin-top:9px;background:linear-gradient(#e8c15a,#d19a24);border:2px solid #b98a3e;border-radius:14px;
-    padding:13px;font-size:17px;font-weight:900;color:#5c3a08;box-shadow:0 4px 0 #a3762a;cursor:pointer}
-  .betbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #a3762a}
+  .betbtn{width:100%;margin-top:10px;background:linear-gradient(#e4ece7,#cbd9d1);border:2px solid #9db2a6;border-radius:14px;
+    padding:13px;font-size:17px;font-weight:900;color:#5b6b62;box-shadow:0 4px 0 #9fb0a5;cursor:pointer}
+  .betbtn.ready{background:linear-gradient(#e8c15a,#d19a24);border-color:#b98a3e;color:#5c3a08;box-shadow:0 4px 0 #a3762a}
+  .betbtn:active{transform:translateY(2px);box-shadow:0 2px 0 #9fb0a5}
   .betbtn:disabled{opacity:.6;cursor:not-allowed}
-  .fee{text-align:center;font-size:12px;color:#8a7450;margin-top:10px}
-  /* 赛票 */
-  .tickets h2{font-size:15px;font-weight:900;color:#2a2010;margin:0 0 8px}
-  .ticket{display:flex;justify-content:space-between;gap:6px;padding:7px 2px;border-bottom:1px dashed #c9a24a;font-size:12px;color:#5c4a2c}
-  .ticket .win{color:#1c8a4a;font-weight:900}
-  .ticket .lose{color:#9a8460}
+  .fee{text-align:center;font-size:12px;color:#8a7450;margin-top:11px}
   /* 弹窗 */
   .mask{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:#000a;padding:18px}
   .mask.show{display:flex}
@@ -129,13 +127,13 @@
 <body>
 <div class="app">
   <div class="nav">
-    <button class="back" id="back" type="button">‹</button>
+    <button class="back" id="back" type="button" aria-label="返回大厅"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg></button>
     <h1>摸鱼<em>赛马</em></h1>
     <div class="wallet"><span class="star">★</span><b id="bal">—</b></div>
     <button class="help" id="help" type="button">?</button>
   </div>
 
-  <div class="panel">
+  <div class="racepanel">
     <div class="hud">
       <div class="cell left">
         <span class="phasepill" id="phase">可下注</span>
@@ -152,14 +150,14 @@
     </div>
     <div class="board">
       <canvas id="board"></canvas>
-      <div class="statusbar"><span class="dots">●●●</span><span id="statusText">正在准备中</span><span class="dots">●●●</span></div>
+      <span id="statusText" style="display:none"></span>
     </div>
     <div class="infobar"><span class="tag">每场限选一匹</span><span class="roll" id="rollText">滚存 — 枚 · 按比例分奖</span></div>
     <div class="lastwin"><span id="lastWin">上场冠军 —</span><span id="rollTip">—</span></div>
   </div>
 
   <div class="panel">
-    <div class="pick-head"><h2>🏁 选择赛马</h2><span class="close" id="closeTime">— 后封盘</span></div>
+    <div class="pick-head"><h2><svg viewBox="0 0 26 22" aria-hidden="true"><rect x="6" y="1" width="5" height="5" fill="#1a1a1a"/><rect x="11" y="1" width="5" height="5" fill="#fff"/><rect x="16" y="1" width="5" height="5" fill="#1a1a1a"/><rect x="21" y="1" width="5" height="5" fill="#fff"/><rect x="6" y="6" width="5" height="5" fill="#fff"/><rect x="11" y="6" width="5" height="5" fill="#1a1a1a"/><rect x="16" y="6" width="5" height="5" fill="#fff"/><rect x="21" y="6" width="5" height="5" fill="#1a1a1a"/><rect x="4" y="2" width="2" height="19" fill="#8a6a3a"/></svg>选择赛马</h2><span class="close" id="closeTime">— 后封盘</span></div>
     <div class="horses" id="horses"></div>
     <div class="limits"><span id="capText">本场上限 —</span><b id="leftText">还可投 —</b></div>
     <div class="betrow">
@@ -171,11 +169,7 @@
     <button class="betbtn" id="betBtn" type="button">请先选择一匹马</button>
     <div class="fee">平台抽取 30%，押中者按投注占比分奖。</div>
   </div>
-
-  <div class="panel tickets">
-    <h2>最近赛票</h2>
-    <div id="ticketList"><div class="ticket">暂无赛票</div></div>
-  </div>
+  <div id="ticketList" style="display:none"></div>
 </div>
 
 <div class="mask" id="mask"><div class="modal" id="modal"></div></div>
@@ -188,6 +182,9 @@
   var $ = function(id){ return document.getElementById(id); };
   var s = RACE.load();
   var sel = -1, settledThisSeq = -1, lastPhase = "";
+  // 原版马卡数字方块的鲜艳配色
+  var BADGE=['#dc413b','#e99413','#119763','#138fc0','#5354bf','#9642b1','#df4880','#394556','#008781','#a3562f'];
+  function flagSvg(){ return '<svg viewBox="0 0 26 22" aria-hidden="true"><rect x="6" y="1" width="5" height="5" fill="#1a1a1a"/><rect x="11" y="1" width="5" height="5" fill="#fff"/><rect x="16" y="1" width="5" height="5" fill="#1a1a1a"/><rect x="21" y="1" width="5" height="5" fill="#fff"/><rect x="6" y="6" width="5" height="5" fill="#fff"/><rect x="11" y="6" width="5" height="5" fill="#1a1a1a"/><rect x="16" y="6" width="5" height="5" fill="#fff"/><rect x="21" y="6" width="5" height="5" fill="#1a1a1a"/><rect x="4" y="2" width="2" height="19" fill="#8a6a3a"/></svg>'; }
 
   function fmt(n){ return Number(n||0).toLocaleString(); }
   function toast(msg){
@@ -195,7 +192,7 @@
     clearTimeout(toast._t); toast._t=setTimeout(function(){t.classList.remove("show")},2000);
   }
   function cd(ms){ var sec=Math.max(0,Math.floor(ms/1000)); var m=Math.floor(sec/60),ss=sec%60;
-    return (m>0?m+"分":"")+(ss<10?"0":"")+ss+"秒"; }
+    return (m<10?"0":"")+m+":"+(ss<10?"0":"")+ss; }
   function clockOf(ms){
     var d=new Date(ms), h=d.getHours(), m=d.getMinutes();
     return (h<10?"0":"")+h+":"+(m<10?"0":"")+m;
@@ -210,7 +207,7 @@
       var el=document.createElement("div");
       el.className="horse"+((bet&&bet.horse===h.id)||(!bet&&sel===h.id)?" sel":"");
       var ph=info.perHorse[h.id];
-      el.innerHTML='<span class="num" style="background:'+h.color+'">'+(h.id+1)+'</span>'+
+      el.innerHTML='<span class="num" style="background:'+BADGE[h.id]+'">'+(h.id+1)+'</span>'+
         '<span class="nm">'+h.name+'</span>'+
         '<span class="info">'+(bet&&bet.horse===h.id?("已押 "+fmt(bet.amount)):(ph.people+"人 "+fmt(ph.coins)+"币"))+'</span>';
       el.onclick=function(){
@@ -223,11 +220,13 @@
 
   function updateBetBtn(){
     var r=RACE.roundInfo();
-    if(r.phase!=="betting"){ $("betBtn").disabled=true; $("betBtn").textContent="本场已封盘"; return; }
+    var btn=$("betBtn");
+    if(r.phase!=="betting"){ btn.disabled=true; btn.textContent="本场已封盘"; btn.classList.remove("ready"); return; }
     var bet=RACE.getBet(s,r.seq);
     var h=bet?bet.horse:sel;
-    $("betBtn").disabled=false;
-    $("betBtn").textContent = h>=0 ? ("确认下注 · "+RACE.HORSES[h].name) : "请先选择一匹马";
+    btn.disabled=false;
+    btn.textContent = h>=0 ? ("确认下注 · "+RACE.HORSES[h].name) : "请先选择一匹马";
+    if(h>=0) btn.classList.add("ready"); else btn.classList.remove("ready");
   }
 
   function renderBalance(){ $("bal").textContent = fmt(RACE.balance(s)); }
@@ -261,8 +260,8 @@
     var rd=RACE.roundData(prev);
     var hitTip="";
     for(var i=0;i<s.tickets.length;i++){ if(s.tickets[i].seq===prev && s.tickets[i].hit){ hitTip=" · 你押中了！"; break; } }
-    $("lastWin").innerHTML='🏁 上场冠军 <b>'+(rd.champion+1)+'号 '+RACE.HORSES[rd.champion].name+'</b>'+hitTip;
-    $("rollTip").textContent="无人押中时滚存 "+fmt(s.carry||0)+" 枚";
+    $("lastWin").innerHTML=flagSvg()+'上场冠军 <b>'+(rd.champion+1)+' 号 '+RACE.HORSES[rd.champion].name+'</b>'+hitTip;
+    $("rollTip").textContent="无人押中，滚存 "+fmt(s.carry||0)+" 枚";
   }
 
   function renderHud(){
@@ -276,7 +275,8 @@
     $("players").textContent=info.players;
     $("potBar").textContent=fmt(info.distributable);
     $("rollText").textContent="滚存 "+fmt(info.carry)+" 枚 · 按比例分奖";
-    if(r.phase==="betting"){ $("timerLbl").textContent="距开赛"; $("timer").textContent=cd(r.remainMs); $("closeTime").textContent=cd(r.remainMs)+" 后封盘"; }
+    var closeMs=r.remainMs-5*60*1000;
+    if(r.phase==="betting"){ $("timerLbl").textContent="距开赛"; $("timer").textContent=cd(r.remainMs); $("closeTime").textContent=closeMs>0?(cd(closeMs)+" 后封盘"):"即将封盘"; }
     else if(r.phase==="locked"){ $("timerLbl").textContent="距开赛"; $("timer").textContent=cd(r.remainMs); $("closeTime").textContent="已封盘"; }
     else if(r.phase==="racing"){ $("timerLbl").textContent="距冲线"; $("timer").textContent=cd(r.remainMs); $("closeTime").textContent="比赛中"; }
     else { $("timerLbl").textContent="距开赛"; $("timer").textContent="—"; $("closeTime").textContent="已完赛"; }
@@ -316,7 +316,7 @@
 
   var RULES={
     schedule:{
-      lead:'🏇 每逢整点、半点开赛',
+      lead:'⏱ 每逢整点、半点开赛',
       stats:[['每场间隔','30分钟'],['提前封盘','5分钟'],['全程','5圈 · 75秒']],
       desc:'比如 12:30 开赛，12:25 就停止下注。大厅倒计时时显示离开赛还有多久。比赛开始后，倒计时改为冲线的剩余时间。',
       cardTitle:'10 匹马争冠军',
@@ -324,15 +324,15 @@
       foot:'封盘后，服务器在开赛前随机决定冠军。<b>所有人看到的冠军都相同</b>，全程同步直播。'
     },
     bet:{
-      lead:'🐎 每场限选一匹马',
+      lead:'◆ 每场限选一匹马',
       stats:[['参赛马匹','10 匹'],['同马追加','允许'],['单场上限','余额 10%']],
-      desc:'点选马匹卡片即可下注，最少 1 枚。每场累计上限为首次下注前余额的 10%。封盘前可给同一匹马追加，不能改选，也不能撤回。',
+      desc:'点选马匹卡片即可下注，最少 1 枚。每场累计上限为首次下注前余额的 10%。封盘前可给这匹马追加，不能改选，也不能撤回。',
       cardTitle:'选马下注 · 追加',
       cardDesc:'选中一匹马后输入金额下注；封盘前可继续给这匹马加注，提高你的中奖占比。',
       foot:'下注成功后可在「<b>最近赛票</b>」查看。开赛前 5 分钟封盘，逾期不再接受下注。'
     },
     pool:{
-      lead:'🏆 押中者按占比分奖',
+      lead:'★ 押中者按占比分奖',
       stats:[['平台抽取','30%'],['可分奖池','70% + 滚存'],['尾数','滚入下场']],
       desc:'平台从本场新增投注抽 30%，余款加滚存按押中者占比分配。你的占比 = 你押在冠军马上的金额 ÷ 所有人押在冠军马上的总额。',
       cardTitle:'滚存不浪费',
