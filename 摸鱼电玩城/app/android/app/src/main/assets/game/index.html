@@ -228,7 +228,7 @@ else{W.addEventListener("load",arm,false);}
 /* 在线版图1同款卡片：真实封面 + 横向排版 */
 .game-card.wr-card{--edge:#68ffb8;--rim:#d9fff4;--shade:#008b90;--glow:#11ffcb;--tint:#085571;--glass:#0b514e}
 .game-card.mine-card{--edge:#67ddff;--rim:#defaff;--glow:#36b2ff;--tint:#284981;--glass:#231e67}
-.game-card.bullion{--edge:#ffb451;--rim:#fff9aa;--shade:#9b393b;--glow:#ff913a;--tint:#703965;--glass:#371639}.game-card.pusher3d{--edge:#c084fc;--rim:#f3e8ff;--shade:#5b21b6;--glow:#a855f7;--tint:#3b1d6e;--glass:#2a1052}
+.game-card.bullion{--edge:#ffb451;--rim:#fff9aa;--shade:#9b393b;--glow:#ff913a;--tint:#703965;--glass:#371639}.game-card.pusher3d{--edge:#c084fc;--rim:#f3e8ff;--shade:#5b21b6;--glow:#a855f7;--tint:#3b1d6e;--glass:#2a1052}.game-card.tx2026{--edge:#ffd36a;--rim:#fff6d8;--shade:#8a5a1e;--glow:#ffb32e;--tint:#5a3d12;--glass:#3a2710}
 .hall-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .poster:has(.hall-cover):before{background:none}
 .hall-pool{display:block;height:1.5em;color:#c0cbee;font-size:clamp(13px,1.51cqw,20px);line-height:1.5;margin:clamp(3px,.5cqw,9px) 0 clamp(9px,1cqw,18px);overflow:hidden;white-space:nowrap}.pool-reel,.pool-reel>span{display:block;height:100%}
@@ -1886,6 +1886,21 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
             </div>
           </div>
         </article>
+        <article class="game-card tx2026">
+          <div class="waiting-game">
+            <button id="gotoTx2026" type="button" aria-label="重回2026" class="poster">
+              <img class="hall-cover" src="./tx2026/cover-tx2026.webp" alt="" draggable="false">
+              <span class="how" aria-hidden="true">?</span>
+            </button>
+            <div class="card-panel">
+              <h3>重回2026</h3>
+              <span class="hall-pool">回到 2026 元旦 · 手画 K 线树 · 投资水平大考验</span>
+              <div class="mode-list">
+                <button id="tx2026Enter" class="mode" type="button"><svg class="art" viewBox="0 0 44 44" aria-hidden="true"><use href="#coin"/></svg><span>进入游戏</span></button>
+              </div>
+            </div>
+          </div>
+        </article>
 
         </div>
         <!-- 离线版任务中心（主界面原生，复用顶栏+公告栏外壳） -->
@@ -2239,6 +2254,16 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     <article class="guide-page-2" tabindex="0" aria-label="操作与图鉴"><h3>怎么操作</h3><p>左右移动瞄准落点，点击或长按屏幕连发投币；按 <kbd>空格</kbd> 拍机震动。用光标瞄准，把币投到最关键的位置。</p>
     <h3>珍宝图鉴</h3><p>共 10 种 3D 珍宝，推落即收入图鉴。每解锁 1 件藏品，全场得分永久 +8%；图鉴与最高分自动保存在本机，下一局继续生效。</p>
     <h3>离线版说明</h3><p>本版为纯离线移植：玩法、物理、概率与原版完全一致；因不联网，全站排行榜、云存档、关注/三连解锁等 B 站账号功能不显示，三套机台已默认全解锁，不影响游玩。</p></article></div></section></form></dialog>
+<dialog class="hall-guide" id="neo-tx2026-guide" aria-labelledby="neo-tx2026-guide-heading"><form method="dialog"><header><h2 id="neo-tx2026-guide-heading">重回2026玩法</h2><button aria-label="关闭玩法说明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"></path></svg></button></header><section><div class="guide-pages" role="group" aria-label="重回2026玩法"><input type="radio" id="tx-page-0" name="tx-pages" checked=""><label for="tx-page-0">怎么玩</label><input type="radio" id="tx-page-1" name="tx-pages"><label for="tx-page-1">三种玩法</label><input type="radio" id="tx-page-2" name="tx-pages"><label for="tx-page-2">投资与图鉴</label>
+    <article class="guide-page-0" tabindex="0" aria-label="怎么玩"><h3>回到 2026 年元旦</h3><p>移植自 B 站同款《2026 重来》。回到年初，用一整年的行情考验你的投资水平——你是「久留美」还是「巴菲特」？纯娱乐，不构成投资建议。</p>
+    <div class="guide-stats"><span>起点<strong>2026 元旦</strong></span><span>周期<strong>一整年</strong></span><span>收费<strong>全免费</strong></span></div>
+    <h3>核心玩法</h3><p>从 1 月炒到 12 月，每月面对行情事件与涨跌选择。年底结算全年收益率，看你跑没跑赢巴菲特，并把一年的走势长成一棵会发光的圣诞树。</p></article>
+    <article class="guide-page-1" tabindex="0" aria-label="三种玩法"><h3>① 重来一次</h3><p>经典模式：从年初开始，逐月经历行情与事件，靠判断把收益做上去，年底结算全年战绩。</p>
+    <h3>② 手画 K 线树</h3><p>三笔画出你的 2026：从左往右画一笔，线上为赚、线下为亏，随手就能长成一棵专属 K 线树，还有牛市全红、深 V 反转等预设。</p>
+    <h3>③ 照片圣诞树</h3><p>选几张照片挂到树上（最多 8 张），配上祝福语。照片只在你的手机里处理，不会上传。</p></article>
+    <article class="guide-page-2" tabindex="0" aria-label="投资与图鉴"><h3>投资水平评级</h3><p>年底按全年收益率给出评级，并对比「久留美」与「巴菲特」，跑赢巴菲特会有专属结算展示。</p>
+    <h3>装扮与保存</h3><p>可用多种装饰打扮你的树（涨停板、泡面、大韭菜、电子木鱼、小财神、天台标志、久留美、巴菲特等），完成之后保存或分享战绩图。</p>
+    <h3>离线版说明</h3><p>本版为纯离线移植：玩法、事件、概率与原版完全一致；因不联网，全站排行榜与关注/转发解锁等 B 站账号功能不可用，不影响单机游玩。</p></article></div></section></form></dialog>
 
 
 
@@ -2634,8 +2659,8 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
       }
     }catch(e){}
     // 4 款在线游戏：主界面内直接切换
-    function neo(game){ if(game==='pusher3d'){ _openNeo('pusher3d/index.html'); return; } _openNeo('online/index.html?game='+game+'&from=neo') }
-    [['slots',['gotoSlots','slotsEnter','slotsInstant']],['wheel',['gotoWheel','wheelEnter','wheelInstant']],['mine',['gotoMine','mineEnter']],['gold',['gotoGold','goldEnter']],['pusher3d',['gotoPusher3d','pusher3dEnter']]].forEach(function(p){
+    function neo(game){ if(game==='pusher3d'){ _openNeo('pusher3d/index.html'); return; } if(game==='tx2026'){ _openNeo('tx2026/index.html'); return; } _openNeo('online/index.html?game='+game+'&from=neo') }
+    [['slots',['gotoSlots','slotsEnter','slotsInstant']],['wheel',['gotoWheel','wheelEnter','wheelInstant']],['mine',['gotoMine','mineEnter']],['gold',['gotoGold','goldEnter']],['pusher3d',['gotoPusher3d','pusher3dEnter']],['tx2026',['gotoTx2026','tx2026Enter']]].forEach(function(p){
       p[1].forEach(function(id){
         var el=document.getElementById(id);
         if(el)el.addEventListener('click',(function(g){return function(){neo(g)}})(p[0]));
@@ -2674,8 +2699,8 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     window.__neoTaskBack=function(){if(_taskViewOn){_showTaskView(false);return true;}return false;};
     // ===== 游戏卡片右上「?」：像推币机一样，本页直接弹出原版玩法弹窗 =====
     (function(){
-      var map={gotoSlots:'neo-slots-guide',gotoWheel:'neo-wheel-guide',gotoMine:'neo-mine-guide',gotoGold:'neo-gold-guide',gotoPusher3d:'neo-pusher3d-guide'};
-      var names={gotoSlots:'带薪暴富机玩法',gotoWheel:'下班转盘玩法',gotoMine:'摸鱼矿场玩法',gotoGold:'摸鱼金玩法',gotoPusher3d:'3D狂热推币城玩法'};
+      var map={gotoSlots:'neo-slots-guide',gotoWheel:'neo-wheel-guide',gotoMine:'neo-mine-guide',gotoGold:'neo-gold-guide',gotoPusher3d:'neo-pusher3d-guide',gotoTx2026:'neo-tx2026-guide'};
+      var names={gotoSlots:'带薪暴富机玩法',gotoWheel:'下班转盘玩法',gotoMine:'摸鱼矿场玩法',gotoGold:'摸鱼金玩法',gotoPusher3d:'3D狂热推币城玩法',gotoTx2026:'重回2026玩法'};
       Object.keys(map).forEach(function(id){
         var btn=document.getElementById(id), how=btn&&btn.querySelector('.how'), dlg=document.getElementById(map[id]);
         if(!how)return;
