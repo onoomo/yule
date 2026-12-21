@@ -999,7 +999,7 @@
     var act = body && body.act;
     if (act === "list") {
       var stL = goldSt || loadGoldSt();
-      return { ok: true, list: stL.newsFeed || (stL.news ? [stL.news] : []) };
+      return { ok: true, list: stL.newsFeed || (stL.news ? [stL.news] : []), pinned: pinnedNews(stL) };
     }
     if (act === "publish") {
       if (!goldSt) goldSt = loadGoldSt();
@@ -1179,6 +1179,20 @@
     return arr;
   }
   function nationalSave(arr){ try { localStorage.setItem(NAT_KEY,JSON.stringify(arr)); } catch(e){} }
+  // ===== 机构机器人（中国股市现实打配合）：公募/私募/游资/北向资金等，领头机构+跟随机构抱团，买卖写入新闻 =====
+  var INST_KEY = "moyu_gold_inst_v1";
+  var INST_NAMES = ["\u516c\u52df\u57fa\u91d1","\u79c1\u52df\u57fa\u91d1","\u5238\u5546\u81ea\u8425","\u6e38\u8d44","\u5317\u5411\u8d44\u91d1","QFII","\u4fdd\u9669\u8d44\u91d1","\u793e\u4fdd\u7ec4\u5408"];
+  var INST_BASE = 1800000; // 每支机构初始资金（枚），比国家队小一档
+  function instLoad(){
+    var arr=null;
+    try { var raw=localStorage.getItem(INST_KEY); arr=raw?JSON.parse(raw):null; } catch(e){}
+    if (!arr || !Array.isArray(arr) || arr.length!==INST_NAMES.length){
+      arr=INST_NAMES.map(function(n,i){return {n:n,c:INST_BASE+i*300000,u:0,base:INST_BASE+i*300000,st:"inst"};});
+      try { localStorage.setItem(INST_KEY,JSON.stringify(arr)); } catch(e){}
+    }
+    return arr;
+  }
+  function instSave(arr){ try { localStorage.setItem(INST_KEY,JSON.stringify(arr)); } catch(e){} }
   // 记录机器人大额成交单，供金行「最近成交」展示（阈值 2000 枚，只留大额避免刷屏）
   var BIG_TRADE_MIN = 2000;
   function recordBotTrade(st, bot, side, coins, units, px){
@@ -1280,6 +1294,57 @@
       }
     }
     if (natDirty) nationalSave(nat);
+    // 机构打配合（中国股市现实）：领头机构先大额买卖定方向，其余机构抱团跟随，同向合力推动价格，各自写入新闻
+    var inst = instLoad(), instDirty = false;
+    if (Math.random() < 0.55){
+      var lbias = dev*12 + newsBias*2.5 + (Math.random()*2-1)*0.5;
+      var side = lbias > 0 ? 1 : -1; // 1=\u4e70 -1=\u5356
+      // \u6e38\u8d44/\u5317\u5411\u8d44\u91d1/\u516c\u52df\u57fa\u91d1\u5e38\u505a\u9886\u5934
+      var leaderPool = [0,2,3,4];
+      var leadIdx = leaderPool[Math.floor(Math.random()*leaderPool.length)];
+      var lg = inst[leadIdx], lsize = 0.10 + Math.random()*0.12;
+      if (side > 0 && lg.c > 1000){
+        var lbpx = price*(1+0.006);
+        var lspend = Math.round(lg.c*lsize);
+        lg.c -= lspend; lg.u += lspend/lbpx; net += lspend; instDirty = true;
+        if (lspend>=BIG_TRADE_MIN) recordBotTrade(st, lg, "buy", lspend, lspend/lbpx, lbpx);
+        pushNews(st, {kind:"inst", name:lg.n, side:"buy", up:true, role:"lead",
+          txt:"\u3010"+lg.n+"\u3011\u9886\u5934\u626b\u8d27\uff01\u5927\u989d\u4e70\u5165 "+fmtInt(lspend)+" \u679a\u6478\u9c7c\u91d1\uff08\u7ea6 "+(lspend/lbpx/100).toFixed(2)+" \u514b\uff09\uff0c\u591a\u5bb6\u673a\u6784\u7d27\u8ddf",
+          imp:Math.min(0.012, lspend/2.5e7)});
+      } else if (side < 0 && lg.u > 0.01){
+        var lspx = price*(1-0.006);
+        var lsell = lg.u*lsize, lcoins = lsell*lspx;
+        lg.u -= lsell; lg.c += lcoins; net -= lcoins; instDirty = true;
+        if (lcoins>=BIG_TRADE_MIN) recordBotTrade(st, lg, "sell", lcoins, lsell, lspx);
+        pushNews(st, {kind:"inst", name:lg.n, side:"sell", up:false, role:"lead",
+          txt:"\u3010"+lg.n+"\u3011\u9886\u5934\u51cf\u6301\uff01\u5927\u989d\u5356\u51fa "+(lsell/100).toFixed(2)+" \u514b\u6478\u9c7c\u91d1\uff08\u5957\u73b0 "+fmtInt(lcoins)+" \u679a\uff09\uff0c\u8ddf\u98ce\u76d8\u7eb7\u7eb7\u8ddf\u5356",
+          imp:-Math.min(0.012, lcoins/2.5e7)});
+      }
+      // \u8ddf\u968f\u673a\u6784\u62b1\u56e2\uff0860% \u6982\u7387\u540c\u5411\u8ddf\u8fdb\uff09
+      for (var ik=0; ik<inst.length; ik++){
+        if (ik===leadIdx) continue;
+        if (Math.random() > 0.6) continue;
+        var fg = inst[ik], fsize = 0.05 + Math.random()*0.09;
+        if (side > 0 && fg.c > 1000){
+          var fbpx = price*(1+0.004);
+          var fspend = Math.round(fg.c*fsize);
+          fg.c -= fspend; fg.u += fspend/fbpx; net += fspend; instDirty = true;
+          if (fspend>=BIG_TRADE_MIN) recordBotTrade(st, fg, "buy", fspend, fspend/fbpx, fbpx);
+          pushNews(st, {kind:"inst", name:fg.n, side:"buy", up:true, role:"follow",
+            txt:"\u3010"+fg.n+"\u3011\u8ddf\u8fdb\u52a0\u4ed3\uff0c\u4e70\u5165 "+fmtInt(fspend)+" \u679a\u6478\u9c7c\u91d1\uff08\u7ea6 "+(fspend/fbpx/100).toFixed(2)+" \u514b\uff09",
+            imp:Math.min(0.006, fspend/4e7)});
+        } else if (side < 0 && fg.u > 0.01){
+          var fspx = price*(1-0.004);
+          var fsell = fg.u*fsize, fcoins = fsell*fspx;
+          fg.u -= fsell; fg.c += fcoins; net -= fcoins; instDirty = true;
+          if (fcoins>=BIG_TRADE_MIN) recordBotTrade(st, fg, "sell", fcoins, fsell, fspx);
+          pushNews(st, {kind:"inst", name:fg.n, side:"sell", up:false, role:"follow",
+            txt:"\u3010"+fg.n+"\u3011\u8ddf\u98ce\u51cf\u4ed3\uff0c\u5356\u51fa "+(fsell/100).toFixed(2)+" \u514b\u6478\u9c7c\u91d1\uff08\u5957\u73b0 "+fmtInt(fcoins)+" \u679a\uff09",
+            imp:-Math.min(0.006, fcoins/4e7)});
+        }
+      }
+    }
+    if (instDirty) instSave(inst);
     botsSave(bots);
     return net;
   }
@@ -1424,14 +1489,29 @@
   function fmtInt(x){ return String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
   function pushNews(st, item){
     var now = Date.now();
-    var n = { t: now, txt: item.txt, up: !!item.up, imp: item.imp || 0, kind: item.kind || "auto" };
+    var kind = item.kind || "auto";
+    var n = { t: now, txt: item.txt, up: !!item.up, imp: item.imp || 0, kind: kind };
     if (item.name) n.name = item.name;
     if (item.side) n.side = item.side;
+    if (item.role) n.role = item.role;
     if (!Array.isArray(st.newsFeed)) st.newsFeed = [];
     st.newsFeed.unshift(n);
-    if (st.newsFeed.length > 16) st.newsFeed.length = 16;
+    if (st.newsFeed.length > 24) st.newsFeed.length = 24;
     st.news = n;
+    // 置顶区（覆盖式、不参与滚动）：自定义发布 + 最新自动新闻各留一条
+    if (!st.newsPinned || typeof st.newsPinned !== "object") st.newsPinned = {};
+    if (kind === "custom") st.newsPinned.custom = n;
+    else if (kind === "auto") st.newsPinned.auto = n;
     return n;
+  }
+  // 组装置顶新闻数组（供 UI 读取，顺序：自定义 → 自动）
+  function pinnedNews(st){
+    var stP = st || (goldSt || loadGoldSt());
+    var p = stP.newsPinned || {};
+    var out = [];
+    if (p.custom) out.push(p.custom);
+    if (p.auto) out.push(p.auto);
+    return out;
   }
   function newsTick(st){
     var now = Date.now();
@@ -1688,12 +1768,6 @@
       var worth = b.c + b.u * price;
       list.push({ name: b.n, profit: Math.round(worth - (b.base || b.c)), total: Math.round(worth), c: Math.round(b.c), u: Math.round(b.u * 100) / 100, me: false, style: STRAT_LABEL[b.st] || "" });
     }
-    var nat = nationalLoad();
-    for (var nk=0; nk<nat.length; nk++){
-      var nb = nat[nk];
-      var worth = nb.c + nb.u*price;
-      list.push({ name: nb.n, profit: Math.round(worth-(nb.base||nb.c)), total: Math.round(worth), c: Math.round(nb.c), u: Math.round(nb.u*100)/100, me:false, style:"\u56fd\u5bb6\u961f" });
-    }
     var ai = aiTraderLoad();
     var aiWorth = ai.c + ai.u * price;
     list.push({ name: "AI 交易员", profit: Math.round(aiWorth - (ai.base || AI_TRADER_BASE)), total: Math.round(aiWorth), c: Math.round(ai.c), u: Math.round(ai.u * 100) / 100, me: false, ai: true });
@@ -1809,7 +1883,7 @@
     return { revision: 1, marketRevision: 1, cash: 100000, stock: stock, fees: 0,
       balance: (mainBalance() != null ? mainBalance() : 2000), units: 0, costBasis: 0,
       profit: 0, totalFees: 0,
-      history: [{ time: Date.now(), price: initPrice }], trades: [], botTrades: [], newsFeed: [] };
+      history: [{ time: Date.now(), price: initPrice }], trades: [], botTrades: [], newsFeed: [], newsPinned: {} };
   }
   var goldSt = null;
   function loadGoldSt() {
@@ -1826,6 +1900,7 @@
           if (!Array.isArray(o.trades)) o.trades = [];
           if (!Array.isArray(o.botTrades)) o.botTrades = [];
           if (!Array.isArray(o.newsFeed)) o.newsFeed = [];
+          if (!o.newsPinned || typeof o.newsPinned !== "object") o.newsPinned = {};
           if (typeof o.fees !== "number") o.fees = 0;
           // 新版界面字段：累计已实现收益 / 累计手续费
           if (!Number.isSafeInteger(o.profit)) o.profit = 0;

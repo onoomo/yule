@@ -243,6 +243,15 @@ else{W.addEventListener("load",arm,false);}
 .au-news-head b:before{content:"";width:.5em;height:.5em;border-radius:50%;background:#ffce55;box-shadow:0 0 .5em #ffce55}
 .au-news-live{font-size:.68em;letter-spacing:.12em;color:#8fe0c4;border:1px solid #4e9e84;border-radius:4px;padding:.1em .45em}
 .au-news-list{display:grid;gap:.42em;max-height:11em;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+/* 置顶区：覆盖式、不参与滚动，金色描边凸显 */
+.au-news-pin{display:grid;gap:.42em;margin-bottom:.5em}
+.au-news-pin .au-news-item{background:linear-gradient(90deg,#3a2f12cc,#1b2547cc);border:1px solid #b98c3a66}
+.au-news-pin .au-news-item.me .au-news-tag{color:#bcd0ff;background:#7f9bff28}
+.au-news-pin .au-news-item.auto .au-news-tag{color:#8fe0c4;background:#35c98a22}
+.au-news-sep{margin:.2em 0 .45em;padding-top:.4em;border-top:1px dashed #ffffff26;color:#a9bce0;font-size:.72em;letter-spacing:.08em;text-align:center}
+/* 机构标签：紫色系，领头更深 */
+.au-news-item.inst .au-news-tag{color:#d9b3ff;background:#8b5cf633}
+.au-news-item.inst.lead-style .au-news-tag{color:#ffd6a8;background:#ff8a3d33}
 .au-news-item{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:.5em;padding:.42em .6em;border-radius:.55em;background:#101d3e88;font-size:.84em;line-height:1.4}
 .au-news-empty{margin:0;padding:.6em 0;text-align:center;color:#8fa5cf;font-size:.84em}
 .au-news-item .au-news-tag{flex:none;font-weight:700;padding:.05em .5em;border-radius:.9em;font-size:.86em}
