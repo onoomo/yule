@@ -2229,6 +2229,16 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
    <h3>为什么实际价格有差别？</h3><p>金行用 300 万枚和 3 万克作为定价起点。这两个数字只用于计算报价。每次成交时，币数与克数的乘积保持基本不变。一次买卖越多，平均成交价与参考价的差距通常越大。</p>
    <h3>金价会跌到多少？</h3><p>只能卖出自己买到的金。按当前规则，参考价最低为每克 100 枚。高价买入后再卖出，仍可能因跌价、取整和手续费损失摸鱼币。</p>
    <h3>怎么看图？</h3><p>从左到右按报价先后排列，最多展示最近 48 个点。点按或拖动图表查看时间和价格。每点间隔代表一笔成交。</p></article></div></section></form></dialog>
+<dialog class="hall-guide" id="neo-pusher3d-guide" aria-labelledby="neo-pusher3d-guide-heading"><form method="dialog"><header><h2 id="neo-pusher3d-guide-heading">3D狂热推币城玩法</h2><button aria-label="关闭玩法说明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"></path></svg></button></header><section><div class="guide-pages" role="group" aria-label="3D狂热推币城玩法"><input type="radio" id="p3d-page-0" name="p3d-pages" checked=""><label for="p3d-page-0">玩法</label><input type="radio" id="p3d-page-1" name="p3d-pages"><label for="p3d-page-1">模式与机台</label><input type="radio" id="p3d-page-2" name="p3d-pages"><label for="p3d-page-2">操作与图鉴</label>
+    <article class="guide-page-0" tabindex="0" aria-label="玩法"><h3>真 3D 物理推币</h3><p>这是移植自 B 站同款《3D 狂热推币城》的纯单机游戏。真 3D 物理堆叠，金币在机台上真实滚动、碰撞、堆积；推板把前沿的币和珍宝推落得分，落得越多、连推成雪崩，分数越高。</p>
+    <div class="guide-stats"><span>渲染<strong>真 3D</strong></span><span>物理<strong>实时堆叠</strong></span><span>收费<strong>全免费</strong></span></div>
+    <h3>核心目标</h3><p>把台面上的金币与 3D 珍宝推落。珍宝分值更高，还能触发转盘、空投、改装等效果；连续推落形成雪崩，分数成倍增长。</p>
+    <h3>纯单机</h3><p>无任何充值，进度保存在本机。本离线版进入「本地单机版 · 全解锁」：经典街机、国潮财神、赛博核能三套机台全部直接可玩。</p></article>
+    <article class="guide-page-1" tabindex="0" aria-label="模式与机台"><h3>第一步：选游玩模式</h3><p><strong>🏆 肉鸽闯关模式</strong>：限币冲目标分，过关三选一强力改装，无上限、随时结算，看极限能闯几关。</p><p><strong>💰 真实模式</strong>：1:1 还原电玩城真实投币回币手感（掉 1 币回 1 币，可免费补充游戏币），自由切主题机台解压、刷满珍宝图鉴。</p>
+    <h3>第二步：选 3D 推币机台</h3><p><strong>🕹️ 经典街机</strong>：暖金灯珠、实体三联滚轮，均衡手感，永久免费。</p><p><strong>🏮 国潮财神聚宝盆</strong>：朱红鎏金台、古铜钱金元宝，藏品空投率 +35%、珍宝价值 +15%。</p><p><strong>⚡ 赛博加特林核能台</strong>：天生双管连发、等离子侧盾、狂热倍率 +1。</p></article>
+    <article class="guide-page-2" tabindex="0" aria-label="操作与图鉴"><h3>怎么操作</h3><p>左右移动瞄准落点，点击或长按屏幕连发投币；按 <kbd>空格</kbd> 拍机震动。用光标瞄准，把币投到最关键的位置。</p>
+    <h3>珍宝图鉴</h3><p>共 10 种 3D 珍宝，推落即收入图鉴。每解锁 1 件藏品，全场得分永久 +8%；图鉴与最高分自动保存在本机，下一局继续生效。</p>
+    <h3>离线版说明</h3><p>本版为纯离线移植：玩法、物理、概率与原版完全一致；因不联网，全站排行榜、云存档、关注/三连解锁等 B 站账号功能不显示，三套机台已默认全解锁，不影响游玩。</p></article></div></section></form></dialog>
 
 
 
@@ -2664,8 +2674,8 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     window.__neoTaskBack=function(){if(_taskViewOn){_showTaskView(false);return true;}return false;};
     // ===== 游戏卡片右上「?」：像推币机一样，本页直接弹出原版玩法弹窗 =====
     (function(){
-      var map={gotoSlots:'neo-slots-guide',gotoWheel:'neo-wheel-guide',gotoMine:'neo-mine-guide',gotoGold:'neo-gold-guide'};
-      var names={gotoSlots:'带薪暴富机玩法',gotoWheel:'下班转盘玩法',gotoMine:'摸鱼矿场玩法',gotoGold:'摸鱼金玩法'};
+      var map={gotoSlots:'neo-slots-guide',gotoWheel:'neo-wheel-guide',gotoMine:'neo-mine-guide',gotoGold:'neo-gold-guide',gotoPusher3d:'neo-pusher3d-guide'};
+      var names={gotoSlots:'带薪暴富机玩法',gotoWheel:'下班转盘玩法',gotoMine:'摸鱼矿场玩法',gotoGold:'摸鱼金玩法',gotoPusher3d:'3D狂热推币城玩法'};
       Object.keys(map).forEach(function(id){
         var btn=document.getElementById(id), how=btn&&btn.querySelector('.how'), dlg=document.getElementById(map[id]);
         if(!how)return;
