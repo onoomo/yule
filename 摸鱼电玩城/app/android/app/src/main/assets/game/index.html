@@ -1253,45 +1253,141 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
         <article class="game-card gold race-card">
           <div class="race-hall">
             <button id="racePlay" type="button" aria-label="摸鱼赛马" class="race-cover">
-              <svg viewBox="0 0 200 170" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <defs>
-                  <linearGradient id="rh-bg" x1="0" y1="0" x2="1" y2="1">
-                    <stop stop-color="#1b6b57"/><stop offset="1" stop-color="#0a3a4a"/>
-                  </linearGradient>
-                  <linearGradient id="rh-horse" x1="0" y1="0" x2="1" y2="1">
-                    <stop stop-color="#ff8a3c"/><stop offset="1" stop-color="#c23b1e"/>
-                  </linearGradient>
-                  <radialGradient id="rh-glow"><stop stop-color="#fff6c0" stop-opacity=".9"/><stop offset="1" stop-color="#fff6c0" stop-opacity="0"/></radialGradient>
-                </defs>
-                <rect width="200" height="170" rx="16" fill="url(#rh-bg)"/>
-                <g opacity=".5" stroke="#ffffff30" stroke-width="3">
-                  <path d="M0 118 H200"/><path d="M0 140 H200"/>
-                </g>
-                <circle cx="150" cy="44" r="44" fill="url(#rh-glow)"/>
-                <!-- 奔跑的马 -->
-                <g transform="translate(28 58)">
-                  <ellipse cx="62" cy="86" rx="58" ry="9" fill="#0005"/>
-                  <path d="M18 52 Q6 60 4 82" stroke="#7a2410" stroke-width="10" fill="none" stroke-linecap="round"/>
-                  <path d="M96 50 Q112 34 118 44 L110 58 Z" fill="#7a2410"/>
-                  <path d="M22 48 Q40 26 74 34 Q102 30 108 52 L104 70 L26 68 Z" fill="url(#rh-horse)" stroke="#ffd9a0" stroke-width="3"/>
-                  <path d="M96 40 Q112 20 122 30 L114 46 Z" fill="#7a2410"/>
-                  <path d="M104 44 Q120 38 128 48 L118 56 Z" fill="url(#rh-horse)" stroke="#ffd9a0" stroke-width="2.5"/>
-                  <circle cx="118" cy="48" r="3" fill="#2a1008"/>
-                  <path d="M40 68 V92 M62 68 V94 M86 66 V90" stroke="#ffe0b0" stroke-width="8" stroke-linecap="round"/>
-                  <g transform="translate(44 44)">
-                    <circle cx="16" cy="16" r="17" fill="#e6352c" stroke="#fff3c4" stroke-width="3"/>
-                    <text x="16" y="23" font-family="Arial Black,Arial" font-weight="900" font-size="20" fill="#fff" text-anchor="middle">1</text>
-                  </g>
-                </g>
-                <!-- 金币 -->
-                <g transform="translate(156 108)">
-                  <circle r="18" fill="#ffc53a" stroke="#fff3c4" stroke-width="3"/>
-                  <text y="7" font-family="Arial Black,Arial" font-weight="900" font-size="18" fill="#a8680a" text-anchor="middle">★</text>
-                </g>
-                <g fill="#fff3c4" stroke="#ffd45e" stroke-width="1.5">
-                  <path d="M20 22Q22 33 33 35Q22 37 20 48Q18 37 7 35Q18 33 20 22Z"/>
-                </g>
-              </svg>
+              <svg viewBox="0 0 560 420" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" preserveAspectRatio="xMidYMid slice">
+  <defs>
+      <g id="rmcover-rp-star">
+      <circle r="39" fill="url(#rmcover-rp-flare)"/>
+      <path fill="white" d="M0-32Q2-3 22 0 2 2 0 32-3 3-22 0-2-4 0-32"/>
+    </g>
+      <linearGradient id="rmcover-hall-red" x2=".16" y2="1">
+      <stop stop-color="#ffb995"/><stop offset=".37" stop-color="#ff6068"/>
+      <stop offset=".78" stop-color="#ff2355"/><stop offset="1" stop-color="#c8115e"/>
+    </linearGradient>
+      <linearGradient id="rmcover-rp-grass" x2=".05" y2="1">
+      <stop stop-color="#affd85"/><stop offset=".16" stop-color="#29dfa3"/><stop offset=".76" stop-color="#00787d"/><stop offset="1" stop-color="#003e65"/>
+    </linearGradient>
+      <radialGradient id="rmcover-rp-flare">
+      <stop stop-color="#fff"/><stop offset=".24" stop-color="#fffc9a" stop-opacity=".85"/><stop offset="1" stop-color="#ffb636" stop-opacity="0"/>
+    </radialGradient>
+      <linearGradient id="rmcover-hall-metal" x2=".1" y2="1">
+      <stop stop-color="#fff"/><stop offset=".52" stop-color="#caf3ff"/>
+      <stop offset=".56" stop-color="#85b7ff"/><stop offset="1" stop-color="#5462be"/>
+    </linearGradient>
+      <linearGradient id="rmcover-hall-gold" x2=".22" y2="1">
+      <stop stop-color="#fffcb7"/><stop offset=".35" stop-color="#ffe83a"/>
+      <stop offset=".75" stop-color="#ffaf13"/><stop offset="1" stop-color="#ff6c11"/>
+    </linearGradient>
+      <g id="rmcover-rp-coin">
+      <ellipse cy="7" rx="36" ry="27" fill="#d95408" stroke="#85251a" stroke-width="3"/>
+      <ellipse rx="36" ry="27" fill="url(#rmcover-hall-gold)" stroke="#fff68e" stroke-width="3"/>
+      <ellipse rx="28" ry="20" fill="#ff9d09" stroke="#ea6002" stroke-width="2.5"/>
+      <path fill="#fff380" stroke="#d85303" stroke-width="2" stroke-linejoin="round" d="M0-18 6-7 21-6 11 2 14 14 0 9-14 14-11 2-21-6-6-7Z"/>
+      <path fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" d="M-27-13Q-19-22-6-23"/>
+    </g>
+      <linearGradient id="rmcover-rp-sky" x2=".18" y2="1">
+      <stop stop-color="#14298a"/><stop offset=".29" stop-color="#4c4cdb"/><stop offset=".47" stop-color="#e668c8"/>
+      <stop offset=".61" stop-color="#ffc34c"/><stop offset=".62" stop-color="#17549b"/><stop offset="1" stop-color="#153763"/>
+    </linearGradient>
+      <g id="rmcover-rp-stand">
+      <path d="M-10 228H580V64Q420 174-10 174" fill="#291e67"/>
+      <path d="M-10 186Q420 186 580 79" stroke="#7140be" stroke-width="17" fill="none"/>
+      <path d="M-10 174Q420 174 580 64" stroke="#ffd2ec" stroke-width="6" fill="none"/>
+      <path d="M-10 187Q420 187 580 79" stroke="#fff4c1" stroke-dasharray="8 6" stroke-width="9" fill="none"/>
+      <path d="M-10 204Q420 201 580 119" stroke="#68f1ff" stroke-dasharray="4 10 8 13" stroke-width="5" fill="none"/>
+      <path d="M-10 215Q420 211 580 134" stroke="#ffb64e" stroke-dasharray="11 11 5 8" stroke-width="6" fill="none"/>
+      <path d="M-10 227Q420 220 580 154" stroke="#4682ff" stroke-width="9" fill="none"/>
+      <path d="M-10 227Q420 220 580 154" stroke="#bbf9ff" stroke-width="4" fill="none"/>
+    </g>
+      <linearGradient id="rmcover-rp-coat" x2=".1" y2="1">
+      <stop stop-color="#ffe177"/><stop offset=".14" stop-color="#ffae4b"/><stop offset=".5" stop-color="#f57630"/>
+      <stop offset=".78" stop-color="#d74023"/><stop offset="1" stop-color="#7d1437"/>
+    </linearGradient>
+      <linearGradient id="rmcover-rp-hair" x2=".25" y2="1">
+      <stop stop-color="#fa677a"/><stop offset=".13" stop-color="#a42e64"/><stop offset=".33" stop-color="#602356"/>
+      <stop offset=".75" stop-color="#32153e"/><stop offset="1" stop-color="#1c1036"/>
+    </linearGradient>
+  </defs>
+
+      <rect width="560" height="420" fill="url(#rmcover-rp-sky)"/>
+      <circle cx="187" cy="161" r="174" fill="url(#rmcover-rp-flare)" opacity=".6"/>
+      <path d="M0 71 324 120 0 98M0 115 313 129 0 133M120 0 319 110 170 0M397 118 560 28V63M560 83 403 132 560 107" fill="#fff9e5" opacity=".18"/>
+      <path d="M0 28 280 92 0 36M560 37 391 107 560 47M0 67 300 117 0 73" fill="#a9e9ff" opacity=".85"/>
+      <use href="#rmcover-rp-stand" transform="rotate(-6 210 174) translate(0 35)"/>
+      <path fill="url(#rmcover-rp-grass)" d="M0 279Q360 254 560 177V420H0"/>
+      <g fill="none">
+        <path d="M-20 335 580 202M-20 389 580 240" stroke="#b9ff5f" stroke-width="28" opacity=".36"/>
+        <path d="M-20 281Q302 261 580 168" stroke="#1a4583" stroke-width="14"/>
+        <path d="M-20 277Q302 257 580 164" stroke="white" stroke-width="9"/>
+        <path d="M-20 362 580 193M100 440 580 244M240 440 580 288" stroke="#fff9b1" stroke-width="4"/>
+        <path d="M-20 430 580 268" stroke="#153671" stroke-width="30" opacity=".25"/>
+      </g>
+      <path d="M-30 312 128 286 0 320M-12 383 139 339 0 398M80 420 298 357 146 420M347 420 560 361V387" fill="#58facc"/>
+      <path d="M0 399 212 329 33 402M292 420 560 306 560 325M0 252 103 247 0 261" fill="#fff898"/>
+      <ellipse cx="264" cy="329" rx="163" ry="19" fill="#132145" opacity=".59" transform="rotate(-12 264 329)"/>
+      <use href="#rmcover-rp-coin" transform="translate(98 80) rotate(-31) scale(1.04)"/>
+      <use href="#rmcover-rp-coin" transform="translate(474 353) rotate(24) scale(1.37)"/>
+      <use href="#rmcover-rp-star" transform="translate(72 78) scale(.93)"/>
+      <use href="#rmcover-rp-star" transform="translate(156 45) scale(.53)"/>
+      <use href="#rmcover-rp-star" transform="translate(475 63) scale(.72)"/>
+      <use href="#rmcover-rp-star" transform="translate(450 316) scale(1.34)"/>
+      <use href="#rmcover-rp-star" transform="translate(339 381) scale(.57)"/>
+      <g class="race-horse-art" stroke="#30142f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Flowing tail and legs on the far side -->
+        <path fill="url(#rmcover-rp-hair)" d="M171 201C126 169 135 128 65 136 37 139 23 131 12 117Q15 146 60 160 24 165 8 152C25 186 56 178 90 188Q49 189 32 180C60 221 119 188 150 222Z"/>
+        <path fill="#d94b55" stroke="none" d="M134 171Q111 141 76 146L37 142C60 158 92 143 134 171"/>
+        <path fill="#ab322b" d="M193 214Q181 247 150 256L135 269 77 282Q56 287 37 308L69 322 89 305 148 294Q184 278 218 257L234 230Z"/>
+        <path fill="url(#rmcover-hall-metal)" d="M108 276Q94 293 106 302L77 314 63 291Z"/>
+        <path fill="#342041" d="M36 309Q40 294 65 289L80 314 61 326Z"/>
+        <path fill="#aa3429" d="M308 241Q317 269 359 275L394 283 357 317Q351 325 356 334L384 335 424 289Q432 271 419 266L359 230Z"/>
+        <path fill="url(#rmcover-hall-metal)" d="M385 291Q396 306 411 305L385 334 357 321Z"/>
+        <path fill="#34193c" d="M354 317Q341 333 346 347L379 345 386 328Z"/>
+        <!-- Body, reaching leg and stockings -->
+        <path fill="url(#rmcover-rp-coat)" d="M292 138C264 168 238 163 195 159Q139 151 132 202 128 235 167 267L132 314Q101 317 78 343L110 362 146 342Q165 341 174 325L214 266Q248 287 300 261C334 279 371 254 391 237L427 225 468 230 497 239 513 211 481 204Q455 189 421 187L364 201Q372 167 368 112L329 89Z"/>
+        <path fill="#9e2332" stroke="none" d="M141 189C117 270 233 269 214 206Q229 243 207 258L162 334 196 263Q121 239 141 189M215 261Q249 270 295 243C276 242 270 227 284 197 264 255 239 246 220 240ZM297 253Q343 282 390 233L441 221 418 216 384 221Q347 257 297 253"/>
+        <path fill="#ffdb79" stroke="none" d="M145 199Q145 151 216 168L218 186C180 169 157 182 145 199M309 221Q315 176 346 174 315 166 309 221M360 214Q408 178 456 200 419 193 360 214"/>
+        <path fill="url(#rmcover-hall-metal)" d="M147 294Q157 316 178 311L159 337 112 360 85 337 129 314Z"/>
+        <path fill="url(#rmcover-rp-hair)" d="M131 353 100 375 62 355Q70 333 98 325Z"/>
+        <path stroke="#ad91d7" stroke-width="4" fill="none" d="M75 349Q82 340 94 337"/>
+        <path fill="url(#rmcover-hall-metal)" d="M438 189Q424 209 429 225L475 232 492 208Z"/>
+        <path fill="url(#rmcover-rp-hair)" d="M476 196Q460 205 463 233L503 245 519 209Z"/>
+        <path stroke="#ad91d7" stroke-width="5" fill="none" d="M484 208 506 215"/>
+        <!-- Saddle cloth and tack -->
+        <path fill="url(#rmcover-hall-red)" d="M204 153L296 149Q282 172 282 212L249 240Q209 235 191 210Z"/>
+        <path fill="none" stroke="#ffdb51" stroke-width="5" d="M211 166 201 207Q211 222 247 230L274 209 277 168"/>
+        <path fill="#fff6dc" stroke="#a71835" stroke-width="3.4" d="M238 171 254 171 250 207 260 207 258 219 222 219 224 207 234 207 236 188 223 192 224 180Z"/>
+        <path fill="url(#rmcover-rp-hair)" d="M200 144Q248 158 273 139L303 139 288 159Q271 173 198 164Z"/>
+        <path d="M211 154Q237 160 258 155" stroke="#e8816a" stroke-width="4" fill="none"/>
+        <!-- Windblown mane -->
+        <path fill="url(#rmcover-rp-hair)" d="M364 69C307 47 281 101 206 66Q212 85 237 92 196 98 165 87C209 140 257 93 287 120Q245 103 202 134C244 126 265 174 319 142Q286 163 282 188C303 169 339 179 348 149Z"/>
+        <path fill="#c64559" stroke="none" d="M327 76C294 68 260 103 224 78Q243 98 263 96 236 107 194 99C217 125 273 83 315 106L290 92Z"/>
+        <path fill="#8c3061" stroke="none" d="M322 130C281 142 278 107 224 130 263 117 292 171 322 130"/>
+        <path d="M291 76 262 82M221 100 206 99" fill="none" stroke="#ffad75" stroke-width="4"/>
+        <!-- Ears and head -->
+        <path fill="url(#rmcover-rp-coat)" d="M367 75Q365 41 396 25 401 47 386 78Z"/>
+        <path fill="url(#rmcover-rp-coat)" d="M323 98Q315 80 302 50C325 40 350 58 355 76 379 52 409 69 419 94 432 116 450 125 468 141 493 159 473 205 439 190L386 163Q375 171 351 163C311 151 309 123 323 98Z"/>
+        <path fill="#9b2535" stroke="none" d="M326 115Q326 157 368 154L392 145 461 168 439 186 385 158Q361 178 326 140ZM314 57Q337 58 341 90Z"/>
+        <path fill="#fff6cd" stroke="none" d="M389 70Q407 74 416 99L458 141 438 149Q422 140 403 111Z"/>
+        <path fill="url(#rmcover-rp-hair)" d="M334 79Q355 46 390 59L425 69Q408 88 374 83L349 94 355 83Z"/>
+        <path fill="#fa6941" stroke="none" d="M350 74Q371 49 407 73 376 63 350 74"/>
+        <path fill="#fffaf3" stroke-width="4" d="M369 106Q383 95 401 105 405 125 389 129 371 127 369 106Z"/>
+        <ellipse cx="389" cy="114" rx="12" ry="14" fill="#211332" stroke="none"/>
+        <circle cx="392" cy="107" r="4" fill="white" stroke="none"/>
+        <path stroke-width="5" d="M363 93Q375 92 399 102" fill="none"/>
+        <path fill="#ffd08a" d="M417 176Q413 150 452 129L470 142C497 165 469 207 438 190Z"/>
+        <ellipse cx="463" cy="153" rx="6" ry="9" transform="rotate(-42 463 153)" stroke="none" fill="#59203a"/>
+        <path d="M436 170Q445 182 458 173" stroke-width="4" fill="none"/>
+        <path fill="url(#rmcover-hall-red)" stroke-width="4" d="M418 182Q413 151 450 129L439 118Q406 141 405 171L351 98 337 108 401 179Z"/>
+        <path d="M351 110 390 157M438 128 425 141" stroke="#ffb45e" stroke-width="3.5" fill="none"/>
+        <path stroke="#471635" stroke-width="8" d="M407 173Q355 228 289 154" fill="none"/>
+        <path stroke="#ffad2f" stroke-width="3.8" d="M407 173Q355 228 289 154" fill="none"/>
+        <circle cx="408" cy="172" r="11" fill="url(#rmcover-hall-gold)" stroke-width="4"/>
+        <circle cx="344" cy="100" r="10" fill="url(#rmcover-hall-gold)" stroke-width="4"/>
+      </g>
+      <use href="#rmcover-rp-star" transform="translate(199 161) scale(.7)"/>
+      <use href="#rmcover-rp-star" transform="translate(55 230) scale(.83)"/>
+      <use href="#rmcover-rp-star" transform="translate(511 252) scale(.6)"/>
+    
+</svg>
               <span class="race-cover-q">?</span>
             </button>
             <div class="race-info">
