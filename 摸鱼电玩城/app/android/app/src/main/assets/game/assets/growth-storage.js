@@ -52,8 +52,18 @@
     try{var g=JSON.parse(localStorage.getItem('moyu_gold_state_v1')||'{}');if(g&&Array.isArray(g.trades)&&g.trades.length>p.gold)p.gold=g.trades.length;}catch(e){}
     return p;
   }
-  function balance(){var b=0;try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(w&&w.solo&&typeof w.solo.balance==='number')b=w.solo.balance;}catch(e){}try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var s=c.moyu_solo_v1?(typeof c.moyu_solo_v1==='string'?JSON.parse(c.moyu_solo_v1):c.moyu_solo_v1):null;if(s&&typeof s.balance==='number')b=s.balance;}catch(e){}return b;}
-  function setBalance(n){n=Math.max(0,Math.floor(n));try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(!w.solo)w.solo={};w.solo.balance=n;localStorage.setItem('moyu_wallet_state_v1',JSON.stringify(w));}catch(e){}try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var raw=c.moyu_solo_v1;var s=raw?(typeof raw==='string'?JSON.parse(raw):raw):{};s.balance=n;c.moyu_solo_v1=JSON.stringify(s);localStorage.setItem('moyu_local_cloud_v1',JSON.stringify(c));}catch(e){}try{var v=JSON.parse(localStorage.getItem('moyu_wallet_v2')||'{}');v.balance=n;localStorage.setItem('moyu_wallet_v2',JSON.stringify(v));}catch(e){}var el=document.getElementById('hall-balance');if(el)el.textContent=n.toLocaleString('en-US');}
+  // 余额权威：与大厅顶栏/游戏完全同源，以 moyu_wallet_state_v1.balance（顶层）为准，
+  // 其次 solo.balance、云存档 moyu_solo_v1.balance。避免图鉴/任务改了余额却和大厅显示不一致。
+  function balance(){var b=0;
+    try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(w&&typeof w.balance==='number')b=w.balance;if(w&&w.solo&&typeof w.solo.balance==='number')b=w.solo.balance;}catch(e){}
+    try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var s=c.moyu_solo_v1?(typeof c.moyu_solo_v1==='string'?JSON.parse(c.moyu_solo_v1):c.moyu_solo_v1):null;if(s&&typeof s.balance==='number')b=s.balance;}catch(e){}
+    return b;}
+  // 同步写入所有钱包副本（顶层 balance 为权威）+ 刷新大厅顶栏，保证图鉴/任务与大厅数字一致。
+  function setBalance(n){n=Math.max(0,Math.floor(n));
+    try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');w.balance=n;if(!w.solo)w.solo={};w.solo.balance=n;w.revision=(Number(w.revision)||0)+1;localStorage.setItem('moyu_wallet_state_v1',JSON.stringify(w));}catch(e){}
+    try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var raw=c.moyu_solo_v1;var s=raw?(typeof raw==='string'?JSON.parse(raw):raw):{};s.balance=n;s.revision=(Number(s.revision)||0)+1;c.moyu_solo_v1=JSON.stringify(s);localStorage.setItem('moyu_local_cloud_v1',JSON.stringify(c));}catch(e){}
+    try{var v=JSON.parse(localStorage.getItem('moyu_wallet_v2')||'{}');v.balance=n;localStorage.setItem('moyu_wallet_v2',JSON.stringify(v));}catch(e){}
+    var el=document.getElementById('hall-balance');if(el)el.textContent=n.toLocaleString('en-US');}
   function levelOf(xp){var lv=1+Math.floor(Math.sqrt(Math.max(0,xp)/500));return {level:lv,min:500*(lv-1)*(lv-1),next:500*lv*lv};}
 
   function seriesCount(f,p){if(f==='free')return 11;if(f==='free2')return 11;return p[f]||0;}
