@@ -1634,6 +1634,7 @@
     var stock = Math.max(1, Math.round(100 * 100000 / initPrice)); // 保持 100*cash/stock ≈ initPrice（cash=100000）
     return { revision: 1, marketRevision: 1, cash: 100000, stock: stock, fees: 0,
       balance: (mainBalance() != null ? mainBalance() : 2000), units: 0, costBasis: 0,
+      profit: 0, totalFees: 0,
       history: [{ time: Date.now(), price: initPrice }], trades: [], botTrades: [] };
   }
   var goldSt = null;
@@ -1651,6 +1652,9 @@
           if (!Array.isArray(o.trades)) o.trades = [];
           if (!Array.isArray(o.botTrades)) o.botTrades = [];
           if (typeof o.fees !== "number") o.fees = 0;
+          // 新版界面字段：累计已实现收益 / 累计手续费
+          if (!Number.isSafeInteger(o.profit)) o.profit = 0;
+          if (!Number.isSafeInteger(o.totalFees)) o.totalFees = Number.isSafeInteger(o.fees) ? o.fees : 0;
           // 兼容旧存档：costBasis 缺失时按历史买单估算持仓成本
           if (typeof o.costBasis !== "number") {
             var cb = 0;
@@ -1685,8 +1689,12 @@
         } else {
           if (q.units <= goldSt.units) {
             goldSt.cash -= q.coins; goldSt.stock += q.units; goldSt.fees += q.fee || 0;
-            // 卖出按比例减少持仓成本
+            // 新版：累计手续费 + 已实现收益（卖币所得 − 本次卖出分摊的成本）
+            goldSt.totalFees = (goldSt.totalFees || 0) + (q.fee || 0);
             var beforeUnits = goldSt.units;
+            var soldCost = Math.round((goldSt.costBasis || 0) * q.units / beforeUnits);
+            goldSt.profit = (goldSt.profit || 0) + (q.coins - soldCost);
+            // 卖出按比例减少持仓成本
             goldSt.costBasis = Math.max(0, (goldSt.costBasis || 0) * (beforeUnits - q.units) / beforeUnits);
             goldSt.balance += q.coins; goldSt.units -= q.units;
             goldSt.trades.unshift({ time: Date.now(), side: "sell", coins: q.coins, units: q.units, fee: q.fee || 0 });
@@ -1715,7 +1723,12 @@
     try { localStorage.setItem("moyu_gold_price", goldPrice(goldSt).toFixed(2)); } catch (e) {}
     // 持久化金行状态（持仓/余额/历史/交易），重进摸鱼金不再清空
     try { localStorage.setItem("moyu_gold_state_v1", JSON.stringify(goldSt)); } catch (e) {}
-    return JSON.parse(JSON.stringify(goldSt));
+    var _out = JSON.parse(JSON.stringify(goldSt));
+    // 新版金行界面读 cost/profit/totalFees；本地用 costBasis 记成本，映射成 cost
+    _out.cost = Math.max(0, Math.round(goldSt.costBasis || 0));
+    _out.profit = Number.isSafeInteger(goldSt.profit) ? goldSt.profit : 0;
+    _out.totalFees = Number.isSafeInteger(goldSt.totalFees) ? goldSt.totalFees : 0;
+    return _out;
   };
   // 在线版大厅隐藏推币机卡片（APK 保留老版推币机，避免重复/混淆）
   // 大厅轮盘卡片实时显示三档奖池（百币/千币/万币，冠军独享滚动累积）

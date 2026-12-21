@@ -110,7 +110,7 @@
     // 原版 phase 映射回本地命名：open→betting, running→racing, result→finished
     var phase = sc.phase === "open" ? "betting" : sc.phase === "running" ? "racing" : sc.phase === "result" ? "finished" : "locked";
     var remain;
-    if (sc.phase === "open") remain = sc.close - now;
+    if (sc.phase === "open") remain = sc.start - now;   // 距开赛，与大厅一致（封盘另由 remain-5min 计算）
     else if (sc.phase === "locked") remain = sc.start - now;
     else if (sc.phase === "running") remain = sc.end - now;
     else remain = 0;
