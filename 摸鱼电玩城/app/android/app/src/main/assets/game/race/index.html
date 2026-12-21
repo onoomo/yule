@@ -301,7 +301,10 @@
 
   function playRace(r){
     var info=RACE.potInfo(s,r.seq);
-    RaceGame.startRace(r.seq, info.champion, 12000, function(){ renderHud(); });
+    var QT=75000; // 与引擎一致：全程75秒
+    // 动画跟随真实剩余时间：剩余多久就播多久，且从对应进度起点开始，避免中途进场时动画早已播完定格
+    var remain=Math.max(1000,Math.min(QT, r.remainMs||QT));
+    RaceGame.startRace(r.seq, info.champion, remain, function(){ renderHud(); }, QT-remain);
   }
 
   function showResult(tk){
