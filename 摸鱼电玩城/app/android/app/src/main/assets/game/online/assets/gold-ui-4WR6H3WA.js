@@ -157,7 +157,11 @@ import{a as lt,b as K}from"./chunk-RDWJMSQ5.js";import{a as tt}from"./chunk-C7MD
   let rolling=feed.filter(n=>n.kind==="national"||n.kind==="inst");
   if(!rolling.length){
     box.innerHTML=quietMs>0?'<p class="au-news-empty">我发布的新闻：机构观察中，'+Math.ceil(quietMs/1000)+' 秒后恢复播报…</p>':'<p class="au-news-empty">机构动态播报中…</p>';
-    if(quietMs<=0&&NEWS._t==null){NEWS._t=setTimeout(()=>{NEWS._t=null;NEWS()},4000)}
+    if(quietMs<=0){
+      // \u975e\u9759\u9ed8\u671f\u6eda\u52a8\u533a\u4e3a\u7a7a\uff1a\u7acb\u5373\u4e3b\u52a8\u8dd1\u4e00\u6279\u673a\u5668\u4eba\uff0c\u8ba9\u56fd\u5bb6\u961f/\u673a\u6784\u9a6c\u4e0a\u51fa\u73b0\uff08\u4e0d\u5fc5\u7b49 nextBotAt \u5230\u70b9\u3001\u4e5f\u4e0d\u5fc5\u53d1\u5e03\u65b0\u95fb\uff09
+      try{let m=window.__toyLocalApi&&window.__toyLocalApi["gold/manual"];if(m)for(let i=0;i<8;i++)m({act:"bots"})}catch(e){}
+      if(NEWS._t==null){NEWS._t=setTimeout(()=>{NEWS._t=null;NEWS()},900)}
+    }
     return;
   }
   box.innerHTML=rolling.slice(0,8).map(n=>{let k=n.kind;

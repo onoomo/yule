@@ -1273,6 +1273,8 @@
       var nb = nat[nk];
       if (Math.random() > 0.4) continue; // 约 40% 每批出手，避免刷屏
       var nbias = dev*14 + newsBias*2 + (Math.random()*2-1)*0.6;
+      // \u5224\u65ad\u4e3a\u5356\u51fa\u4f46\u7a7a\u4ed3\uff08\u65e0\u6301\u7b54\u53ef\u5356\uff09\u65f6\uff0c\u53cd\u5411\u4e70\u5165\u5efa\u4ed3\uff0c\u907f\u514d\u5229\u7a7a\u884c\u60c5\u4e0b\u6c38\u4e45\u5361\u4f4f\u4e0d\u52a8
+      if (nbias < -0.2 && nb.u <= 0.01) nbias = 0.3 + Math.random()*0.3;
       var nsize = 0.06 + Math.random()*0.14; // 单笔 6%~20% 资金，大额
       if (nbias > 0.2 && nb.c > 1000){
         var bpx = price*(1+0.008);
@@ -1307,6 +1309,8 @@
       var leaderPool = [0,2,3,4];
       var leadIdx = leaderPool[Math.floor(Math.random()*leaderPool.length)];
       var lg = inst[leadIdx], lsize = 0.10 + Math.random()*0.12;
+      // \u9886\u5934\u673a\u6784\u5224\u65ad\u5356\u51fa\u4f46\u7a7a\u4ed3\u65f6\u53cd\u5411\u5efa\u4ed3\uff0c\u4fdd\u8bc1\u4efb\u4f55\u884c\u60c5\u90fd\u80fd\u51fa\u624b\u5199\u65b0\u95fb
+      if (side < 0 && lg.u <= 0.01) side = 1;
       if (side > 0 && lg.c > 1000){
         var lbpx = price*(1+0.006);
         var lspend = Math.round(lg.c*lsize);
@@ -1329,7 +1333,9 @@
         if (ik===leadIdx) continue;
         if (Math.random() > 0.6) continue;
         var fg = inst[ik], fsize = 0.05 + Math.random()*0.09;
-        if (side > 0 && fg.c > 1000){
+        var fside = side;
+        if (fside < 0 && fg.u <= 0.01) fside = 1; // \u8ddf\u968f\u673a\u6784\u7a7a\u4ed3\u65f6\u53cd\u5411\u5efa\u4ed3
+        if (fside > 0 && fg.c > 1000){
           var fbpx = price*(1+0.004);
           var fspend = Math.round(fg.c*fsize);
           fg.c -= fspend; fg.u += fspend/fbpx; net += fspend; instDirty = true;
@@ -1337,7 +1343,7 @@
           pushNews(st, {kind:"inst", name:fg.n, side:"buy", up:true, role:"follow",
             txt:"\u3010"+fg.n+"\u3011\u8ddf\u8fdb\u52a0\u4ed3\uff0c\u4e70\u5165 "+fmtInt(fspend)+" \u679a\u6478\u9c7c\u91d1\uff08\u7ea6 "+(fspend/fbpx/100).toFixed(2)+" \u514b\uff09",
             imp:Math.min(0.006, fspend/4e7)});
-        } else if (side < 0 && fg.u > 0.01){
+        } else if (fside < 0 && fg.u > 0.01){
           var fspx = price*(1-0.004);
           var fsell = fg.u*fsize, fcoins = fsell*fspx;
           fg.u -= fsell; fg.c += fcoins; net -= fcoins; instDirty = true;
