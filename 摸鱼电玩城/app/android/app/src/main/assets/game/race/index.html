@@ -207,9 +207,12 @@
       var el=document.createElement("div");
       el.className="horse"+((bet&&bet.horse===h.id)||(!bet&&sel===h.id)?" sel":"");
       var ph=info.perHorse[h.id];
+      var mine = (bet&&bet.horse===h.id) ? bet.amount : 0;
+      var info2 = ph.people+"人 "+fmt(ph.coins)+"币";
+      if(mine>0 && ph.coins>0) info2 += " · 占"+RACE.me(mine,ph.coins);
       el.innerHTML='<span class="num" style="background:'+BADGE[h.id]+'">'+(h.id+1)+'</span>'+
         '<span class="nm">'+h.name+'</span>'+
-        '<span class="info">'+(bet&&bet.horse===h.id?("已押 "+fmt(bet.amount)):(ph.people+"人 "+fmt(ph.coins)+"币"))+'</span>';
+        '<span class="info">'+info2+'</span>';
       el.onclick=function(){
         if(bet && bet.horse!==h.id){ toast("本场已押 "+RACE.HORSES[bet.horse].name+"，不能改选"); return; }
         sel=h.id; RaceGame.setSelected(sel); renderHorses(); updateBetBtn();

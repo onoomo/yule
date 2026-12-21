@@ -62,23 +62,37 @@
   function save(s) { if (INSTANT) return; jset(SSTATE, JSON.stringify(s)); }
 
   // ---- 赛程 ----
-  var ROUND_MS = 30 * 60 * 1000;   // 每场间隔 30 分钟
-  var LOCK_BEFORE = 5 * 60 * 1000; // 提前 5 分钟封盘
-  var RACE_MS = 75000;             // 比赛约 75 秒
+  // 完全照搬原版时间判定 M(now)（派大猩Pro 原作，作者授权搬运）：
+  //   周期 1,800,000ms(30分)；开赛后 95 秒(75秒比赛+20秒缓冲)内仍算本场，否则算下一场；
+  //   封盘 = start-300,000ms(提前5分)；结束 = start+75,000ms。
+  var ROUND_MS = 30 * 60 * 1000;   // 18e5：每场间隔 30 分钟
+  var LOCK_BEFORE = 5 * 60 * 1000; // 3e5：提前 5 分钟封盘
+  var RACE_MS = 75000;             // 75e3：比赛约 75 秒
+  var GRACE_MS = 95000;            // 75e3+2e4：开赛后 95 秒仍归属本场
+  // 原版 M(s)：返回 {phase, start, close, end, next}
+  function schedule(now) {
+    var e = Math.floor(now / ROUND_MS) * ROUND_MS;
+    var start = now < e + GRACE_MS ? e : e + ROUND_MS;
+    var close = start - LOCK_BEFORE;
+    var end = start + RACE_MS;
+    var phase = now < close ? "open" : (now < start ? "locked" : (now < end ? "running" : "result"));
+    return { phase: phase, start: start, close: close, end: end, next: start + ROUND_MS };
+  }
   function roundInfo() {
     var now = Date.now();
-    var seq = Math.floor(now / ROUND_MS);
-    var start = (seq + 1) * ROUND_MS;
-    var lockAt = start - LOCK_BEFORE;
-    var endAt = start + RACE_MS;
-    var phase, remain;
-    if (now < lockAt) { phase = "betting"; remain = lockAt - now; }
-    else if (now < start) { phase = "locked"; remain = start - now; }
-    else if (now < endAt) { phase = "racing"; remain = endAt - now; }
-    else { phase = "finished"; remain = 0; }
-    return { seq: seq, start: start, lockAt: lockAt, endAt: endAt, phase: phase,
+    var sc = schedule(now);
+    // 场次编号用赛程起点，保证同一场任意时刻 seq 唯一
+    var seq = Math.floor(sc.start / ROUND_MS);
+    // 原版 phase 映射回本地命名：open→betting, running→racing, result→finished
+    var phase = sc.phase === "open" ? "betting" : sc.phase === "running" ? "racing" : sc.phase === "result" ? "finished" : "locked";
+    var remain;
+    if (sc.phase === "open") remain = sc.close - now;
+    else if (sc.phase === "locked") remain = sc.start - now;
+    else if (sc.phase === "running") remain = sc.end - now;
+    else remain = 0;
+    return { seq: seq, start: sc.start, lockAt: sc.close, endAt: sc.end, phase: phase,
       remainMs: remain,
-      nextStart: (seq + 2) * ROUND_MS };
+      nextStart: sc.next };
   }
 
   // ---- 十匹赛马（本项目原创命名与配色）----
@@ -229,14 +243,23 @@
 
   function reset() { var s = emptyState(); save(s); return s; }
 
+  // 原版 me(a,b)：占比格式化（<0.01% / >99.99% / 百分比两位小数）
+  function me(a, b) {
+    if (a === b) return "100%";
+    var r = a / b;
+    if (r < 0.0001) return "<0.01%";
+    if (r > 0.9999) return ">99.99%";
+    return (r * 100).toFixed(2) + "%";
+  }
+
   window.RACE = {
     HORSES: HORSES,
-    ROUND_MS: ROUND_MS, LOCK_BEFORE: LOCK_BEFORE, RACE_MS: RACE_MS,
+    ROUND_MS: ROUND_MS, LOCK_BEFORE: LOCK_BEFORE, RACE_MS: RACE_MS, GRACE_MS: GRACE_MS,
     isInstant: function () { return INSTANT; },
     wallet: wallet, balance: function (s) { return balance(s); },
     load: load, save: save, reset: reset,
-    roundInfo: roundInfo, roundData: roundData,
+    schedule: schedule, roundInfo: roundInfo, roundData: roundData,
     getBet: getBet, betCap: betCap, placeBet: placeBet,
-    potInfo: potInfo, settleRound: settleRound
+    potInfo: potInfo, settleRound: settleRound, me: me
   };
 })();
