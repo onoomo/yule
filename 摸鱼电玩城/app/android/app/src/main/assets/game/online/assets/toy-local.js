@@ -909,8 +909,19 @@
     return st;
   }
   // 真实任务进度：游戏内行为发生时 +1（封顶 99，防刷）
+  function profileInc(field, n) {
+    // 累计成长档案：图鉴/成就/成长任务的长期数据源（跨天累计，不清零）
+    var st = null;
+    try { var raw = localStorage.getItem("moyu_profile_v1"); st = raw ? JSON.parse(raw) : null; } catch (e) {}
+    if (!st || st.v !== 1) st = { v: 1, plays: { slots: 0, gold: 0, mine: 0, wheel: 0, race: 0 }, claimedGrowth: 0 };
+    if (!st.plays) st.plays = {};
+    if (typeof st.plays[field] !== "number") st.plays[field] = 0;
+    st.plays[field] += (n || 1);
+    try { localStorage.setItem("moyu_profile_v1", JSON.stringify(st)); } catch (e) {}
+  }
   function dailyInc(field, n) {
     if (!field) return;
+    profileInc(field, n); // 累计成长档案同步 +1
     var st = dailyLoad();
     if ((st[field] || 0) >= 99) return;
     st[field] = (st[field] || 0) + (n || 1);

@@ -255,6 +255,14 @@
     b.amount += amount;
     setBalance(s, balance(s) - amount);
     save(s);
+    // 累计成长档案：赛马图鉴/成就/成长任务数据源（与摸鱼金同源 localStorage）
+    try {
+      var pf = jparse(jget("moyu_profile_v1", ""), null);
+      if (!pf || pf.v !== 1) pf = { v: 1, plays: { slots: 0, gold: 0, mine: 0, wheel: 0, race: 0 }, claimedGrowth: 0 };
+      if (!pf.plays) pf.plays = {};
+      pf.plays.race = (pf.plays.race || 0) + 1;
+      jset("moyu_profile_v1", JSON.stringify(pf));
+    } catch (e) {}
     return { ok: true, bet: b, cap: cap };
   }
 

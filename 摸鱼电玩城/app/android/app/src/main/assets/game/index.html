@@ -706,9 +706,387 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
    limitations under the License.
 
 -->
-
+<style id="neo-extra-css">
+/* ===== 成长任务 / 图鉴 / 成就（离线补全） ===== */
+.growth-item-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 8px;color:#aab6e4;font-size:.92em}
+.growth-item-head strong{color:#ffdf74}
+.quest-growth .quest-list{gap:clamp(8px,1.2svh,14px)}
+.codex-grid,.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:clamp(8px,1.4cqi,16px);padding-bottom:14px}
+.codex-card,.ach-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 10px 12px;border-radius:16px;text-align:center;color:#eef2ff;background:linear-gradient(160deg,#2b2a63,#1a1a44);border:2px solid #4a5590;box-shadow:inset 0 2px #ffffff1a,0 4px 14px #05061a80;overflow:hidden}
+.codex-card[data-locked],.ach-card[data-locked]{filter:grayscale(.85) brightness(.72);opacity:.78}
+.codex-card[data-locked]:after,.ach-card[data-locked]:after{content:"";position:absolute;inset:0;pointer-events:none}
+.codex-badge,.ach-badge{position:absolute;top:7px;right:8px;font-size:10px;font-weight:800;padding:2px 7px;border-radius:8px;letter-spacing:.04em}
+.codex-card[data-locked] .codex-badge,.ach-card[data-locked] .ach-badge{background:#5a6390;color:#dfe4ff}
+.codex-card[data-unlocked] .codex-badge,.ach-card[data-done] .ach-badge{background:linear-gradient(135deg,#ffe27c,#ffb43c);color:#4a2a00;box-shadow:0 0 10px #ffc94a80}
+.codex-icon,.ach-icon{width:58px;height:58px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:radial-gradient(circle at 50% 35%,#3f4a9c,#242764);border:2px solid #6d79c4;box-shadow:inset 0 2px #ffffff24}
+.codex-icon svg,.ach-icon svg{width:36px;height:36px}
+.codex-name,.ach-name{font-weight:800;font-size:1em;line-height:1.2}
+.codex-desc,.ach-desc{font-size:.78em;color:#b9c4f2;line-height:1.35;min-height:2.4em}
+.codex-count,.ach-count{font-size:.82em;color:#8ffff3;font-variant-numeric:tabular-nums}
+.codex-card[data-locked] .codex-count,.ach-card[data-locked] .ach-count{color:#98a3d6}
+.ach-card[data-done]{border-color:#ffd15c;box-shadow:inset 0 2px #fff6,0 0 16px #ffd15c55}
+<style id="neo-growth-css">
+.hall-room :is(.game-list,.quest-list,.gr-feed,#feedback-list),#feedback-form,#feedback-empty{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8298e2 transparent}
+.hall-room :is(.game-list,.quest-list,.gr-feed,#feedback-list){--edge-space:min(3vw,12px);margin-inline:calc(-1 * var(--edge-space));padding-inline:var(--edge-space);padding-bottom:14px;align-content:start;grid-auto-rows:max-content}
+.hall-inner:has(#growth-center:not([hidden])) #hall-check{display:none}
+#growth-center,.quest-growth,.gr-panel,.gr-content{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+.gr-panel>:is(.games-title,.gr-alert,.gr-guest),.gr-content>:not(.gr-feed){flex:none}
+#growth-center,.quest-growth{container:gr / size}
+.gr-feed{flex:1;padding-top:4px}
+.gr-feed>.gr-sub:first-child{margin-top:0}
+.gr-panel{position:relative;--gr-blue:#c6d4fb;--gr-cyan:#87ffeb;--gr-gold:#ffe079;--gr-soft:#899ce455;--gr-gap:clamp(9px,1.65cqi,17px);font-size:clamp(14px,1.7cqi,18px);font-variant-numeric:tabular-nums;color:#f7f9ff;line-height:1.42}
+.gr-panel .games-title{margin-bottom:clamp(10px,1.9svh,20px);height:auto}
+.gr-panel .game-count{font-size:clamp(12px,1.55cqi,16px);white-space:nowrap;color:var(--gr-cyan)}
+.gr-panel :focus-visible{outline:2px solid #a2fff8;outline-offset:2px}
+.gr-panel button:not(.quest-action):enabled:active{transform:translateY(1px)}
+.gr-panel button:disabled{cursor:default}
+.gr-panel h3{font-size:1.05em}
+.gr-alert,.gr-guest,.gr-toolbar,.gr-tabs,.gr-track,.gr-coins,.gr-secondary,.gr-sub,.gr-sub button,.gr-banner,.gr-next,.gr-stats button,.gr-buy,.gr-confirm>div:last-child,.gr-tags{display:flex;gap:.6em;align-items:center}
+.gr-alert,.gr-guest{min-height:38px;border-radius:11px;color:#b8fff5;font-size:.9em;line-height:1.5;background:#163c5c;border:1px solid #63a9bd;padding:.5em .85em;margin-bottom:var(--gr-gap);justify-content:space-between}
+.gr-guest,.gr-alert:has(button:not([hidden])){background:#513462;border-color:#b386a1;color:#fff2c1}
+.gr-guest button,.gr-alert button{white-space:nowrap;font-weight:700;color:var(--gr-gold);min-height:30px}
+.gr-toolbar,.gr-next,.gr-sub,.gr-buy{justify-content:space-between}
+.gr-toolbar,.gr-content>.gr-tabs{padding:4px 0 7px;background:linear-gradient(90deg,#263672,#1a2153);box-shadow:0 4px 9px #14184340;border-radius:11px}
+.gr-tabs{gap:.36em}
+.gr-tabs button,.gr-secondary,.gr-toolbar select{display:flex;align-items:center;justify-content:center;gap:3px;min-height:clamp(36px,4.7cqi,43px);padding:4px .95em;font-size:.94em;font-weight:650;color:#e6eeff;background:linear-gradient(#414f94,#333d7c);border:1px solid #7a8fd3;border-radius:10px;box-shadow:inset 0 1px #afdbff26,0 2px #101338;white-space:nowrap}
+.gr-selector{position:relative;min-width:0}
+.gr-selector svg{position:absolute;right:.45em;top:calc(50% - .5em);transform:rotate(90deg);pointer-events:none;color:var(--gr-cyan)}
+.gr-toolbar .gr-selector select{font-family:inherit;min-width:0;max-width:100%;cursor:pointer;padding-right:1.74em;background:linear-gradient(#344485,#192452);border-color:#7295e1;color-scheme:dark;appearance:none;-webkit-appearance:none;box-shadow:inset 0 2px 3px #1018438c,0 1px #7894c470}
+.gr-toolbar option{color:#fff;background:#263568}
+.gr-tabs [aria-pressed=true]{background:linear-gradient(#adfff0,#65eddb 53%,#41d9ce 55%,#47e7d3);color:#0b3956;border-color:#adfff4;box-shadow:inset 0 1px #fff8,0 2px #096e92,0 3px #151842}
+.gr-rules p,.gr-empty{font-size:clamp(12px,.9em,16px);color:var(--gr-blue);line-height:1.55}
+.gr-empty{grid-column:1/-1;text-align:center;padding:2em .8em}
+.gr-meter{display:block;background:#141939;box-shadow:0 1px #aaccff41,inset 0 2px 2px #080b2b88;padding:2px;border-radius:12px}
+.gr-meter i{display:block;border-radius:inherit;height:.48em;background:linear-gradient(#a5fff7,#49e7d4 51%,#1ec4ca)}
+.gr-track{min-width:0;margin-top:.42em;font:600 .86em var(--round);color:var(--gr-cyan);flex-wrap:wrap;gap:5px 9px}
+.gr-track .gr-meter{flex:1;min-width:3em}
+.gr-coins{display:inline-flex;gap:.26em;white-space:nowrap;color:var(--gr-gold);font:700 1.08em/1.2 var(--round)}
+.gr-coins svg{height:1.13em;width:1.13em}
+.gr-banner{padding:clamp(10px,1.7cqi,18px) clamp(12px,2.8cqi,30px);gap:clamp(12px,2.6cqi,27px);margin-bottom:var(--gr-gap);border-radius:17px;border:1px solid #9da0fb;box-shadow:inset 0 2px #dce4ff26,0 3px #0c103a99;background:linear-gradient(122deg,transparent 25%,#c2dcff12 25% 30%,transparent 30% 31%,#d4eaff19 31% 32%,transparent 32%),radial-gradient(ellipse at 5% 100%,#bc52dc80,transparent 55%),radial-gradient(ellipse at 100% 0,#2373bf87,transparent 45%),linear-gradient(125deg,#49379f,#2c3177 74%)}
+.gr-emblem{width:clamp(52px,9cqi,99px);height:auto;filter:drop-shadow(0 4px #16184855)}
+.gr-level{flex:1;min-width:0;font-size:.92em}
+.gr-level>div{display:flex;align-items:center;flex-wrap:wrap;gap:.2em .7em}
+.gr-level b,.gr-total b{font:bold 1.5em/1.15 var(--round);color:var(--gr-gold);text-shadow:0 2px #48265a}
+.gr-level strong{font-size:1.22em}
+.gr-level .gr-meter{margin:.5em 0 .3em}
+.gr-level>span:last-child,.gr-total{font-size:.94em;color:#d0e8ff}
+.gr-level>span:last-child{text-wrap:balance;word-break:keep-all}
+.gr-total{text-align:right}
+.gr-total b{display:block;margin-top:3px}
+.gr-next,.gr-rules,.gr-stats>*{background:linear-gradient(112deg,#36447f,#252e64);border-radius:14px;border:1px solid #90aced55;color:var(--gr-blue);padding:1em 1.3em}
+.gr-next{flex-wrap:wrap}
+.gr-next strong,.gr-next b{color:var(--gr-gold);margin-left:.6em}
+.gr-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gr-gap);margin:var(--gr-gap) 0}
+.gr-stats>*{font-size:.91em}
+.gr-stats b{display:block;width:100%;font:bold 1.23em var(--round);color:var(--gr-cyan);margin-top:.32em}
+.gr-stats button{flex-wrap:wrap;gap:0;justify-content:space-between;text-align:left}
+.gr-stats button svg{color:var(--gr-cyan)}
+.gr-rules h3{color:#fff}
+.gr-rules p{margin-top:.4em}
+.gr-grand{margin-bottom:var(--gr-gap);padding:.92em 1.15em;border-radius:15px;border:1px solid #ddb98a9c;box-shadow:inset 0 1px #fffed836;background:radial-gradient(ellipse at 8% 0,#b0547f60,transparent 65%),linear-gradient(115deg,#50327b,#28326c)}
+.gr-grand h3,.gr-grand summary{display:flex;align-items:center;gap:.36em}
+.gr-grand h3{color:#ffe793}
+.gr-grand h3 svg{width:1.48em;height:1.48em}
+.gr-grand h3 small{margin-left:auto;font-size:.8em;font-weight:500;color:#f1e5ff}
+.gr-grand p{font-size:.92em;color:#e1ebff;line-height:1.62}
+.gr-grand .gr-awarded{margin-top:.6em;font-weight:650;color:#fff4c8}
+.gr-tickets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:.75em 0;gap:.65em}
+.gr-tickets>div{display:grid;grid-template-columns:1fr auto;gap:.3em;align-items:baseline;padding:.7em 1em;border-radius:11px;background:#1b1a4d8c;box-shadow:inset 0 1px 4px #0d0a3b80,0 1px #c299ff45;color:#e7eaff}
+.gr-tickets strong{font-size:1.15em;color:var(--gr-gold);white-space:nowrap}
+.gr-tickets small{grid-column:1/-1;color:var(--gr-cyan)}
+.gr-grand summary{cursor:pointer;list-style:none;font-weight:650}
+.gr-grand summary::-webkit-details-marker{display:none}
+.gr-grand summary{width:fit-content;color:var(--gr-cyan);font-size:.9em;min-height:32px;margin-top:.3em}
+.gr-grand details p+p{margin-top:.4em}
+.gr-list{display:grid;gap:clamp(9px,1.3cqi,15px);margin-top:var(--gr-gap)}
+.gr-achievement,.gr-discovery{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(10px,2.2cqi,24px);border:1px solid #869ce473;background:linear-gradient(110deg,#374685,#273263 70%,#303a74);border-radius:15px;box-shadow:inset 0 1px #adc6ff1f,0 3px #11133888;padding:.75em clamp(11px,2.45cqi,26px);text-align:left}
+.gr-achievement[data-status=ready]{border-color:#6ae2db;background:linear-gradient(107deg,#195976,#284375 68%,#2b427e)}
+.gr-achievement[data-status=done]{background:linear-gradient(107deg,#2e386d,#222953);border-color:var(--gr-soft)}
+.gr-achievement[data-status=todo] .gr-medal{filter:grayscale(.9);opacity:.78}
+.gr-medal{width:clamp(40px,6.9cqi,74px);padding:.45em;border-radius:24%;background:#0d164b69;box-shadow:inset 0 2px #0f0f3880,0 1px #accaff3b}
+.gr-medal svg{width:100%;height:auto;aspect-ratio:1;filter:drop-shadow(0 2px #11153866)}
+.gr-main p,.gr-discovery small{font-size:.9em;color:var(--gr-blue);margin-top:.22em}
+.gr-main{min-width:0;overflow-wrap:anywhere}
+.gr-track span:last-child{white-space:nowrap}
+.gr-prize{display:grid;justify-items:center;gap:.35em;font-size:.94em}
+.gr-prize .quest-action{min-height:2.18em}
+.gr-sub{margin-top:1.2em}
+.gr-sub button{font-size:.9em;color:var(--gr-cyan);gap:.2em;min-height:34px}
+.gr-discovery{grid-template-columns:auto minmax(0,1fr) auto auto}
+.gr-discovery img{width:clamp(45px,7.2cqi,71px);aspect-ratio:1;object-fit:cover;border-radius:12px}
+.gr-discovery small{display:block}
+.gr-discovery strong{font:700 .95em var(--round);color:var(--gr-cyan)}
+.gr-discovery>svg{color:var(--gr-cyan)}
+.gr-panel .games-title{gap:.55em}
+.gr-panel[data-page=album] .game-count{order:0}
+.gr-summary{order:2;font-size:clamp(12px,1.54cqi,16px);margin-left:auto}
+.gr-summary [data-rules],.gr-summary [data-rules]>:is(span,strong),.gr-rules-dialog h3{display:flex;align-items:center;gap:.36em}
+.gr-summary [data-rules]{padding:.39em .64em .39em .92em;gap:.68em;white-space:nowrap;min-height:36px;color:#f2e8ff;border-radius:50px;border:1px solid #b6a8fa87;background:linear-gradient(116deg,#58428f,#343e87 56%,#2e5779);box-shadow:inset 0 2px #e2e7ff30,0 2px #0c144578}
+.gr-summary [data-rules] strong{color:#fff3c2}
+.gr-summary [data-rules] svg,.gr-rules-dialog h3 svg{width:1.27em;height:1.27em;filter:drop-shadow(0 1px 4px #ffc1538c)}
+.gr-summary [data-rules] b{color:#ffe67c}
+.gr-summary [data-rules]>b{display:grid;place-items:center;width:1.35em;height:1.35em;border-radius:50%;background:#97fff1;color:#12365d;font:900 1em var(--round);box-shadow:inset 0 1px #fff,0 2px #0a2851}
+.gr-summary [data-rules]>span:empty{display:none}
+.gr-summary [data-rules]>span:first-child{border-right:1px solid #c6d4fb66;padding-right:.68em}
+.gr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(110px,13.5cqi,159px),1fr));gap:clamp(10px,1.42cqi,18px)}
+.gr-panel [data-quality]{--quality:#cee6ff;--tint:#557fc2;--frame:#8caaf0}
+.gr-panel [data-quality=\7cbe\826f]{--quality:#7ffddf;--tint:#218e91;--frame:#65e4d1}
+.gr-panel [data-quality=\7a00\6709]{--quality:#e9b5ff;--tint:#8f4fc6;--frame:#d495fb}
+.gr-panel [data-quality=\4f20\8bf4]{--quality:#ffe188;--tint:#ce7034;--frame:#ffcb61}
+.gr-panel [data-finish=\94f6\8fb9]{--frame:#e7f8ff;--shine:#8bc9ff}
+.gr-panel [data-finish=\91d1\8fb9]{--frame:#fff193;--shine:#ffac32}
+.gr-panel [data-finish=\661f\8f89]{--frame:#aaffff;--shine:#e58cff}
+.gr-card{position:relative;isolation:isolate;min-width:0;text-align:center;color:#fff;display:flex;flex-direction:column;padding:clamp(4px,.52cqi,7px);background:linear-gradient(154deg,var(--tint),#222d63 70%);border-radius:15px;border:2px solid var(--frame);box-shadow:inset 0 2px #e8fcff50,inset 0 -3px #101a46a6,0 0 0 1px #13193d,0 4px #101237,0 0 8px var(--shine,transparent)}
+.gr-card[data-lit=false]{background:linear-gradient(150deg,#384882,#1a234c);border-color:#798dc68f;box-shadow:inset 0 1px #b2c3ff30,0 3px #11183a}
+.gr-image,.gr-portrait{position:relative;display:block;isolation:isolate;overflow:hidden;aspect-ratio:1.06;width:100%;border-radius:10px;background:radial-gradient(ellipse at 50% 48%,var(--tint) 12%,#18204e 93%);box-shadow:inset 0 2px 4px #0b103d7d,0 1px #a2c3ff47}
+.gr-image:before,.gr-portrait:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-conic-gradient(from 5deg at 50% 54%,#fff1 0deg 10deg,transparent 10deg 22.5deg)}
+.gr-image img,.gr-portrait img{position:absolute;display:block;object-fit:contain;left:8%;top:5%;width:84%;height:83%;filter:drop-shadow(0 3px 1px #0e143998)}
+[data-lit=false] .gr-image{background:linear-gradient(155deg,#202d5d,#121a40)}
+[data-lit=false] .gr-image:before{display:none}
+[data-lit=false] .gr-image img{filter:saturate(.48) brightness(.78);top:7%;height:86%}
+.gr-rank,.gr-lock{position:absolute;bottom:0;display:flex;align-items:center;justify-content:center;z-index:1;font:800 clamp(11px,1.36cqi,15px)/1 var(--round);color:#fff}
+.gr-lock{right:0;padding:.32em .38em;background:#11163bd9;border-radius:9px 0 0;color:#d8e6ff}
+.gr-rank{left:50%;transform:translate(-50%);min-width:51%;padding:.18em .62em;background:linear-gradient(175deg,#253b75,#111838);border:1px solid var(--frame);border-bottom:none;box-shadow:inset 0 1px #fff4,0 0 6px #141039bb;text-shadow:0 1px #10113d;border-radius:9px 9px 0 0;color:var(--quality);white-space:nowrap}
+.gr-card strong{display:block;width:100%;margin:.45em 0 .16em;font-size:clamp(13px,1.63cqi,17px);line-height:1.3;text-shadow:0 2px #131641;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr-tier,.gr-goal{display:flex;flex:1;width:100%;align-items:center;justify-content:center;gap:.32em;min-height:1.62em;font-weight:650;font-size:clamp(11px,1.28cqi,14px);color:var(--quality)}
+.gr-stars{display:inline-flex;gap:1px;filter:drop-shadow(0 1px 1px #251037)}
+.gr-goal{display:grid;grid-template-columns:minmax(0,1fr);padding:.08em .19em .2em}
+.gr-goal>*{grid-area:1/1}
+.gr-goal .gr-meter{padding:1px;border-radius:6px;overflow:hidden}
+.gr-goal .gr-meter i{height:1.37em;background:linear-gradient(#2489ad,#0c7a9c 56%,#045e83 57%,#117d99)}
+.gr-goal>span:last-child{position:relative;color:#e1ebff;white-space:nowrap;text-shadow:0 1px 2px #081244;font:700 1em/1 var(--round)}
+.gr-panel [data-foil=true]{--prism:linear-gradient(122deg,#fff2ab 3%,#ff9edb 19%,#aca0ff 33%,#83efff 49%,#a8ffd5 67%,#ffeb83 82%,#fbadeb) }
+.gr-card[data-foil=true]{background:radial-gradient(ellipse at 0 0,#99eaff7a,transparent 53%),radial-gradient(ellipse at 100% 60%,#df7dc756,transparent 64%),linear-gradient(var(--tint),#282461 75%);border-color:var(--shine,#d0b6ff);box-shadow:inset 0 1px #fff8,0 3px #101237,0 0 11px #9c7df766}
+[data-foil=true] :is(.gr-image,.gr-portrait){background:radial-gradient(#232776,#37287691 60%,transparent),var(--prism)}
+.gr-card[data-foil=true] .gr-stars{display:none}
+.gr-foil-badge{display:inline-flex;align-items:center;gap:.12em;color:#302457;font-weight:800;padding:.14em .42em .14em .2em;line-height:1.12;white-space:nowrap;border-radius:6px;background:linear-gradient(115deg,#ffea94,#ffe1ff 46%,#8afff3);box-shadow:inset 0 1px #fff9,0 1px #171441}
+.gr-foil-badge svg{filter:drop-shadow(0 1px 1px #79478288)}
+:is([data-finish=\661f\8f89],[data-foil=true]) :is(.gr-image,.gr-portrait):after{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(115deg,transparent 20%,#f6acff3d 31%,#f1dcff8c 42%,#fff9 46%,#c1ffef94 53%,#fff7a938 61%,transparent 71%);animation:gr-glint 1.25s ease-out both;transform:translate(-125%)}
+:is([data-finish=\661f\8f89],[data-foil=true]) :is(.gr-portrait,.gr-image:hover):after{animation:gr-flare 4.5s ease-in-out infinite}
+.gr-panel dialog{--gt:max(env(safe-area-inset-top,0px),var(--toy-top,0px));--gb:max(env(safe-area-inset-bottom,0px),var(--toy-bottom,0px));--gl:max(env(safe-area-inset-left,0px),var(--toy-left,0px));--gr:max(env(safe-area-inset-right,0px),var(--toy-right,0px));--gw:calc(100vw - var(--gl) - var(--gr) - 24px);--gh:calc(100dvh - var(--gt) - var(--gb) - 26px);--pad:clamp(14px,3vw,25px);inset:var(--gt) var(--gr) var(--gb) var(--gl);margin:auto;width:min(705px,var(--gw));max-width:none;max-height:var(--gh);overflow:hidden;padding:0;border-radius:22px;border:2px solid #a9bcff;box-shadow:inset 0 3px #e6fcff38,0 6px #12143b,0 15px 40px #070728b8;color:#fafcff;font-size:clamp(14px,2.15vw,17px);line-height:1.38;text-align:left;background:linear-gradient(119deg,transparent 16%,#b3c9ff0c 16% 18%,transparent 18% 19%,#b3c9ff0c 19% 26%,transparent 26%),radial-gradient(ellipse at 10% 12%,#544ea7,transparent 64%),linear-gradient(130deg,#2b3c82,#1e2153)}
+.gr-panel dialog[open],.gr-detail{display:flex;flex-direction:column;min-height:0}
+.gr-panel dialog::backdrop{background:#04082fc4;backdrop-filter:blur(4px)}
+.gr-close,.gr-showcase button{position:absolute;z-index:2;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid #a8c5ff;background:linear-gradient(#5364b0,#303e83 52%,#26377b 53%,#3b4d93);box-shadow:inset 0 2px #bedcff44,0 2px #111942,0 3px 5px #15133c66}
+.gr-close{right:10px;top:9px;font:600 23px/1 Arial}
+.gr-showcase button{top:calc(50% - 19px);font-size:22px}
+.gr-showcase button:disabled{opacity:.82;background:#252e5c;border-color:#8f9ac8;color:#7a85ae}
+.gr-showcase [data-step="-1"]{left:-18px}
+.gr-showcase [data-step="-1"] svg{transform:rotate(180deg)}
+.gr-showcase [data-step="1"]{right:-18px}
+.gr-panel .gr-rules-dialog{width:min(494px,var(--gw));padding:var(--pad)}
+.gr-rules-dialog h3{font-size:1.3em;color:#fff0aa;margin-bottom:.65em}
+.gr-rules-dialog>div,.gr-piece{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#828fde transparent}
+.gr-rules-dialog p{line-height:1.65;color:#dde9ff}
+.gr-rules-dialog p+p{margin-top:.6em}
+.gr-rules-dialog b{color:var(--gr-gold)}
+.gr-piece{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);grid-auto-rows:max-content;align-items:center;gap:clamp(26px,5vw,43px);padding:var(--pad) var(--pad) var(--pad) calc(var(--pad) + 13px);overflow-wrap:anywhere}
+.gr-showcase{position:relative;margin:auto;width:min(100%,calc(var(--gh)*.58))}
+.gr-portrait{aspect-ratio:1;border-radius:18px;border:3px solid var(--frame);box-shadow:inset 0 3px #fff4,inset 0 -5px #08113270,0 0 0 2px #141a4b,0 5px #0f143972,0 0 25px var(--shine,#6091f277)}
+.gr-portrait .gr-rank{font-size:clamp(16px,min(3.4vw,4.4dvh),23px);border-width:2px;border-radius:12px 12px 0 0}
+.gr-portrait .gr-lock{font-size:19px}
+.gr-series{font-size:.88em;padding-right:31px;color:var(--gr-blue);font-weight:600}
+.gr-bio h3{font-size:1.62em;letter-spacing:.035em;margin-top:2px;text-shadow:0 2px #16163e}
+.gr-bio p,.gr-confirm p{font-size:.91em;margin-top:.36em;color:#e3ebff}
+.gr-bio .gr-date{color:#bfcff5}
+.gr-bio .gr-foil-date{color:#a1fff0;font-weight:650}
+.gr-tags{font-size:.89em;color:var(--quality);gap:.44em;margin:.26em 0 .8em;flex-wrap:wrap}
+.gr-tags span:not([class]){color:var(--gr-blue)}
+.gr-stages{display:flex;gap:6px;margin-top:.78em}
+.gr-stages>span{display:grid;grid-template-columns:auto 1fr;gap:0 .36em;align-items:center;flex:1;color:var(--frame);font-size:.78em;font-weight:650;border-radius:10px;border:1px solid #ffffff25;background:#10163f61;padding:.44em .54em}
+.gr-stages b{font:bold 1em var(--round);color:#fff;white-space:nowrap}
+.gr-stages svg{grid-row:1/3;width:1.47em;height:1.47em;filter:drop-shadow(0 1px 4px var(--shine))}
+.gr-stages [data-unlocked=false] svg{filter:grayscale(1);opacity:.43}
+.gr-stages [data-unlocked=true]{border-color:var(--frame);box-shadow:inset 0 0 8px #fff3}
+.gr-bio .gr-note{font-size:.82em;color:#c3d2ff;margin-top:.58em}
+.gr-buy,.gr-confirm{flex:none;display:flex;justify-content:space-between;align-items:center;padding:14px var(--pad) 19px;gap:12px;flex-wrap:wrap;background:linear-gradient(105deg,#121946a6,#12143bb3);border-top:1px solid #a9bdf352}
+.gr-buy>span,.gr-confirm b{white-space:nowrap}
+.gr-confirm p{line-height:1.28;margin-top:2px}
+.gr-confirm>div:last-child,.gr-buy>button{margin-left:auto}
+.gr-buy .quest-action,.gr-confirm button{display:flex;justify-content:center;gap:.65em;align-items:center;min-height:44px;padding-inline:1.15em;font-size:1em;border-radius:13px}
+.gr-buy button .gr-coins{color:inherit}
+.gr-dialog .gr-alert{margin:4px 12px 10px;flex:none}
+.gr-panel:has(.gr-dialog[open])>.gr-alert{display:none}
+[aria-busy=true]>.gr-panel :is([data-achievement],[data-upgrade],[data-confirm],[data-retry]){cursor:wait;opacity:.6}
+.gr-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.gr-burst,.gr-reward{pointer-events:none;position:absolute;inset:0;z-index:3;display:grid;place-items:center}
+.gr-burst b,.gr-reward b{display:flex;align-items:center;justify-content:center;color:#fff29a;font-weight:900;letter-spacing:.055em;white-space:nowrap;text-shadow:0 2px #83341a,0 0 7px #45123c;-webkit-text-stroke:.1em #55184c;paint-order:stroke fill;background:linear-gradient(90deg,transparent,#351744dc 22% 78%,transparent);padding:.22em 1em;font-size:clamp(18px,min(4.9vw,6.5dvh),30px)}
+.gr-reward b,.gr-burst b{animation:gr-reveal 1.8s ease-out both}
+.gr-burst svg{position:absolute;width:12%;height:12%;filter:drop-shadow(0 1px 3px #ff9300);animation:gr-pop 1s ease-out both}
+.gr-burst svg:nth-child(1){left:5%;top:12%}
+.gr-burst svg:nth-child(2){right:8%;top:11%;animation-delay:.15s}
+.gr-burst svg:nth-child(3){right:6%;bottom:14%}
+.gr-burst svg:nth-child(4){left:1%;bottom:12%;animation-delay:.12s}
+.gr-burst svg:nth-child(5){left:56%;top:-5%;animation-delay:.09s}
+.gr-burst svg:nth-child(6){left:24%;bottom:2%;animation-delay:.2s}
+.gr-promoted .gr-portrait{animation:gr-raise .58s ease-out}
+.gr-promoted .gr-rank{animation:gr-level-up .65s .06s ease-out}
+.gr-panel :is([data-finish=\661f\8f89],[data-foil=true]) :is(.gr-image,.gr-portrait):after{animation:none!important;transform:none;opacity:.26}
+.gr-promoted :is(.gr-portrait,.gr-rank){animation:none}
+.gr-promoted .gr-burst svg{display:none;animation:none}
+.gr-reward b,.gr-burst b{animation:gr-fade 2s both}
+.gr-panel button:enabled:hover{filter:brightness(1.1)}
+.gr-card:hover{border-color:var(--quality)}
+.gr-list:has(.gr-achievement:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+.gr-list:has(.gr-achievement:nth-child(4)) .gr-achievement{gap:1em;padding-inline:1em}
+.gr-list:has(.gr-achievement:nth-child(4)) .gr-medal{width:3.1em}
+.gr-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gr-panel .games-title{font-size:clamp(19px,5.5cqi,25px)}
+.gr-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 7px}
+.gr-card{border-radius:12px}
+.gr-card strong{font-size:clamp(12px,3.5cqi,15px)}
+.gr-toolbar select,.gr-tabs button{font-size:clamp(12px,3.6cqi,15px);padding-inline:clamp(5px,2.1cqi,11px)}
+.gr-toolbar{gap:6px}
+.gr-panel .gr-tabs{gap:4px}
+.gr-toolbar .gr-tabs{flex-shrink:0}
+.gr-grand{padding:.84em}
+.gr-tickets>div{padding:.55em .67em;font-size:.9em}
+.gr-content>.gr-tabs button{flex:1}
+.gr-level>div{gap:2px 6px}
+.gr-level strong{font-size:1.09em}
+.gr-level b{font-size:1.36em}
+.gr-level>span:last-child{font-size:12px}
+.gr-banner{gap:9px;border-radius:14px;padding:10px}
+.gr-banner button{padding-inline:.6em;font-size:13px}
+.gr-achievement{padding:10px;gap:9px}
+.gr-medal{padding:4px}
+.gr-prize .quest-action{padding:5px;min-width:5.2em;min-height:34px}
+.gr-level .gr-meter{margin:.33em 0 .2em}
+.gr-track{font-size:12px}
+.gr-discovery{gap:8px;font-size:13px}
+.gr-discovery img{width:40px}
+.gr-stats>*,.gr-next{padding:.85em}
+.gr-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.gr-tabs button,.gr-toolbar select{font-size:12px;padding-inline:5px}
+.gr-tickets>div{grid-template-columns:1fr;gap:0}
+.gr-panel .gr-medal{display:none}
+.gr-achievement{grid-template-columns:minmax(0,1fr) auto}
+.gr-banner .gr-emblem{width:39px}
+.gr-stats b{font-size:1.07em}
+.gr-discovery{grid-template-columns:auto minmax(0,1fr) auto}
+.gr-discovery>svg{display:none}
+.gr-panel[data-page=album] .speed-stripes,.gr-summary [data-rules]>span:first-child,.gr-summary .gr-odds{display:none}
+.gr-panel .games-title{gap:7px}
+.gr-panel[data-page=album] .games-title:after{display:none}
+.gr-summary [data-rules]{min-height:33px;gap:6px;padding:4px 7px}
+.gr-panel[data-page=album] .game-count span{display:none}
+.gr-stats b{overflow-wrap:anywhere}
+.gr-summary [data-rules]>span:not(.gr-sr){display:none}
+.gr-panel .games-title{gap:5px}
+.gr-toolbar,.gr-tabs{gap:3px}
+.gr-tabs button,.gr-toolbar select{font-size:12px;padding-inline:4px}
+.gr-tier .gr-stars{display:none}
+.gr-card[data-foil=true] .gr-tier{font-size:10px;gap:3px}
+.gr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gr-panel .games-title{font-size:16px}
+.gr-toolbar{flex-wrap:wrap;justify-content:center}
+.gr-selector,.gr-toolbar select{width:100%}
+.gr-level .gr-meter,.gr-banner .gr-emblem{display:none}
+.gr-panel{--gr-gap:6px;font-size:14px}
+.gr-panel .games-title{font-size:17px;line-height:1.25;margin-bottom:5px}
+.gr-panel>.gr-guest,.gr-panel>.gr-alert{min-height:26px;padding:2px 8px;font-size:12px}
+.gr-panel>.gr-guest button,.gr-panel>.gr-alert button{min-height:23px}
+.gr-toolbar,.gr-content>.gr-tabs{padding-block:0 4px}
+.gr-tabs button,.gr-toolbar select,.gr-banner button{min-height:31px;font-size:13px;padding:2px .65em}
+.gr-summary [data-rules]{min-height:28px;font-size:12px;gap:5px;padding-block:2px}
+.gr-banner{gap:9px;padding:5px 10px;border-radius:12px}
+.gr-emblem{width:37px}
+.gr-level{display:flex;align-items:center;gap:9px}
+.gr-level .gr-meter{flex:1;margin:0}
+.gr-level b,.gr-total b{font-size:1.2em}
+.gr-level strong{font-size:1.04em}
+.gr-level>span:last-child{font-size:12px;white-space:nowrap}
+.gr-total{font-size:12px}
+.gr-total b{display:inline;margin-left:5px}
+.gr-list{margin-top:5px}
+.gr-achievement{padding-block:6px}
+.gr-sub button{min-height:26px}
+.gr-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.gr-card strong{font-size:13px}
+#growth-center .gr-panel:has(>.gr-guest:not([hidden])) .games-title{padding-right:72px}
+#growth-center .gr-guest{position:absolute;top:0;right:0;padding:0 7px;border-radius:8px}
+#growth-center .gr-guest span{display:none}
+.gr-grid{grid-template-columns:repeat(auto-fill,minmax(159px,1fr));gap:8px}
+.gr-grid .gr-card{display:grid;grid-template-columns:minmax(48px,min(33cqh,72px)) minmax(0,1fr);align-items:center;grid-auto-rows:min-content;align-content:center;padding:4px;gap:0 5px}
+.gr-grid .gr-image{grid-area:1/1/3;aspect-ratio:1}
+.gr-grid .gr-card strong{margin:0;align-self:end}
+.gr-grid .gr-tier,.gr-grid .gr-goal{align-self:start;margin-top:2px}
+.gr-grid .gr-stars{display:none}
+.gr-grid .gr-image b{font-size:10px;padding:1px 3px}
+.gr-panel .gr-banner{padding:3px 6px}
+.gr-banner .gr-emblem,.gr-achievement .gr-medal{display:none}
+.gr-achievement{grid-template-columns:minmax(0,1fr) auto;font-size:12px;padding:5px 8px}
+.gr-achievement .gr-main :is(h3,p){display:inline;margin-right:5px}
+.gr-achievement .gr-track{margin-top:2px}
+.gr-prize{display:flex;align-items:center;gap:8px}
+.gr-panel[data-page=achievements] .gr-banner{display:contents}
+.gr-panel[data-page=achievements] .gr-level{display:none}
+.gr-panel[data-page=achievements] .gr-secondary{position:absolute;top:0;right:0;min-height:27px;padding:1px 7px}
+.gr-panel[data-page=achievements] .games-title{padding-right:88px;min-height:27px}
+.gr-panel[data-page=achievements]:has(.gr-guest:not([hidden])) .gr-secondary{right:70px}
+.gr-panel[data-page=achievements]:has(.gr-guest:not([hidden])) .game-count{display:none}
+.quest-growth .gr-panel:has(.gr-guest:not([hidden])) .gr-level,.quest-growth .gr-guest span{display:none}
+.quest-growth .gr-guest{position:absolute;top:4px;left:8px;min-height:26px;margin:0;padding:1px 5px}
+.quest-growth .gr-banner button{margin-left:auto}
+.gr-level{flex-wrap:wrap;gap:1px 7px}
+.gr-level .gr-meter,.gr-total{display:none}
+.gr-panel .games-title{font-size:16px;margin-bottom:4px}
+.gr-panel[data-page=album] .game-count span,.gr-panel .speed-stripes{display:none}
+.gr-panel:has(>.gr-guest:not([hidden])) [data-rules]>span:not(.gr-sr){display:none}
+.gr-tabs button,.gr-toolbar select{font-size:12px;padding-inline:5px}
+.gr-prize{display:grid;gap:4px}
+#growth-center .gr-panel:has(>.gr-guest:not([hidden])) .game-count{display:none}
+.gr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gr-grid .gr-card{grid-template-columns:40px minmax(0,1fr);padding:3px;column-gap:4px}
+.gr-panel dialog{--pad:14px;font-size:14px;border-radius:17px}
+.gr-piece{grid-template-columns:minmax(0,36%) minmax(0,1fr);gap:30px}
+.gr-close{width:34px;height:34px;top:7px;right:7px}
+.gr-bio h3{font-size:1.4em}
+.gr-bio p,.gr-bio .gr-note{margin-top:.2em}
+.gr-bio .gr-note{font-size:12px}
+.gr-tags{margin:.1em 0 .46em}
+.gr-stages{margin-top:.4em;gap:4px}
+.gr-stages>span{padding:.3em .45em;font-size:12px;column-gap:3px}
+.gr-buy,.gr-confirm{padding:10px 14px 14px;gap:6px 10px}
+.gr-confirm>div:last-child{gap:10px}
+.gr-buy .quest-action,.gr-confirm button{min-width:0;min-height:40px;padding-inline:.76em}
+.gr-piece{grid-template-columns:1fr;gap:16px;text-align:center;padding:18px 14px 15px}
+.gr-showcase{width:min(60%,calc(var(--gh)*.34),226px)}
+.gr-showcase [data-step="-1"]{left:-33px}
+.gr-showcase [data-step="1"]{right:-33px}
+.gr-series,.gr-tags,.gr-stages{justify-content:center;padding:0}
+.gr-tags{margin:.18em 0 .6em}
+.gr-stages{margin:.72em 0 .48em}
+.gr-stages>span{grid-template-columns:auto auto;justify-content:center;column-gap:6px;padding:.43em .25em}
+.gr-buy,.gr-confirm{justify-content:center}
+.gr-buy .quest-action{width:100%;min-height:44px}
+.gr-confirm>div:last-child{width:100%;justify-content:center}
+.gr-confirm button{flex:1}
+.gr-confirm{text-align:center}
+.gr-piece{gap:10px;padding-block:11px}
+.gr-showcase{width:min(58%,calc(var(--gh)*.27))}
+.gr-stages{margin-block:.4em}
+.gr-stages>span{padding-block:.29em}
+.gr-buy,.gr-confirm{padding-block:6px 11px}
+.gr-piece{padding-block:9px;grid-template-columns:minmax(0,34%) minmax(0,1fr)}
+.gr-showcase{position:sticky;top:0;width:min(100%,calc(var(--gh)*.52))}
+.gr-bio h3{display:inline;font-size:1.28em}
+.gr-series{display:inline;padding:0;margin-right:9px;font-size:12px}
+.gr-tags{margin:.2em 0 .35em}
+.gr-bio p{font-size:12px}
+.gr-stages>span{display:flex;align-items:center;justify-content:center;gap:4px}
+.gr-stages b{font-size:11px}
+.gr-stages svg{width:1em;height:1em}
+.gr-buy,.gr-confirm{padding-block:7px 10px}
+.gr-confirm p{font-size:12px}
+.gr-confirm b,.gr-buy .quest-action{white-space:normal}
+.gr-confirm b{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;column-gap:4px}
+.gr-buy .quest-action{flex-wrap:wrap}
+.gr-stages>span{padding:.24em .28em}
+.gr-stages svg{display:none}
+</style>
 </head>
 <body>
+  <script src="./assets/career-cards.js"></script>
   <svg class="sprites" width="0" height="0" aria-hidden="true">
     <defs>
       <linearGradient id="gold" x1="0" x2=".6" y1="0" y2="1">
@@ -928,8 +1306,8 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     <nav aria-label="电玩城导航" class="hall-nav">
       <button type="button" aria-current="page" id="hall-home-btn"><svg aria-hidden="true"><use href="#hall-home"/></svg>大厅</button>
       <button type="button" id="hall-tasks-btn" aria-controls="task-center"><svg aria-hidden="true"><use href="#hall-tasks"/></svg>任务</button>
-      <button type="button" data-office="1" disabled title="暂未开放"><svg aria-hidden="true"><use href="#hall-book"/></svg>图鉴<svg class="nav-lock" aria-hidden="true"><use href="#pause-lock"/></svg></button>
-      <button type="button" data-office="2" disabled title="暂未开放"><svg aria-hidden="true"><use href="#hall-cup"/></svg>成就<svg class="nav-lock" aria-hidden="true"><use href="#pause-lock"/></svg></button>
+      <button type="button" id="office-codex-btn" title="查看图鉴"><svg aria-hidden="true"><use href="#hall-book"/></svg>图鉴</button>
+      <button type="button" id="office-ach-btn" title="查看成就"><svg aria-hidden="true"><use href="#hall-cup"/></svg>成就</button>
     </nav>
     <div class="hall-scroll">
       <div class="hall-inner">
@@ -1462,11 +1840,12 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
               <span class="game-count">北京时间 00:00 更新</span>
             </div>
             <div class="quest-tabs" role="group" aria-label="任务分类">
-              <button type="button" aria-pressed="true">每日任务</button>
-              <button type="button" disabled="" title="暂未开放"><svg aria-hidden="true"><use href="#pause-lock"></use></svg>长期任务</button>
+              <button type="button" aria-pressed="true" data-task-tab="daily">每日任务</button>
+              <button type="button" aria-pressed="false" data-task-tab="growth">成长任务</button>
               <button type="button" disabled="" title="暂未开放"><svg aria-hidden="true"><use href="#pause-lock"></use></svg>活动任务</button>
+              <button type="button" data-task-tab="level">玩家等级</button>
             </div>
-            <div class="quest-summary">
+            <div class="quest-summary" data-task-panel="daily">
               <div class="quest-treasure" aria-hidden="true">
                 <svg viewBox="0 0 120 100">
                   <path fill="#80ffeb" d="m12 14 2 8 7 3-7 2-2 7-2-7-7-2 7-3zM98 49l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"></path>
@@ -1493,8 +1872,8 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
               <div class="quest-meter"><span data-completed="">已完成 5 / 5</span><div><i style="width: 100%;"></i></div></div>
               <button class="quest-action" data-claim="all" type="button">一键领取</button>
             </div>
-            <p id="task-feedback" role="status">完成任务后回到本页领取奖励，每天 0 点刷新。</p>
-            <div class="quest-list" role="list" aria-label="每日任务"><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg aria-hidden="true"><use href="#hall-tasks"></use></svg></span><div class="quest-name"><b>摸鱼打卡</b><span>今天登录电玩城</span></div>
+            <p id="task-feedback" role="status" data-task-panel="daily">完成任务后回到本页领取奖励，每天 0 点刷新。</p>
+            <div class="quest-list" role="list" aria-label="每日任务" data-task-panel="daily"><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg aria-hidden="true"><use href="#hall-tasks"></use></svg></span><div class="quest-name"><b>摸鱼打卡</b><span>今天登录电玩城</span></div>
       <span class="quest-progress">1 / 1</span><strong class="quest-value"><svg aria-hidden="true"><use href="#token"></use></svg>+20</strong>
       <button type="button" class="quest-action" data-claim="checkin" aria-label="摸鱼打卡，领取">领取</button></div><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg viewBox="0 0 52 52" fill="none" stroke="#121737" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-4l29-7q4-1 4 3v10" fill="#ff9360"></path><path d="M11 16h32" stroke="#fff7bf" stroke-width="4"></path><rect x="4" y="14" width="42" height="32" rx="7" fill="url(#hall-lilac)"></rect><path d="M11 20h26M10 40h27" stroke="#413d9b" stroke-dasharray="3 4"></path><rect x="29" y="24" width="20" height="13" rx="5" fill="#8ff9f2"></rect><circle cx="36" cy="30.5" r="2.4" fill="#fff"></circle><use href="#token" x="12" y="1" width="22" height="23"></use></svg></span><div class="quest-name"><b>带薪暴富机</b><span>玩 1 局带薪暴富机</span></div>
       <span class="quest-progress">1 / 1</span><strong class="quest-value"><svg aria-hidden="true"><use href="#token"></use></svg>+30</strong>
@@ -1505,7 +1884,14 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
       <button type="button" class="quest-action" data-claim="spins" aria-label="转个不停，领取">领取</button></div><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg viewBox="0 0 52 52" fill="none" stroke="#121737" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m24 32-13 15h30L29 32" fill="url(#hall-lilac)"></path><circle cx="26" cy="24" r="21" fill="#ffbe39"></circle><circle cx="26" cy="24" r="17" fill="#6859f1"></circle><path d="M9 24a17 17 0 0 1 17-17v34a17 17 0 0 0 17-17z" fill="#4cf5db"></path><path d="M14 12l24 24m0-24L14 36M9 24h34M26 7v34" stroke-width="1.5"></path><use href="#token" x="17" y="15" width="18" height="19"></use><path d="M19 2h14l-7 12z" fill="#ff5875"></path></svg></span><div class="quest-name"><b>准点下班</b><span>下班转盘转 1 次</span></div>
       <span class="quest-progress">1 / 1</span><strong class="quest-value"><svg aria-hidden="true"><use href="#token"></use></svg>+60</strong>
       <button type="button" class="quest-action" data-claim="wheel" aria-label="准点下班，领取">领取</button></div></div>
+            <div class="quest-growth" data-task-panel="growth" hidden>
+              <p id="growth-feedback" role="status">完成长期目标，解锁成长奖励。</p>
+              <div class="quest-list" role="list" aria-label="成长任务" id="growth-list"></div>
+            </div>
           </div></div>
+
+        <!-- 离线版成长中心：图鉴 / 成就 / 等级 / 成长任务（原版结构） -->
+        <div id="growth-center" hidden aria-labelledby="growth-heading"></div>
 
         <p id="auth-error" role="alert"></p>
       </div>
@@ -2299,6 +2685,131 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     try{updateHallPools();}catch(e){}
     try{setInterval(function(){updateHallPools();},5000);}catch(e){}
     try{document.addEventListener('visibilitychange',function(){if(!document.hidden){try{updateHallPools();}catch(e){}}});}catch(e){}
+
+    /* ===== 成长中心（忠实移植原版：图鉴/成就/等级/成长任务） ===== */
+(function(){
+  var CARDS=window.__CARDS||[];
+  var sprite=function(e){return '<svg aria-hidden="true"><use href="#'+e+'"/></svg>';};
+  var num=function(e){return Number(e||0).toLocaleString('zh-CN');};
+  var esc=function(e){return String(e==null?'':e).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
+  var meter=function(p,label){return '<span class="gr-meter" role="img" aria-label="'+esc(label)+'"><i style="width:'+Math.min(100,Math.max(0,p*100))+'%"></i></span>';};
+
+  // 原版图鉴：9 系列 × 11 张（共 99），品质按序号分级
+  var SERIES=[["办公日常","闪电咖啡杯 四叶纸巾 老式键盘 无线鼠标 便签日历 红色闹钟 精装文件夹 旋转椅 猫爪订书机 星光台灯 经理金印"],["摸鱼神器","爱心手机 蓝牙耳机 奶茶杯 游戏手柄 瞌睡抱枕 隐身墨镜 橘猫拖鞋 像素掌机 午睡吊床 云朵音箱 至尊按摩椅"],["推币之王","首枚代币 彩虹滑轨 招财爪 九宫幸运 水果转盘 叠叠高 黄金前槽 多线开花 一推到底 快乐时光 小金鱼"],["带薪暴富","工资信封 考勤卡 连消火花 双倍薪水 紫金百搭 免费时光 多连闪电 薪水宝箱 暴富火箭 黄金年终奖 皇冠大奖"],["赛马传奇","幸运蹄铁 赛场门票 发令枪 追风帽 甜心胡萝卜 疾风马鞍 终点旗 闪电小马 冠军花环 白银飞马 赤金赛驹"],["下班时刻","下班铃 打卡机 通勤券 旋转指针 红蓝抉择 加班便当 幸运扇区 连胜奖章 金色电梯 下班之星 自由之翼"],["摸鱼金融","零钱袋 存钱罐 小金豆 摸鱼金条 珠宝秤 行情看板 金库钥匙 吸金磁铁 纯金算盘 钻石保险箱 黄金交易所"],["算力帝国","启动按钮 办公电脑 散热风扇 内存条 双核芯片 独立显卡 水冷机箱 机架服务器 量子核心 超级计算机 云端机房"],["财富传说","第一桶金 白银钱包 珊瑚钱树 红宝石 金算盘珠 幸运锦鲤 紫钻权杖 招财金猫 富豪宝座 百万金库 摸鱼财神"]];
+  var DECK=SERIES.flatMap(function(g,t){return g[1].split(' ').map(function(n,i){return {id:t*11+i,group:t,name:n,quality:i<6?'普通':i<9?'精良':i===9?'稀有':'传说'};});});
+  var SERIES_FIELD=['free','free','pusher','slots','race','wheel','gold','mine','rich'];
+
+  // 原版等级：level = 1 + floor(sqrt(xp/500))
+  var TITLES=[[500,'摸鱼之神'],[300,'财富传说'],[200,'摸鱼大亨'],[150,'集团董事'],[100,'摸鱼总裁'],[80,'部门总监'],[50,'摸鱼经理'],[30,'部门主管'],[20,'资深员工'],[10,'正式员工'],[5,'摸鱼新人'],[1,'实习生']];
+  function levelOf(xp){var lv=1+Math.floor(Math.sqrt(Math.max(0,xp)/500));var t=TITLES.find(function(x){return x[0]<=lv;});return {level:lv,title:t?t[1]:'实习生',min:500*(lv-1)*(lv-1),next:500*lv*lv};}
+
+  // 成就（原版字段：id/name/description/goal/reward）
+  var ACHIEVEMENTS=[
+    {id:0,name:'初次摸鱼',description:'完成任意一次存档玩法',field:'any',goal:1,reward:50},
+    {id:1,name:'暴富新手',description:'玩 1 局带薪暴富机',field:'slots',goal:1,reward:50},
+    {id:2,name:'金市初体验',description:'完成 1 次摸鱼金交易',field:'gold',goal:1,reward:60},
+    {id:3,name:'挖矿学徒',description:'收矿 1 次',field:'mine',goal:1,reward:60},
+    {id:4,name:'赛马新秀',description:'下注 1 场摸鱼赛马',field:'race',goal:1,reward:80},
+    {id:5,name:'常客',description:'累计玩 5 局带薪暴富机',field:'slots',goal:5,reward:150},
+    {id:6,name:'交易熟手',description:'累计摸鱼金交易 10 次',field:'gold',goal:10,reward:200},
+    {id:7,name:'勤劳矿工',description:'累计收矿 10 次',field:'mine',goal:10,reward:200},
+    {id:8,name:'资深马迷',description:'累计下注 10 场赛马',field:'race',goal:10,reward:250},
+    {id:9,name:'图鉴收藏家',description:'点亮 15 张图鉴',field:'_codex',goal:15,reward:300},
+    {id:10,name:'全能摸鱼王',description:'五大玩法全部体验',field:'_all',goal:5,reward:400},
+    {id:11,name:'摸鱼达人',description:'玩家等级达到 Lv.5',field:'_level',goal:5,reward:500}
+  ];
+  // 成长任务（长期累计目标）
+  var TASKS=[
+    {id:0,name:'初来乍到',description:'完成任意 3 次存档玩法',field:'any',goal:3,reward:100},
+    {id:1,name:'小试牛刀',description:'累计摸鱼金交易 5 次',field:'gold',goal:5,reward:150},
+    {id:2,name:'勤劳致富',description:'累计收矿 8 次',field:'mine',goal:8,reward:200},
+    {id:3,name:'手气不错',description:'累计玩带薪暴富机 10 局',field:'slots',goal:10,reward:200},
+    {id:4,name:'长线投资',description:'累计摸鱼金交易 30 次',field:'gold',goal:30,reward:400},
+    {id:5,name:'图鉴新星',description:'点亮 30 张图鉴',field:'_codex',goal:30,reward:500}
+  ];
+
+  var KEY='moyu_career_v1';
+  function load(){var c=null;try{var r=localStorage.getItem(KEY);c=r?JSON.parse(r):null;}catch(e){}if(!c||c.v!==1)c={v:1,achClaimed:0,taskClaimed:0};return c;}
+  function save(c){try{localStorage.setItem(KEY,JSON.stringify(c));}catch(e){}}
+  function plays(){
+    var p={slots:0,gold:0,mine:0,wheel:0,race:0};
+    try{var r=localStorage.getItem('moyu_profile_v1');var o=r?JSON.parse(r):null;if(o&&o.plays)p=Object.assign(p,o.plays);}catch(e){}
+    try{var d=JSON.parse(localStorage.getItem('moyu_daily_v1')||'{}');['slots','gold','mine','wheel'].forEach(function(f){if((d[f]||0)>p[f])p[f]=d[f];});}catch(e){}
+    try{var g=JSON.parse(localStorage.getItem('moyu_gold_state_v1')||'{}');if(g&&Array.isArray(g.trades)&&g.trades.length>p.gold)p.gold=g.trades.length;}catch(e){}
+    p.any=p.slots+p.gold+p.mine+p.wheel+p.race;
+    p._all=[p.slots,p.gold,p.mine,p.wheel,p.race].filter(function(n){return n>0;}).length;
+    return p;
+  }
+  function xpOf(p){return p.any*12+p.gold*6;}
+  function seriesCount(f,p){if(f==='free')return 11;if(f==='rich')return p._all>=5?11:(p.any>0?3:0);return p[f]||0;}
+  function litCount(p){var n=0;DECK.forEach(function(card){if(seriesCount(SERIES_FIELD[card.group],p)>0)n++;});return n;}
+  function val(field,p){if(field==='_codex')return litCount(p);if(field==='_all')return p._all;if(field==='_level')return levelOf(xpOf(p)).level;return p[field]||0;}
+  function bal(){var b=0;try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(w&&w.solo&&typeof w.solo.balance==='number')b=w.solo.balance;}catch(e){}try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var s=c.moyu_solo_v1?(typeof c.moyu_solo_v1==='string'?JSON.parse(c.moyu_solo_v1):c.moyu_solo_v1):null;if(s&&typeof s.balance==='number')b=s.balance;}catch(e){}return b;}
+  function setBal(n){n=Math.max(0,Math.floor(n));try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(!w.solo)w.solo={};w.solo.balance=n;localStorage.setItem('moyu_wallet_state_v1',JSON.stringify(w));}catch(e){}try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var raw=c.moyu_solo_v1;var s=raw?(typeof raw==='string'?JSON.parse(raw):raw):{};s.balance=n;c.moyu_solo_v1=JSON.stringify(s);localStorage.setItem('moyu_local_cloud_v1',JSON.stringify(c));}catch(e){}try{var v=JSON.parse(localStorage.getItem('moyu_wallet_v2')||'{}');v.balance=n;localStorage.setItem('moyu_wallet_v2',JSON.stringify(v));}catch(e){}var el=document.getElementById('hall-balance');if(el)el.textContent=n.toLocaleString('en-US');}
+
+  var root=document.getElementById('growth-center');
+  if(!root)return;
+  var curPage='tasks',curGroup=-1;
+  function tabs(){var t=[['tasks','成长任务'],['album','摸鱼图鉴'],['achievements','我的成就'],['level','玩家等级']];return '<div class="gr-tabs" role="group" aria-label="成长中心">'+t.map(function(x){return '<button type="button" data-page="'+x[0]+'" aria-pressed="'+(curPage===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>';}
+  function banner(p){var L=levelOf(xpOf(p)),pct=L.next>L.min?(xpOf(p)-L.min)/(L.next-L.min):1;return '<div class="gr-banner">'+sprite('hall-cup')+'<div class="gr-level"><div><b>Lv.'+L.level+'</b><strong>'+esc(L.title)+'</strong></div>'+meter(pct,'经验')+'<span>累计经验 '+num(xpOf(p))+'</span></div></div>';}
+  function achRow(a,p,c,isTask){
+    var v=val(a.field,p),ok=v>=a.goal,got=!!((isTask?c.taskClaimed:c.achClaimed)&(1<<a.id));
+    var attr=isTask?'data-task':'data-ach';
+    return '<article class="gr-achievement" data-status="'+(got?'done':ok?'ready':'todo')+'"><div class="gr-medal">'+sprite(isTask?'hall-tasks':'hall-cup')+'</div><div class="gr-main"><h3>'+esc(a.name)+'</h3><p>'+esc(a.description)+'</p><div class="gr-track">'+meter(Math.min(1,v/a.goal),'')+'<span>'+num(Math.min(v,a.goal))+' / '+num(a.goal)+'</span></div></div><div class="gr-prize">'+num(a.reward)+' 枚<button type="button" class="quest-action" '+attr+'="'+a.id+'" '+(ok&&!got?'':'disabled')+'>'+(got?'已领取':ok?'领取':(isTask?'未完成':'未达成'))+'</button></div></article>';
+  }
+  function renderTasks(){var p=plays(),c=load(),earned=0,done=0;TASKS.forEach(function(t){if(c.taskClaimed&(1<<t.id)){earned+=t.reward;done++;}});root.innerHTML='<div class="gr-panel"><div class="games-title"><h2 id="growth-heading">成长任务</h2><span class="speed-stripes" aria-hidden="true"></span><span class="game-count">已解锁 '+done+' / '+TASKS.length+'</span></div>'+tabs()+banner(p)+'<div class="gr-feed"><div class="gr-sub"><h3>长期目标</h3><span>已解锁奖励 '+num(earned)+' 摸鱼币</span></div><div class="gr-list">'+TASKS.map(function(t){return achRow(t,p,c,true);}).join('')+'</div></div></div>';}
+  function renderAch(){var p=plays(),c=load(),done=0;ACHIEVEMENTS.forEach(function(a){if(val(a.field,p)>=a.goal)done++;});root.innerHTML='<div class="gr-panel"><div class="games-title"><h2 id="growth-heading">我的成就</h2><span class="speed-stripes" aria-hidden="true"></span><span class="game-count">已达成 '+done+' / '+ACHIEVEMENTS.length+'</span></div>'+tabs()+banner(p)+'<div class="gr-feed"><div class="gr-list">'+ACHIEVEMENTS.map(function(a){return achRow(a,p,c,false);}).join('')+'</div></div></div>';}
+  function renderAlbum(){var p=plays(),lit=litCount(p);var opts='<option value="-1">全部系列</option>'+SERIES.map(function(g,i){return '<option value="'+i+'" '+(curGroup===i?'selected':'')+'>'+g[0]+'</option>';}).join('');var cards=DECK.filter(function(card){return curGroup<0||card.group===curGroup;}).map(function(card){var cnt=seriesCount(SERIES_FIELD[card.group],p),on=cnt>0,img=CARDS[card.id]?('data:image/webp;base64,'+CARDS[card.id]):'';return '<button type="button" class="gr-card" data-card="'+card.id+'" data-quality="'+card.quality+'" data-lit="'+on+'" aria-label="'+esc(card.name)+'，'+card.quality+'，'+(on?'已点亮':'未发现')+'"><span class="gr-image">'+(img?'<img loading="lazy" decoding="async" alt="" src="'+img+'">':'')+'</span><strong>'+esc(card.name)+'</strong><span class="gr-tier">'+card.quality+'</span></button>';}).join('');root.innerHTML='<div class="gr-panel"><div class="games-title"><h2 id="growth-heading">摸鱼图鉴</h2><span class="speed-stripes" aria-hidden="true"></span><span class="game-count">已发现 '+lit+' / '+DECK.length+'</span></div>'+tabs()+banner(p)+'<div class="gr-content"><div class="gr-toolbar"><label class="gr-selector"><select aria-label="图鉴系列" data-group>'+opts+'</select></label><span>共 '+DECK.length+' 张</span></div><div class="gr-grid gr-feed">'+cards+'</div></div></div>';}
+  function renderLevel(){var p=plays(),L=levelOf(xpOf(p)),lit=litCount(p),ad=ACHIEVEMENTS.filter(function(a){return val(a.field,p)>=a.goal;}).length;var next=L.next>L.min?'<div class="gr-next"><div>下一等级<strong>Lv.'+(L.level+1)+'　'+esc(levelOf(L.next).title)+'</strong></div><span>还差 <b>'+num(L.next-xpOf(p))+'</b> 经验</span></div>':'';root.innerHTML='<div class="gr-panel"><div class="games-title"><h2 id="growth-heading">玩家等级</h2><span class="speed-stripes" aria-hidden="true"></span><span class="game-count">存档成长</span></div>'+tabs()+'<div class="gr-feed">'+banner(p)+next+'<div class="gr-stats"><div>最高单次中奖<b>0 枚</b></div><div>赛马累计获奖<b>'+num(p.race*100)+' 枚</b></div><button type="button" data-page="album">点亮图鉴<b>'+lit+' / '+DECK.length+'</b></button><button type="button" data-page="achievements">达成成就<b>'+ad+' / '+ACHIEVEMENTS.length+'</b></button></div><div class="gr-rules"><h3>怎样获得经验</h3><p>在存档游戏里消费摸鱼币即可积累经验。投币、付费转动、转盘入场、赛马下注、矿机升级与维护都会成长。等级越高，可解锁的成就与成长任务越多。</p></div></div></div>';}
+  function render(){if(curPage==='tasks')renderTasks();else if(curPage==='album')renderAlbum();else if(curPage==='achievements')renderAch();else renderLevel();}
+
+  root.addEventListener('click',function(e){
+    var pg=e.target.closest('[data-page]');if(pg){curPage=pg.getAttribute('data-page');render();return;}
+    var tb=e.target.closest('[data-task]');if(tb&&!tb.disabled){var t=TASKS[+tb.getAttribute('data-task')],c=load();if(!(c.taskClaimed&(1<<t.id))){c.taskClaimed|=(1<<t.id);save(c);setBal(bal()+t.reward);render();}return;}
+    var ab=e.target.closest('[data-ach]');if(ab&&!ab.disabled){var a=ACHIEVEMENTS[+ab.getAttribute('data-ach')],c2=load();if(!(c2.achClaimed&(1<<a.id))){c2.achClaimed|=(1<<a.id);save(c2);setBal(bal()+a.reward);render();}return;}
+    var cd=e.target.closest('.gr-card');if(cd){var card=DECK[+cd.getAttribute('data-card')],p=plays(),cnt=seriesCount(SERIES_FIELD[card.group],p),on=cnt>0,img=CARDS[card.id]?('data:image/webp;base64,'+CARDS[card.id]):'';var dlg=document.createElement('dialog');dlg.className='cab-notice';dlg.innerHTML='<div class="profile-content"><h2>'+esc(card.name)+'</h2>'+(img?'<img src="'+img+'" alt="" style="width:120px;height:120px;margin:10px auto">':'')+'<p>'+card.quality+' · '+(on?'已点亮':'未发现（'+num(cnt)+' / 11）')+'</p><button class="action" type="button">关闭</button></div>';document.body.appendChild(dlg);dlg.querySelector('button').onclick=function(){dlg.close();dlg.remove();};dlg.showModal();}
+  });
+  root.addEventListener('change',function(e){if(e.target.matches('[data-group]')){curGroup=+e.target.value;renderAlbum();}});
+
+  // ===== 视图切换：大厅 / 任务中心 / 成长中心 =====
+  var navHome=document.getElementById('hall-home-btn'),navTask=document.getElementById('hall-tasks-btn'),navCodex=document.getElementById('office-codex-btn'),navAch=document.getElementById('office-ach-btn');
+  var active='home';
+  function showView(v,btn){
+    active=v;
+    var onGrowth=(v==='growth'),onTask=(v==='task');
+    root.hidden=!onGrowth;
+    if(_taskWrap)_taskWrap.style.display=onTask?'block':'none';
+    if(_mainGamesTitle)_mainGamesTitle.style.display=((onTask||onGrowth)?'none':'');
+    if(_mainGameList)_mainGameList.style.display=((onTask||onGrowth)?'none':'');
+    [navHome,navTask,navCodex,navAch].forEach(function(b){if(b)b.removeAttribute('aria-current');});
+    var cur=onGrowth?btn:(onTask?navTask:navHome);if(cur)cur.setAttribute('aria-current','page');
+    try{var sc=document.querySelector('.hall-scroll');if(sc)sc.scrollTop=0;}catch(e){}
+    if(onTask)_paintTaskLocal();
+  }
+  function openGrowth(page,btn){curPage=page;showView('growth',btn);render();}
+  if(navHome)navHome.addEventListener('click',function(){showView('home');});
+  if(navTask)navTask.addEventListener('click',function(){showView('task');});
+  if(navCodex)navCodex.addEventListener('click',function(){openGrowth('album',navCodex);});
+  if(navAch)navAch.addEventListener('click',function(){openGrowth('achievements',navAch);});
+
+  // 任务中心 tab：每日 / 成长 / 玩家等级（成长与等级跳到成长中心对应页）
+  if(_taskWrap){
+    var tabBtns=_taskWrap.querySelectorAll('[data-task-tab]');
+    tabBtns.forEach(function(b){
+      b.addEventListener('click',function(){
+        var tab=b.getAttribute('data-task-tab');
+        if(tab==='growth'){openGrowth('tasks',navTask);return;}
+        if(tab==='level'){openGrowth('level',navTask);return;}
+        tabBtns.forEach(function(x){x.setAttribute('aria-pressed','false');});
+        b.setAttribute('aria-pressed','true');
+        _taskWrap.querySelectorAll('[data-task-panel]').forEach(function(el){el.style.display=(el.getAttribute('data-task-panel')==='daily')?'':'none';});
+      });
+    });
+  }
+  var _prevBack=window.__neoTaskBack;
+  window.__neoTaskBack=function(){if(active!=='home'){showView('home');return true;}return _prevBack?_prevBack():false;};
+})();
+
   })();
   </script>
 </body>
