@@ -1,5 +1,5 @@
 /* difficulty.js — 推币机难度切换（离线版）
- * 简单(easy)=更容易中奖的宽松概率；中等(normal)=原版权威概率。
+ * 1档(easy)=更容易中奖的宽松概率；2档(normal)=原版权威概率。
  * 难度标签注入到机台设置弹窗「设置」标签页(#sound-mixer)里，
  * 复用画质行的 .quality-row 分段标签样式，紧跟画质行之后。
  * 仅负责 UI 与 localStorage 标志，概率参数由 local-backend.js 读取。
@@ -33,8 +33,8 @@
       row.innerHTML =
         '<span id="moyu-difficulty-title">\u96BE\u5EA6</span>'
         + '<div role="radiogroup" aria-labelledby="moyu-difficulty-title" style="grid-template-columns:repeat(2,minmax(0,1fr))">'
-        + '<label><input type="radio" name="moyu-difficulty" value="easy"><span>\u7B80\u5355</span></label>'
-        + '<label><input type="radio" name="moyu-difficulty" value="normal"><span>\u4E2D\u7B49</span></label>'
+        + '<label><input type="radio" name="moyu-difficulty" value="easy"><span>1\u6863</span></label>'
+        + '<label><input type="radio" name="moyu-difficulty" value="normal"><span>2\u6863</span></label>'
         + '</div>';
       var radios = row.querySelectorAll('input[name="moyu-difficulty"]');
       for (var i = 0; i < radios.length; i++) {
