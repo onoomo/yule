@@ -269,29 +269,63 @@
     if(p==="open"){return reply({seat:hex32()});}
     if(p==="draw"){
       var id=body.id||hex32();
-      /* 官方概率引擎 ke()/Se()/Ge()：所有九宫格结果按原版概率自然随机生成。
-       * 概率：JP1 .0015 / JP2 .00045 / JP3 .00012 / ALL .00003，
-       *       fruit .006 / stack .004 / boss .015 / happy30 .01，
-       *       line 基础 .05 随空转(dry)每抽 +.02 上限 .3，threshold=8；
-       *       first=5~8 抽保底，到点强制中奖并把 dry/first 归零。 */
-      var luck={dry:0,first:0};
-      try{var lr=jparse(sessionStorage.getItem("moyu_luck_v1"),null);if(lr&&typeof lr==="object")luck={dry:Number(lr.dry)||0,first:Number(lr.first)||0};}catch(e){}
-      if(luck.first<=0)luck.first=5+Math.floor(Math.random()*4); // 5~8 抽保底
+      /* ===== 推币机难度：easy(简单/宽松) / normal(中等/原版权威) =====
+       * 读取资料设置里的难度标志 moyu_difficulty（默认 easy）。
+       *  - easy：宽松概率，JP 放大 2.5~4×、三连 base .05、每次中奖后重置 5~8 抽保底（更容易中奖）。
+       *  - normal：原版权威常量（chunk-5PQTEAVP.js / 官方玩法说明）：
+       *        JP1/JP2/JP3/ALL = [6e-4,12e-5,3e-5,3e-5]；
+       *        三连 base .035、step .0016、threshold 6、ceiling .3；
+       *        首奖保底仅一次(first 归零后 seen=1，不再重置)。 */
+      var NORM=(function(){try{return localStorage.getItem("moyu_difficulty")==="normal"}catch(e){return false}})();
+      var JPV=NORM?[6e-4,12e-5,3e-5,3e-5]:[.0015,.00045,.00012,.00003];
+      var lineBase=NORM?.035:.05, lineStep=NORM?.0016:.02, lineThreshold=NORM?6:8, lineCeiling=.3;
+      var JPBASE=[500,1000,2000,3000], JPME=[30,40,55,80];
+      /* luck: dry=连续空转数, first=当前保底剩余(0=无), seen=首奖保底是否已消耗(原版只保一次) */
+      var luck={dry:0,first:0,seen:0};
+      try{var lr=jparse(sessionStorage.getItem("moyu_luck_v1"),null);if(lr&&typeof lr==="object")luck={dry:Number(lr.dry)||0,first:Number(lr.first)||0,seen:Number(lr.seen)||0};}catch(e){}
+      // 保底只在「未消耗」时掷：easy 每次中奖会把 seen 清零 -> 循环保底；normal 首奖后 seen=1 -> 不再掷
+      if(luck.first<=0 && !luck.seen)luck.first=5+Math.floor(Math.random()*4); // 5~8 抽保底
       var dry=luck.dry, first=luck.first;
-      var forced=(dry+1>=first); // 保底：本次必中(line)
-      var lineP=forced?1:Math.min(.3,.05+.02*Math.max(0,dry-8+1));
-      /* 原版奖池累计 ke()：四个奖池按投币累计，概率随超出 base 的部分 Q 放大，
-       * 系数 = 1 + .25*Q/(me+Q)，最多 +25%；中奖后对应奖池重置回 base。
-       * 顺序 [JP1,JP2,JP3,ALL]：base=[500,1000,2000,3000] me=[30,40,55,80] v=[.0015,.00045,.00012,.00003] */
-      var JPBASE=[500,1000,2000,3000], JPME=[30,40,55,80], JPV=[.0015,.00045,.00012,.00003];
+      var forced=(first>0 && dry+1>=first); // 保底：本次必中(line)
+      var lineP=forced?1:Math.min(lineCeiling, lineBase+lineStep*Math.max(0,dry-lineThreshold+1));
+      /* 奖池累计 ke()：概率随超出 base 的部分 Q 放大，系数 = 1 + .25*Q/(me+Q)，最多 +25%；中奖后对应奖池重置回 base。
+       * 顺序 [JP1,JP2,JP3,ALL]：base=[500,1000,2000,3000] me=[30,40,55,80]。 */
       var pool=jparse(jget("moyu_jackpot_v1",""),null);
       if(!Array.isArray(pool)||pool.length!==4)pool=JPBASE.slice();
       for(var _pi=0;_pi<4;_pi++){pool[_pi]=Number(pool[_pi]);if(!isFinite(pool[_pi])||pool[_pi]<JPBASE[_pi])pool[_pi]=JPBASE[_pi];pool[_pi]+=1;}
       var jpw=JPBASE.map(function(base,A){var Q=Math.max(0,pool[A]-base);return JPV[A]*(1+.25*Q/(JPME[A]+Q));});
+      /* ===== 公共奖池（原版：底金 1 万，实投每满 100 枚划入 1 枚）=====
+       * 独立池 moyu_public_pool_v1，与 JP1~ALL 四个奖池无关。累计投币取 solo.spent 的增量，
+       * 每满 100 枚划 1 枚入池；即玩(无存档)按每次 draw 视作 100 枚体验投币累计。 */
+      var PUBBASE=10000;
+      var pub=jparse(jget("moyu_public_pool_v1",""),null);
+      if(!pub||typeof pub!=="object")pub={pool:PUBBASE,spent:0};
+      pub.pool=Number(pub.pool); if(!isFinite(pub.pool)||pub.pool<PUBBASE)pub.pool=PUBBASE;
+      pub.spent=Number(pub.spent)||0;
+      // 读取当前累计投币 spent（正式存档在 solo；读不到则用 draw 计数近似）
+      var curSpent=pub.spent;
+      try{
+        var ws=jparse(jget(WSTATE,""),null);
+        var soloStr=(ws&&typeof ws.solo==="string")?ws.solo:null;
+        if(!soloStr){var cl=jparse(jget("moyu_local_cloud_v1",""),null);if(cl&&typeof cl.moyu_solo_v1==="string")soloStr=cl.moyu_solo_v1;}
+        var so=soloStr?jparse(soloStr,null):null;
+        if(so&&typeof so.spent==="number"&&isFinite(so.spent)&&so.spent>=curSpent)curSpent=so.spent;
+      }catch(e){}
+      var prevSpent=pub.spent;
+      if(curSpent<=prevSpent){curSpent=prevSpent+100;} // 无 spent 增量时按一次投币循环(100 枚)计
+      var spinCoins=Math.max(1,curSpent-prevSpent); // 本次 draw 对应的实投币增量
+      var wholeBefore=Math.floor(prevSpent/100), wholeNow=Math.floor(curSpent/100);
+      pub.pool+=(wholeNow-wholeBefore); // 每满 100 投币划 1 枚
+      pub.spent=curSpent;
+      /* 全盘金鱼 GP：原版极低概率——每实投 1 枚有 250 万分之一独立机会（与带薪暴富机同量级）。
+       * 本次 draw 的投币增量做独立判定；即玩一次 draw 视作约 100 枚，概率约 1/25000。 */
+      var gpP=Math.min(0.02, spinCoins/2500000); // 封顶 2%，避免极端注入
+      var isGP=Math.random()<gpP;
       var weights=[jpw[0],jpw[1],jpw[2],jpw[3],.006,.004,.015,.01,lineP];
       var kinds=["JP1","JP2","JP3","ALL","fruit","stack","boss","happy30","line"];
       var kind, r=Math.random();
-      if(forced){ kind="line"; }
+      if(isGP){ kind="GP"; }
+      else if(forced){ kind="line"; }
       else{
         var acc=0,i;for(i=0;i<weights.length;i++){acc+=weights[i];if(r<acc)break;}
         kind=kinds[Math.min(i,kinds.length-1)]; // 落到剩余=空转
@@ -318,10 +352,18 @@
         pay.coins=JPDEF[jpIdx].base;
         pool[({JP1:0,JP2:1,JP3:2})[kind]]=JPBASE[({JP1:0,JP2:1,JP3:2})[kind]]; // 该奖池重置
       }else if(kind==="ALL"){
-        result={cells:[0,1,2,3,4,5,6,7,8],sym:pick(POOL_NOBOSS),kind:"all"}; // 全盘同符号
+        // 普通全盘：普通图案或开心秒表填满九格，只领 ALL（不含 fish，fish 全盘归 GP）
+        result={cells:[0,1,2,3,4,5,6,7,8],sym:pick(BASE8.concat([HAPPY])),kind:"all"};
         pay.jackpotIndices=[3];  // ALL=编号3
         pay.coins=JPDEF[3].base; // 3000
         pool[3]=JPBASE[3]; // ALL 奖池重置
+      }else if(kind==="GP"){
+        // 全盘黄金鱼：九格全 fish，领走当前公共奖池，直接入钱包；不叠加 ALL/JP/斜线。
+        result={cells:[0,1,2,3,4,5,6,7,8],sym:FISH,kind:"all"};
+        pay.jackpotIndices=[3];       // 编号3=全盘（viewer 显示 ALL 全盘动画）
+        pay.coins=Math.floor(pub.pool); // 领走整个公共奖池
+        pay.fullBoard=true; pay.gp=true; // 标记全盘金鱼 GP
+        pub.pool=PUBBASE;             // 中奖后奖池补回底金 1 万
       }else if(kind==="line"){
         var L=pick(LINES.slice(0,3));
         var sym=pick(BASE8);
@@ -337,17 +379,23 @@
       if(result&&result.cells.length===3){
         pay.winningCells=result.cells.slice();pay.winningLines=[result.cells.slice()];
       }
-      // 更新 luck：与官方 Ge(hit) 一致——中奖后归零 {dry:0,first:0}，
-      // first 由下一抽开头的 `first<=0` 分支重掷 5~8；空转 dry+1。
+      // 更新 luck：
+      //  - easy：中奖后归零 {dry:0,first:0,seen:0}，下一抽重掷 5~8，形成循环保底（更容易中奖）。
+      //  - normal：首奖中奖后 {dry:0,first:0,seen:1}，保底永久消耗，之后只靠 dry 递增概率（原版）。
       if(kind==="blank"){
         luck.dry=Math.min(30,dry+1);
       }else{
         luck.dry=0;luck.first=0;
+        if(NORM)luck.seen=1;
       }
       try{sessionStorage.setItem("moyu_luck_v1",JSON.stringify(luck));}catch(e){}
       try{jset("moyu_jackpot_v1",JSON.stringify(pool));}catch(e){}
+      try{jset("moyu_public_pool_v1",JSON.stringify(pub));}catch(e){}
       var grid=makeGrid(result);
-      return reply({id:id,grid:grid,luck:{dry:luck.dry,first:luck.first},bonus:bonus,pay:pay});
+      // GP 时强制九格全 fish（makeGrid 的 all 分支已按 sym 填满，这里冗余确保）
+      if(isGP){for(var gi=0;gi<9;gi++)grid[gi]=FISH;}
+      return reply({id:id,grid:grid,luck:{dry:luck.dry,first:luck.first},bonus:bonus,pay:pay,
+        publicPool:Math.floor(pub.pool)});
     }
     if(p==="fruit"){
       // 客户端 N() 校验：g=round===1?2*h:h（h=Q.length=20），要求 steps-g ∈[0,h-1]。

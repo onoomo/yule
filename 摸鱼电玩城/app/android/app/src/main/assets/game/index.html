@@ -231,7 +231,7 @@ else{W.addEventListener("load",arm,false);}
 .game-card.bullion{--edge:#ffb451;--rim:#fff9aa;--shade:#9b393b;--glow:#ff913a;--tint:#703965;--glass:#371639}
 .hall-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .poster:has(.hall-cover):before{background:none}
-.hall-pool{display:block;color:#c0cbee;font-size:clamp(13px,1.51cqw,20px);line-height:1.5;margin:clamp(3px,.5cqw,9px) 0 clamp(9px,1cqw,18px);overflow:hidden;white-space:nowrap}
+.hall-pool{display:block;height:1.5em;color:#c0cbee;font-size:clamp(13px,1.51cqw,20px);line-height:1.5;margin:clamp(3px,.5cqw,9px) 0 clamp(9px,1cqw,18px);overflow:hidden;white-space:nowrap}.pool-reel,.pool-reel>span{display:block;height:100%}
 .hall-pool b{font:700 1.12em/1 Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.015em;color:#ffe27c;margin-left:.18em}
 .mine-caption{white-space:nowrap}
 
@@ -324,6 +324,9 @@ else{W.addEventListener("load",arm,false);}
 #neo-task-wrap .quest-action[disabled],#neo-task-wrap .quest-row[data-status="done"] .quest-action{background:#555a86;color:#c8ccea;cursor:default}
 #neo-task-wrap .quest-tabs button{background:none;border:0}
 #neo-task-wrap .quest-summary .quest-action{margin-left:auto}
+/* 还原每日任务的原版彩色图标：覆盖通用规则里的 .quest-icon{display:none} */
+#neo-task-wrap .quest-icon{display:flex!important;justify-content:center;align-items:center;width:clamp(38px,11cqi,46px);height:clamp(38px,11cqi,46px);aspect-ratio:1;flex:none;border-radius:25%;background:#10163f60;box-shadow:inset 0 2px 2px #13154080,0 1px #a2b7ff34}
+#neo-task-wrap .quest-icon svg{width:88%;height:88%;filter:drop-shadow(0 2px #15123566)}
 
 
 
@@ -382,6 +385,20 @@ else{W.addEventListener("load",arm,false);}
 .guide-pages th{background:#130d2e}
 .guide-pages tr:nth-child(2n){background:#ffffff17}
 .guide-pages th,.guide-pages td:last-child{color:#ffdc88;font-weight:660}
+.guide-start{gap:5%}
+.guide-start img{width:clamp(54px,20%,78px);height:auto;flex:none;filter:drop-shadow(0 4px 5px #11072680)}
+.guide-start ol{list-style:none;padding:0;margin:0;counter-reset:step}
+.guide-start li{display:flex;align-items:center;line-height:1.5;gap:8px}
+.guide-start li+li{margin-top:8px}
+.guide-start li:before{content:counter(step);counter-increment:step;flex:none;display:grid;place-items:center;width:1.55em;height:1.55em;border-radius:50%;font-size:.9em;font-weight:750;color:#522034;background:linear-gradient(#fff8ba,#ffba3c);box-shadow:0 2px #9e4924}
+.guide-demo{padding:12px 4px;text-align:center;font-size:.93em;color:#e9dfff}
+.guide-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:clamp(59px,21vw,92px);aspect-ratio:1}
+.guide-demo .guide-grid{margin:0 auto 7px}
+.guide-grid i{position:relative;background:#50416b;border-radius:17%;box-shadow:inset 0 1px 1px #ffffff20}
+.guide-grid .lit{background:linear-gradient(#fff8c3,#ffc957)}
+.guide-grid svg{position:absolute;inset:6%;width:88%;height:88%}
+.guide-demo:has(>div:nth-child(3))>div:last-child .lit{background:#b9b0cb;filter:grayscale(1)}
+.guide-mults{font-size:.85em}
 .hall-guide section{padding-inline:12px}
 #slot-game,.sm-modal{--sm-t:max(env(safe-area-inset-top),var(--toy-top,0px));--sm-b:max(env(safe-area-inset-bottom),var(--toy-bottom,0px));--sm-space:calc(100dvh - var(--sm-b) - var(--sm-t));--sm-l:max(env(safe-area-inset-left),var(--toy-left,0px));--sm-r:max(env(safe-area-inset-right),var(--toy-right,0px));--sm-width:calc(100vw - var(--sm-l) - var(--sm-r))}
 #slot-game .sm-nav button,.sm-modalbar button{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;height:var(--key-height,36px);min-width:var(--key-height,36px);padding:0 13px;border-radius:24px;color:#fff7e1;box-shadow:0 2px #200d3c85,inset 0 1px #fff2;border:1px solid #ffe9b091;background:linear-gradient(155deg,#372451f5,#191334f5)}
@@ -924,6 +941,8 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
 .gr-promoted :is(.gr-portrait,.gr-rank){animation:none}
 .gr-promoted .gr-burst svg{display:none;animation:none}
 .gr-reward b,.gr-burst b{animation:gr-fade 2s both}
+@keyframes gr-reveal{0%{opacity:0;transform:translateY(24%) scale(.88)}12%,76%{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-52%)}}
+@keyframes gr-fade{0%,85%{opacity:1}to{opacity:0}}
 .gr-panel button:enabled:hover{filter:brightness(1.1)}
 .gr-card:hover{border-color:var(--quality)}
 .gr-list:has(.gr-achievement:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1083,10 +1102,22 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
 .gr-buy .quest-action{flex-wrap:wrap}
 .gr-stages>span{padding:.24em .28em}
 .gr-stages svg{display:none}
+/* 成长任务 tasks 页注入的标题栏 + tabs（与任务中心外壳一致） */
+#growth-center .gr-panel[data-page=tasks]>.neo-task-head{margin-bottom:clamp(8px,1.4svh,17px);display:flex;align-items:center;gap:10px;flex:none;height:auto;font-size:clamp(19px,2.4cqi,25px);color:#eef2ff}
+#growth-center .neo-task-head h2{font-size:1em;font-weight:850;letter-spacing:.02em;color:#fff;text-shadow:0 2px 8px #21c8e699,0 0 2px #fff}
+#growth-center .neo-task-head .speed-stripes{display:inline-flex;align-items:center;width:1.9em;height:1em;flex:none}
+#growth-center .neo-task-head .speed-stripes svg{width:100%;height:100%;filter:drop-shadow(0 1px 2px #0006)}
+#growth-center .neo-task-head .game-count{margin-left:auto;font-size:clamp(12px,1.55cqi,15px);color:#c8fff4;white-space:nowrap}
+#growth-center .gr-panel[data-page=tasks]>.neo-task-tabs{flex:none;justify-content:flex-start;gap:0;border-bottom:1px solid #8e9de652;margin-bottom:clamp(8px,1.2svh,13px)}
+#growth-center .neo-task-tabs button{position:relative;justify-content:center;padding:0 .35em .55em;font-weight:650;color:#8ffff3;font-size:clamp(13px,4cqi,16px)}
+#growth-center .neo-task-tabs button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;left:6%;width:88%;height:3px;border-radius:2px;background:#61fbef;box-shadow:0 0 10px #23e5e789}
 </style>
 </head>
 <body>
   <script src="./assets/growth-storage.js"></script>
+  <script src="./assets/daily-storage.js"></script>
+  <script src="./assets/difficulty.js"></script>
+  <script type="module" src="./assets/daily-boot.js"></script>
   <script type="module" src="./assets/growth-boot.js"></script>
   <svg class="sprites" width="0" height="0" aria-hidden="true">
     <defs>
@@ -1339,7 +1370,7 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
         </div>
         <div class="game-list">
           <article class="game-card gold">
-            <button id="pusher" type="button" aria-label="推币机玩法说明" aria-haspopup="dialog" class="poster">
+            <button id="pusher" type="button" aria-label="推币机玩法说明" aria-controls="play-guide" aria-haspopup="dialog" class="poster">
               <img class="hall-cover" src="./online/assets/cover-push-524e85f8c409.webp" alt="" draggable="false">
               <span class="how" aria-hidden="true">?</span>
             </button>
@@ -1796,7 +1827,13 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
             </button>
             <div class="card-panel">
               <h3>下班转盘</h3>
-              <span class="hall-pool">百币奖池 <b>—</b></span>
+              <span class="hall-pool">
+                <span class="pool-reel">
+                  <span>百币奖池 <b data-pot="100">—</b></span>
+                  <span>千币奖池 <b data-pot="1000">—</b></span>
+                  <span>万币奖池 <b data-pot="10000">—</b></span>
+                </span>
+              </span>
               <div class="mode-list" role="group" aria-label="下班转盘模式">
                 <button id="wheelInstant" class="mode" type="button"><svg class="art" viewBox="0 0 44 44" aria-hidden="true"><use href="#quick-icon"/></svg><span>即玩</span></button>
                 <button id="wheelEnter" class="mode" type="button"><svg class="art" viewBox="0 0 44 44" aria-hidden="true"><use href="#save-icon"/></svg><span>进入游戏</span></button>
@@ -1877,19 +1914,15 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
             <p id="task-feedback" role="status" data-task-panel="daily">完成任务后回到本页领取奖励，每天 0 点刷新。</p>
             <div class="quest-list" role="list" aria-label="每日任务" data-task-panel="daily"><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg aria-hidden="true"><use href="#hall-tasks"></use></svg></span><div class="quest-name"><b>摸鱼打卡</b><span>今天登录电玩城</span></div>
       <span class="quest-progress">1 / 1</span><strong class="quest-value"><svg aria-hidden="true"><use href="#token"></use></svg>+20</strong>
-      <button type="button" class="quest-action" data-claim="checkin" aria-label="摸鱼打卡，领取">领取</button></div><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg viewBox="0 0 52 52" fill="none" stroke="#121737" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-4l29-7q4-1 4 3v10" fill="#ff9360"></path><path d="M11 16h32" stroke="#fff7bf" stroke-width="4"></path><rect x="4" y="14" width="42" height="32" rx="7" fill="url(#hall-lilac)"></rect><path d="M11 20h26M10 40h27" stroke="#413d9b" stroke-dasharray="3 4"></path><rect x="29" y="24" width="20" height="13" rx="5" fill="#8ff9f2"></rect><circle cx="36" cy="30.5" r="2.4" fill="#fff"></circle><use href="#token" x="12" y="1" width="22" height="23"></use></svg></span><div class="quest-name"><b>带薪暴富机</b><span>玩 1 局带薪暴富机</span></div>
+      <button type="button" class="quest-action" data-claim="checkin" aria-label="摸鱼打卡，领取">领取</button></div><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg viewBox="0 0 52 52" fill="none" stroke="#121737" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 16v-4l29-7q4-1 4 3v10" fill="#ff9360"></path><path d="M11 16h32" stroke="#fff7bf" stroke-width="4"></path><rect x="4" y="14" width="42" height="32" rx="7" fill="url(#hall-lilac)"></rect><path d="M11 20h26M10 40h27" stroke="#413d9b" stroke-dasharray="3 4"></path><rect x="29" y="24" width="20" height="13" rx="5" fill="#8ff9f2"></rect><circle cx="36" cy="30.5" r="2.4" fill="#fff"></circle><use href="#token" x="12" y="1" width="22" height="23"></use></svg></span><div class="quest-name"><b>落袋为安</b><span>推币机提币 1 次</span></div>
       <span class="quest-progress">1 / 1</span><strong class="quest-value"><svg aria-hidden="true"><use href="#token"></use></svg>+30</strong>
-      <button type="button" class="quest-action" data-claim="cashout" aria-label="落袋为安，领取">领取</button></div><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg viewBox="0 0 52 52" fill="none" stroke="#121737" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><use href="#token" x="0" y="20" width="31" height="32"></use><use href="#token" x="19" y="16" width="31" height="32"></use><use href="#token" x="8" width="34" height="36" transform="rotate(-12 25 18)"></use></svg></span><div class="quest-name"><b>摸鱼金</b><span>摸鱼金买入或卖出 1 次</span></div>
+      <button type="button" class="quest-action" data-claim="cashout" aria-label="落袋为安，领取">领取</button></div><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg viewBox="0 0 52 52" fill="none" stroke="#121737" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><use href="#token" x="0" y="20" width="31" height="32"></use><use href="#token" x="19" y="16" width="31" height="32"></use><use href="#token" x="8" width="34" height="36" transform="rotate(-12 25 18)"></use></svg></span><div class="quest-name"><b>投币热身</b><span>推币机投币 30 枚</span></div>
       <span class="quest-progress">30 / 30</span><strong class="quest-value"><svg aria-hidden="true"><use href="#token"></use></svg>+40</strong>
-      <button type="button" class="quest-action" data-claim="paid" aria-label="投币热身，领取">领取</button></div><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg viewBox="0 0 52 52" fill="none" stroke="#121737" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="46" height="40" rx="8" fill="url(#hall-red)"></rect><rect x="7" y="12" width="38" height="27" rx="4" fill="#161d4d"></rect><path d="M20 15v21M32 15v21" stroke="#617abe"></path><use href="#bulb-star" x="7" y="19" width="13" height="13"></use><use href="#bulb-star" x="19" y="19" width="14" height="13"></use><use href="#bulb-star" x="32" y="19" width="13" height="13"></use><path d="M15 42h22" stroke="#ffdfa2" stroke-dasharray="1 4"></path></svg></span><div class="quest-name"><b>摸鱼矿场</b><span>摸鱼矿场收矿 1 次</span></div>
+      <button type="button" class="quest-action" data-claim="paid" aria-label="投币热身，领取">领取</button></div><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg viewBox="0 0 52 52" fill="none" stroke="#121737" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="46" height="40" rx="8" fill="url(#hall-red)"></rect><rect x="7" y="12" width="38" height="27" rx="4" fill="#161d4d"></rect><path d="M20 15v21M32 15v21" stroke="#617abe"></path><use href="#bulb-star" x="7" y="19" width="13" height="13"></use><use href="#bulb-star" x="19" y="19" width="14" height="13"></use><use href="#bulb-star" x="32" y="19" width="13" height="13"></use><path d="M15 42h22" stroke="#ffdfa2" stroke-dasharray="1 4"></path></svg></span><div class="quest-name"><b>转个不停</b><span>推币机九宫格转 5 次</span></div>
       <span class="quest-progress">5 / 5</span><strong class="quest-value"><svg aria-hidden="true"><use href="#token"></use></svg>+50</strong>
       <button type="button" class="quest-action" data-claim="spins" aria-label="转个不停，领取">领取</button></div><div role="listitem" class="quest-row" data-status="ready"><span class="quest-icon"><svg viewBox="0 0 52 52" fill="none" stroke="#121737" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m24 32-13 15h30L29 32" fill="url(#hall-lilac)"></path><circle cx="26" cy="24" r="21" fill="#ffbe39"></circle><circle cx="26" cy="24" r="17" fill="#6859f1"></circle><path d="M9 24a17 17 0 0 1 17-17v34a17 17 0 0 0 17-17z" fill="#4cf5db"></path><path d="M14 12l24 24m0-24L14 36M9 24h34M26 7v34" stroke-width="1.5"></path><use href="#token" x="17" y="15" width="18" height="19"></use><path d="M19 2h14l-7 12z" fill="#ff5875"></path></svg></span><div class="quest-name"><b>准点下班</b><span>下班转盘转 1 次</span></div>
       <span class="quest-progress">1 / 1</span><strong class="quest-value"><svg aria-hidden="true"><use href="#token"></use></svg>+60</strong>
       <button type="button" class="quest-action" data-claim="wheel" aria-label="准点下班，领取">领取</button></div></div>
-            <div class="quest-growth" data-task-panel="growth" hidden>
-              <p id="growth-feedback" role="status">完成长期目标，解锁成长奖励。</p>
-              <div class="quest-list" role="list" aria-label="成长任务" id="growth-list"></div>
-            </div>
           </div></div>
 
         <!-- 离线版成长中心：图鉴 / 成就 / 等级 / 成长任务（原版结构） -->
@@ -1922,21 +1955,22 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M4 16 16 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path></svg>
         </button>
       </header>
-      <section>
-        <div class="guide-start">
-          <img src="./assets/machine-2dd7f6239fa7.webp" width="600" height="1082" alt="上班摸鱼推币机">
-          <ol><li>停下雨刷，选好角度。</li><li>投币穿过 SPIN 盾牌，九宫格开转。</li><li>推入前槽，点「提币」收下摸鱼币。</li></ol>
-        </div>
-        <div class="guide-modes">
-          <dl class="guide-keys">
-            <dt>即玩</dt><dd>每次开局 10,000 枚体验币，退出清空，不影响正式钱包。</dd>
-            <dt>进入游戏</dt><dd>退出自动保存摸鱼币和进度。</dd>
-          </dl>
-          <p class="storage-hint">游戏币是虚拟道具，仅用于游玩和换装。</p>
-          <p class="storage-hint">首次登录会自动导入旧存档，之后由电玩城服务器保存。机器里的币提取后可在各游戏通用。</p>
-        </div>
-      </section>
+      <section><p role="status">正在加载玩法…</p></section>
     </form>
+    <template>
+      <div class="guide-start">
+        <img src="./assets/machine-2dd7f6239fa7.webp" width="600" height="1082" alt="上班摸鱼推币机">
+        <ol><li>停下雨刷，选好角度。</li><li>投币穿过 SPIN 盾牌，九宫格开转。</li><li>推入前槽，点「提币」收下摸鱼币。</li></ol>
+      </div>
+      <div class="guide-modes">
+        <dl class="guide-keys">
+          <dt>即玩</dt><dd>每次开局 10,000 枚体验币，退出清空，不影响正式钱包。</dd>
+          <dt>进入游戏</dt><dd>退出自动保存摸鱼币和进度。</dd>
+        </dl>
+        <p class="storage-hint">游戏币是虚拟道具，仅用于游玩和换装。</p>
+        <p class="storage-hint">首次登录会自动导入旧存档，之后由电玩城服务器保存。机器里的币提取后可在各游戏通用。</p>
+      </div>
+    </template>
   </dialog>
   <!-- 离线版：4款游戏原版玩法说明弹窗 -->
 <dialog id="neo-slots-guide" class="sm-modal sm-guide-modal" aria-labelledby="neo-sg-heading"><div class="sm-modalbar"><h2 id="neo-sg-heading">带薪暴富机玩法</h2>
@@ -1970,10 +2004,10 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     <h3><img alt="" src="./assets/guide-img/gimg-bee9c6388bdf.png">金鱼满屏 · 公共奖池 GP</h3>
     <div class="sg-example">
       <div class="sg-board" aria-hidden="true" style="--pillow:url('./assets/guide-img/gimg-bee9c6388bdf.png')"><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i><i class="sg-hit"></i></div>
-      <div>全盘 36 条金鱼<strong>领取整个奖池</strong>起始 10,000 枚</div>
+      <div>全盘 36 条金鱼<strong>领取整个奖池</strong>起始 50,000 枚</div>
     </div>
-    <p>只有付费旋转会触发 GP，每投入 1 枚有 250 万分之一的独立机会。整盘金鱼会直接发放奖池金额，单转只领一次，不再叠加普通奖励或免费转。免费转、连消补图不会重复抽取。</p>
-    <p>每实投 100 枚，系统划出 1 枚给本机公共奖池和备用金，不额外扣款。中奖后奖池补回 10,000 枚。即玩奖池退出清空。正式游戏的公共奖池由全服玩家共享。</p>
+    <p>只有付费旋转会触发 GP，每投入 1 枚有 2000 分之一的独立机会。整盘金鱼会直接发放奖池金额，单转只领一次，不再叠加普通奖励或免费转。免费转、连消补图不会重复抽取。</p>
+    <p>每实投 100 枚，系统划出 1 枚给本机公共奖池和备用金，不额外扣款。中奖后奖池补回 50,000 枚。即玩奖池退出清空。正式游戏的公共奖池由全服玩家共享。</p>
     <h3>奖励揭晓</h3>
     <p>单次获得不超过投入时，只显示金额，直接飞入钱包。超过投入从小奖开始，达到投入的 10、20、50 倍依次升为中奖、大奖、超级大奖。免费旋转结束时按整组累计揭晓一次，升档门槛是 50、100、250 倍。升档只展示金额，不重复发奖。</p>
     <p>小奖及以上和全盘金鱼的最终金额展示 2 秒后自动飞入钱包，快速模式也会保留这 2 秒。点棋盘可跳过演出。自动旋转只播报大奖及以上的单转奖励。自动旋转和按住空格连转时会继续下一转。</p></article><article class="sg-pay" tabindex="0" aria-label="奖励表"><div class="sg-rates">
@@ -2462,6 +2496,31 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     }
     // ===== 大厅三张游戏卡片实时显示公共奖池/可领取（大厅页加载，游戏页脚本无法触及）=====
     function _hallFmt(n){ return Math.floor(n||0).toLocaleString('zh-CN'); }
+    var _potPlainFmt=new Intl.NumberFormat('zh-CN');
+    var _potCompactFmt=new Intl.NumberFormat('zh-CN',{notation:'compact',maximumFractionDigits:2});
+    function _hallPotFmt(el,r){
+      var valid=(typeof r==='number'&&isFinite(r)&&r>=0&&Number.isSafeInteger(r));
+      var plain=valid?_potPlainFmt.format(r):'\u2014';
+      el.textContent=(valid&&r>=1e7)?_potCompactFmt.format(r):plain;
+      el.title=plain;
+    }
+    var _reelTimer=null;
+    function _startPoolReel(){
+      if(_reelTimer)return;
+      var reel=document.querySelector('.pool-reel');
+      if(!reel)return;
+      _reelTimer=setInterval(function(){
+        if(!reel.isConnected){clearInterval(_reelTimer);_reelTimer=null;return;}
+        if(reel.animate&&!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)){
+          try{
+            var anim=reel.animate([{transform:'translateY(0)'},{transform:'translateY(-100%)'}],{duration:390,easing:'cubic-bezier(.32,0,.18,1)'});
+            anim.onfinish=function(){reel.appendChild(reel.firstElementChild);};
+            return;
+          }catch(e){}
+        }
+        reel.appendChild(reel.firstElementChild);
+      },3000);
+    }
     function updateHallPools(){
       try{
         var panels=document.querySelectorAll('.card-panel');
@@ -2484,8 +2543,10 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
               var wp=JSON.parse(localStorage.getItem('moyu_wheel_pools_v1')||'null');
               if(wp&&wp.pools){pools=wp.pools;}
             }catch(e){}
-            pool.innerHTML='奖池累计 百币 <b>'+_hallFmt(pools[100])+'</b> · 千币 <b>'+_hallFmt(pools[1000])+'</b> · 万币 <b>'+_hallFmt(pools[10000])+'</b> 摸鱼币';
+            var pots=pool.querySelectorAll('[data-pot]');
+            for(var k=0;k<pots.length;k++){_hallPotFmt(pots[k],pools[pots[k].getAttribute('data-pot')]);}
             pool.title='冠军独享该档全部奖池；门票全额进池，没人夺冠就一直滚动累积';
+            _startPoolReel();
           }else if(title.indexOf('摸鱼矿场')>=0){
             var st=null;
             try{st=JSON.parse(localStorage.getItem('moyu_mine_state_v1')||'null');}catch(e){}
@@ -2562,69 +2623,7 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     var _mainGamesTitle=_hallInner?_hallInner.querySelector('.games-title'):null;
     var _mainGameList=_hallInner?_hallInner.querySelector('.game-list'):null;
     var _taskViewOn=false;
-
-    // ---- 任务存档：与在线版 toy-local.js 一致（moyu_daily_v1）----
-    var DAILY_TASKS_LOCAL=[{id:'checkin',bit:1,reward:20,field:null,goal:1},{id:'cashout',bit:2,reward:30,field:'slots',goal:1},{id:'paid',bit:4,reward:40,field:'gold',goal:1},{id:'spins',bit:8,reward:50,field:'mine',goal:1},{id:'wheel',bit:16,reward:60,field:'wheel',goal:1}];
-    var DAILY_KEY_LOCAL='moyu_daily_v1';
-    function _dayNum(ts){return Math.floor((ts+288e5)/864e5);}
-    function _dailyLoadLocal(){
-      var day=_dayNum(Date.now()), st=null;
-      try{var raw=localStorage.getItem(DAILY_KEY_LOCAL);st=raw?JSON.parse(raw):null;}catch(e){}
-      if(!st||st.v!==1||st.day!==day){st={v:1,day:day,claimed:0,slots:0,gold:0,mine:0,wheel:0};}
-      ['slots','gold','mine','wheel'].forEach(function(f){ if(typeof st[f]!=='number') st[f]=0; });
-      try{localStorage.setItem(DAILY_KEY_LOCAL,JSON.stringify(st));}catch(e){}
-      return st;
-    }
-    function _taskDoneLocal(st,t){ return !t.field || (st[t.field]||0) >= t.goal; }
-    // 读取/写入主界面共用钱包余额（两处权威存档）
-    function _getBalLocal(){
-      var bal=0;
-      try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(w&&w.solo&&typeof w.solo.balance==='number')bal=w.solo.balance;}catch(e){}
-      try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var s=c.moyu_solo_v1?(typeof c.moyu_solo_v1==='string'?JSON.parse(c.moyu_solo_v1):c.moyu_solo_v1):null;if(s&&typeof s.balance==='number')bal=s.balance;}catch(e){}
-      return bal;
-    }
-    function _setBalLocal(bal){
-      bal=Math.max(0,Math.floor(bal));
-      try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(!w.solo)w.solo={};w.solo.balance=bal;localStorage.setItem('moyu_wallet_state_v1',JSON.stringify(w));}catch(e){}
-      try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var raw=c.moyu_solo_v1;var s=raw?(typeof raw==='string'?JSON.parse(raw):raw):{};s.balance=bal;c.moyu_solo_v1=JSON.stringify(s);localStorage.setItem('moyu_local_cloud_v1',JSON.stringify(c));}catch(e){}
-      try{var v2=JSON.parse(localStorage.getItem('moyu_wallet_v2')||'{}');v2.balance=bal;localStorage.setItem('moyu_wallet_v2',JSON.stringify(v2));}catch(e){}
-      var el=document.getElementById('hall-balance');if(el)el.textContent=bal.toLocaleString('en-US');
-    }
-    function _paintTaskLocal(){
-      if(!_taskWrap)return;
-      var st=_dailyLoadLocal(), earned=0, done=0;
-      DAILY_TASKS_LOCAL.forEach(function(t){if(st.claimed&t.bit){earned+=t.reward;done++;}});
-      var earnEl=_taskWrap.querySelector('[data-earned]');if(earnEl)earnEl.textContent=earned;
-      var doneEl=_taskWrap.querySelector('[data-completed]');if(doneEl)doneEl.textContent='已完成 '+done+' / '+DAILY_TASKS_LOCAL.length;
-      var meter=_taskWrap.querySelector('.quest-meter i');if(meter)meter.style.width=(done/DAILY_TASKS_LOCAL.length*100)+'%';
-      var allBtn=_taskWrap.querySelector('.quest-action[data-claim="all"]');
-      if(allBtn)allBtn.textContent=(done===DAILY_TASKS_LOCAL.length&&earned>=200)?'已领完':'一键领取';
-      _taskWrap.querySelectorAll('.quest-row').forEach(function(row){
-        var b=row.querySelector('[data-claim]');if(!b)return;
-        var id=b.getAttribute('data-claim');
-        var t=DAILY_TASKS_LOCAL.filter(function(x){return x.id===id;})[0];
-        if(!t)return;
-        var done=_taskDoneLocal(st,t), claimed=!!(st.claimed&t.bit);
-        var pr=row.querySelector('.quest-progress');
-        if(pr&&t.field) pr.textContent=Math.min(st[t.field],t.goal)+' / '+t.goal;
-        if(claimed){row.setAttribute('data-status','done');b.textContent='已领取';b.disabled=true;}
-        else if(done){row.setAttribute('data-status','ready');b.textContent='领取';b.disabled=false;}
-        else{row.setAttribute('data-status','todo');b.textContent='去完成';b.disabled=true;}
-      });
-    }
-    function _claimTaskLocal(id){
-      var st=_dailyLoadLocal(), gain=0;
-      var targets=(id==='all')?DAILY_TASKS_LOCAL:DAILY_TASKS_LOCAL.filter(function(t){return t.id===id;});
-      targets.forEach(function(t){if(!(st.claimed&t.bit)&&_taskDoneLocal(st,t)){st.claimed|=t.bit;gain+=t.reward;}});
-      if(gain>0){ try{localStorage.setItem(DAILY_KEY_LOCAL,JSON.stringify(st));}catch(e){} _setBalLocal(_getBalLocal()+gain); }
-      _paintTaskLocal();
-    }
-    // 绑定领取按钮
-    if(_taskWrap){
-      _taskWrap.querySelectorAll('.quest-action[data-claim]').forEach(function(b){
-        b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();_claimTaskLocal(b.getAttribute('data-claim'));});
-      });
-    }
+    // 每日任务中心已交由原版 daily-ui-NERBYMXF.js 的 mountDaily() 接管（daily-boot.js）
     function _showTaskView(on){
       _taskViewOn=on;
       if(!_taskWrap)return;
@@ -2640,7 +2639,6 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
       }
       // 滚动回顶部，避免在大厅滚到底后切任务停在中间
       try{var _sc=document.querySelector('.hall-scroll');if(_sc)_sc.scrollTop=0;}catch(e){}
-      if(on)_paintTaskLocal();
     }
     var tk=document.getElementById('hall-tasks-btn');
     if(tk)tk.addEventListener('click',function(){_showTaskView(true)});

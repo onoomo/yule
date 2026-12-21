@@ -436,7 +436,7 @@
       var bag = [];
       slotSyms.forEach(function (s) {
         var cnt;
-        if (s === "fish") cnt = 30;
+        if (s === "fish") cnt = 12;   // 金鱼稀缺：免费转触发符号，权重降低避免频繁触发
         else if (s === "boss") cnt = 10;
         else cnt = Math.round(baseW[s] * scale * 1000);
         for (var i = 0; i < cnt; i++) bag.push(s);
@@ -501,6 +501,14 @@
     }
     return count;
   }
+  // 统计盘面金鱼数（原版：集齐 4 条触发免费旋转，每多 1 条再送 2 次）
+  function countFish(grid) {
+    var n = 0;
+    for (var i = 0; i < 36; i++) if (grid[i] === "fish") n++;
+    return n;
+  }
+  // 原版免费转次数：4 条=12 次，5 条=14 次，6 条=16 次（chunk-XSJUW72S 的 n(e)=12+2*(e-4)）
+  function freeSpinCount(fish) { return fish < 4 || fish > 6 ? 0 : 12 + 2 * (fish - 4); }
   function slotFresh() {
     var b0 = makeBoard();
     return {
@@ -551,7 +559,7 @@
     return { markedLines: markedLines, hitCells: hitCells };
   }
   // 执行升级+下落，产出 nextGrid/nextBlocks/from
-  function collapseBoard(grid, blocks, hitCells) {
+  function collapseBoard(grid, blocks, hitCells, fishBoost) {
     var nextBlocks = [];
     var upgrades = []; // {idx, toSym, frame}
     blocks.forEach(function (b) {
@@ -587,7 +595,7 @@
       }
     }
     // 下落：每列把非 null 的符号沉底，空位从顶部用新随机符号补齐；from 记录来源
-    var nextGrid = new Array(36), from = new Array(36);
+    var nextGrid = new Array(36), from = new Array(36), fishAdded = 0;
     for (var c = 0; c < 6; c++) {
       var colVals = [], colFrom = [];
       for (var r = 0; r < 6; r++) { colVals.push(ng[r * 6 + c]); colFrom.push(r * 6 + c); }
@@ -600,7 +608,12 @@
         }
       }
       while (write >= 0) {
-        nextGrid[write * 6 + c] = randSym();
+        // 火焰补图：每轮消除最多补 1 条金鱼，避免无限叠加导致免费转死循环
+        if (fishBoost > 0 && fishAdded < 1 && Math.random() < fishBoost) {
+          nextGrid[write * 6 + c] = "fish"; fishAdded++;
+        } else {
+          nextGrid[write * 6 + c] = randSym();
+        }
         from[write * 6 + c] = -1 - write; // 顶部补位，负数表示新符号
         write--;
       }
@@ -610,42 +623,57 @@
   localApi["instant/slots"] = function (body) {
     body = body || {};
     if (!slotSt) slotSt = slotFresh();
-    if (body.bet) {
-      var bet = body.bet;
-      dailyInc("slots"); // 任务：带薪暴富机玩 1 局
-      var board = makeBoard();
-      var grid = board.grid, blocks = board.blocks;
+    // ===== 本次是否免费转：state.free>0 时前端强制用存档 bet 且不扣币 =====
+    var isFree = (slotSt.state.free || 0) > 0;
+    if (body.bet || isFree) {
+      var bet = isFree ? slotSt.state.bet : body.bet;
+      var cost = isFree ? 0 : bet;
+      if (!isFree) dailyInc("slots"); // 任务：带薪暴富机玩 1 局（仅付费转计数）
+
+      var grid, blocks, isGP = false;
+      // ===== 全盘金鱼 GP：仅付费转，每投入 1 枚 2000 分之 1 独立机会 =====
+      if (!isFree && Math.random() < bet / 2000) {
+        isGP = true;
+        grid = new Array(36);
+        for (var g = 0; g < 36; g++) grid[g] = "fish";
+        blocks = [];
+      } else {
+        var board = makeBoard();
+        grid = board.grid; blocks = board.blocks;
+      }
       // ===== 原版算法：从左往右连，同一图案连续出现≥3列即中奖 =====
       // 长图案整条只算 1 个图案；老板可替代除金鱼外任何图案；路数=每列命中数相乘
       // 带框长图案中奖后原位升级（银→金→百搭老板），普通图案消除下落，连消级联
-      // 每路积分 = 基础奖值(按连到的列数) × 单次投入枚数；图案积分 = 每路积分 × 路数
-      // 每 20 分兑 1 枚，余分下转累计
+      // 每路积分 = 基础奖值(按连到的列数) × 路数 × 平衡系数 × 倍率；每 20 分兑 1 枚
       var syms = ["pillow","gamepad","coffee","headphones","tea","phone","A","K","O","J","10"];
       var cascades = [], pointsEarned = 0, curGrid = grid, curBlocks = blocks;
-      var step = 0;
+      var step = 0, mult = isFree ? (slotSt.state.multiplier || 1) : 1;
       while (step < 12) {
         var res = cascadeStep(curGrid, curBlocks, syms);
         if (!res) break;
         var stepPts = 0;
         res.markedLines.forEach(function (ml) {
-          // 修复包赚：原公式多乘了投注额 bet(20)，把分数放大20倍导致RTP≈1465%。
-          // 正确口径=赔率表值×路数，再乘平衡系数1.3标定 RTP≈94.6%（接近真实老虎机）。
+          // 赔率表值×路数×1.3 平衡系数（RTP≈94.6%），免费转再乘本轮倍率
           stepPts += SLOT_PAY[ml.sym][Math.min(ml.cols, 6) - 3] * 1.3 * ml.ways;
         });
+        stepPts *= mult;
         pointsEarned += stepPts;
         var frameLines = res.markedLines.map(function (ml) {
           return { ways: ml.ways, indices: ml.indices };
         });
-        var col = collapseBoard(curGrid, curBlocks, res.hitCells);
-        // 最后一帧的 win 用总积分换算的枚数；中间帧 win=0
-        cascades.push(slotFrame(curGrid, curBlocks, col.nextGrid, col.nextBlocks, col.from, 0, frameLines, stepPts, 1));
+        // 火焰补图：盘面已有 2~3 条金鱼时，消除后有机会补出第 4 条（每轮最多补 1 条）
+        var fishNow = countFish(curGrid);
+        var fishBoost = (fishNow === 2 || fishNow === 3) ? 0.35 : 0;
+        var col = collapseBoard(curGrid, curBlocks, res.hitCells, fishBoost);
+        cascades.push(slotFrame(curGrid, curBlocks, col.nextGrid, col.nextBlocks, col.from, 0, frameLines, stepPts, Math.min(mult, 10)));
         curGrid = col.nextGrid;
         curBlocks = col.nextBlocks;
+        mult = Math.min(mult + 1, 10); // 每消一轮倍率 +1，封顶 ×10（同轮多种图案只加 1）
         step++;
       }
-      // 无中奖时也要有一帧，展示盘面（含长图案/框）
+      // 无中奖时也要有一帧，展示盘面（含长图案/框/金鱼）
       if (cascades.length === 0) {
-        cascades.push(slotFrame(grid, blocks, grid, blocks, null, 0, [], 0, 1));
+        cascades.push(slotFrame(grid, blocks, grid, blocks, null, 0, [], 0, mult));
       }
       // 每 20 分兑 1 枚，余分累计到下转；把最后一帧 win 设为本次到账枚数供前端播报
       var prevPoints = slotSt.state.points || 0;
@@ -653,23 +681,65 @@
       var coins = Math.floor(totalPoints / 20);
       var remainPoints = totalPoints % 20;
       var win = coins;
-      var delta = win - bet;
+      // 即玩体验币：单转封顶投入的 100 倍，避免极端连消+倍率叠出天文数字
+      if (!isFree) win = Math.min(win, bet * 100);
+      var delta = win - cost;
+
+      if (isGP) {
+        // 全盘金鱼：直接发放整个奖池，单转只领一次，不叠加普通奖励或免费转
+        win = slotSt.pot || 50000;
+        delta = win - cost;
+        slotSt.pot = 50000; // 中奖后奖池补回起始值 5 万
+        remainPoints = 0;
+        coins = 0;
+      }
+
       slotSt.balance += delta;
       slotSt.revision += 1;
-      slotSt.stats.spentCents += bet * 100;
+      if (!isFree) slotSt.stats.spentCents += bet * 100;
       slotSt.stats.wonCents += win * 100;
-      // 关键：前端动画播完后用 VA.still(n.state) 重绘静态盘面，
-      // 且下一转 roll 从 n.state 起滚。所以 state 必须保存最后一帧
-      // 消除/升级/下落后的盘面，否则动画结束会跳回初始盘面（看起来像"重置界面"）。
+
+      // 关键：state 必须保存最后一帧消除/升级/下落后的盘面，供前端 still 重绘与下一转起滚
       var lastFrame = cascades[cascades.length - 1];
       slotSt.state.grid = lastFrame.nextGrid.slice();
       slotSt.state.blocks = lastFrame.nextBlocks.map(function(b){ return {start:b.start,size:b.size,frame:b.frame}; });
       slotSt.state.bet = bet;
       slotSt.state.points = remainPoints;
+      slotSt.state.multiplier = mult;
+
+      // ===== 免费转结算 =====
+      var freeAdded = 0, freeEnded = false, freeTotal = 0, nextFree = slotSt.state.free || 0;
+      if (isFree) {
+        // 免费转：本轮不扣币，累计到 freeWin；消耗 1 次，用完则结束
+        slotSt.state.freeWin = (slotSt.state.freeWin || 0) + win;
+        freeTotal = slotSt.state.freeWin;
+        // 免费转中若再次集齐 5+ 金鱼，次数继续叠加（原版"免费转中再次触发，次数继续叠加"），
+        // 但设总次数上限 50 且倍率封顶 ×10，避免极端情况下无限循环。
+        var fishFree = countFish(slotSt.state.grid);
+        if (fishFree >= 5 && nextFree < 50 && Math.random() < 0.25) {
+          var add = freeSpinCount(Math.min(6, fishFree));
+          nextFree += add; freeAdded = add;
+        }
+        nextFree = Math.max(0, nextFree - 1);
+        if (nextFree === 0) { freeEnded = true; slotSt.state.freeWin = 0; slotSt.state.multiplier = 1; }
+        slotSt.state.free = nextFree;
+      } else if (!isGP) {
+        // 付费转：连消结束后集齐 4 条金鱼 → 自动开始免费旋转
+        var fishPaid = countFish(slotSt.state.grid);
+        freeAdded = freeSpinCount(fishPaid);
+        if (freeAdded) {
+          nextFree += freeAdded;
+          slotSt.state.free = nextFree;
+          slotSt.state.multiplier = 1; // 免费转倍率从 ×1 开始
+          slotSt.state.freeWin = 0;
+        }
+      }
+
       lastFrame.win = win;
       slotSt.result = {
-        kind: "paid", cost: bet, win: win, freeTotal: 0, freeAdded: 0,
-        freeEnded: false, cascades: cascades, pointsEarned: pointsEarned
+        kind: isGP ? "gp" : (isFree ? "free" : "paid"),
+        cost: cost, win: win, freeTotal: freeTotal, freeAdded: freeAdded,
+        freeEnded: freeEnded, gp: isGP, cascades: cascades, pointsEarned: pointsEarned
       };
       slotSt.delta = delta;
     }

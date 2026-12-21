@@ -638,15 +638,60 @@
   syncProfile();
   autoContinueWatch();
   var tries=0;
-  var timer=setInterval(function(){ syncProfile(); applyTweaks(); injectNavButtons(); injectResetControl();injectDailyCoin(); if(++tries>40) clearInterval(timer); },250);
-  window.addEventListener("DOMContentLoaded",function(){syncProfile();applyTweaks();injectNavButtons();injectResetControl();injectDailyCoin();});
-  window.addEventListener("load",function(){syncProfile();applyTweaks();injectNavButtons();injectResetControl();injectDailyCoin();});
+  var timer=setInterval(function(){ syncProfile(); applyTweaks(); injectNavButtons(); injectResetControl();injectDailyCoin();injectPublicPool(); if(++tries>40) clearInterval(timer); },250);
+  window.addEventListener("DOMContentLoaded",function(){syncProfile();applyTweaks();injectNavButtons();injectResetControl();injectDailyCoin();injectPublicPool();});
+  window.addEventListener("load",function(){syncProfile();applyTweaks();injectNavButtons();injectResetControl();injectDailyCoin();injectPublicPool();});
   document.addEventListener("click",function(){setTimeout(function(){syncProfile();applyTweaks();injectNavButtons();injectResetControl();injectDailyCoin();},60);},true);
+  /* ---------- 推币机公共奖池：游戏画面顶部浮动显示条 ----------
+   * 底金 1 万，实投每满 100 划 1 枚；九格全金鱼(全盘黄金鱼)领走整个奖池。
+   * 奖池状态由 local-backend.js 的 draw 维护(moyu_public_pool_v1)。 */
+  function pubPoolVal(){
+    try{
+      var p=JSON.parse(jget("moyu_public_pool_v1","null"));
+      if(p&&typeof p.pool==="number"&&isFinite(p.pool))return Math.max(0,Math.floor(p.pool));
+    }catch(e){}
+    return 10000;
+  }
+  function injectPublicPool(){
+    var vp=document.querySelector("#viewport");
+    if(!vp) return;
+    if(!document.getElementById("moyu-pubpool")){
+      var el=document.createElement("div");
+      el.id="moyu-pubpool";
+      el.setAttribute("role","button");
+      el.tabIndex=0;
+      el.title="公共奖池：九格全金鱼(全盘黄金鱼)可领走";
+      el.style.cssText="position:absolute;z-index:6;top:8%;left:50%;transform:translateX(-50%);pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:5px;padding:4px 12px;border-radius:999px;border:1px solid #ffe27a99;background:linear-gradient(180deg,#1c2746ee,#121a36ee);box-shadow:0 2px 8px #0008,inset 0 1px #ffffff26;color:#ffe7a8;font:600 3.1cqw/1.2 system-ui,sans-serif;white-space:nowrap;text-shadow:0 1px 2px #000";
+      el.innerHTML='<span style="font-size:1.15em">\uD83D\uDC1F</span><span style="opacity:.85">\u516C\u5171\u5956\u6C60</span><b id="moyu-pubpool-num" style="color:#fff3c4;font-variant-numeric:tabular-nums">10,000</b>';
+      function showInfo(e){
+        if(e){e.preventDefault();e.stopPropagation();}
+        try{
+          var box=document.createElement("dialog");
+          box.className="cab-notice";
+          box.innerHTML='<form method="dialog"><h2>\u516C\u5171\u5956\u6C60</h2>'
+            +'<p style="line-height:1.7;color:#e8edff;font-size:14px">\u5E95\u91D1 <b style="color:#ffe27a">10,000</b> \u679A\uFF0C\u5B9E\u6295\u6BCF\u6EE1 100 \u679A\u5212\u5165 1 \u679A\u3002'
+            +'\u4E5D\u683C\u5168\u91D1\u9C7C\uFF08\u5168\u76D8\u9EC4\u91D1\u9C7C\uFF09\u53EF\u9886\u8D70\u5F53\u524D\u5956\u6C60\uFF0C\u76F4\u63A5\u5165\u94B1\u5305\uFF0C\u4E0D\u518D\u53E0\u52A0 ALL\u3001JP \u6216\u659C\u7EBF\u3002'
+            +'\u89E6\u53D1\u6781\u4F4E\uFF08\u7EA6\u6BCF\u6295 1 \u679A 250 \u4E07\u5206\u4E4B\u4E00\uFF09\u3002</p>'
+            +'<button class="action" type="submit">\u77E5\u9053\u4E86</button></form>';
+          document.body.appendChild(box);
+          box.addEventListener("close",function(){box.remove();});
+          box.showModal();
+        }catch(err){}
+      }
+      el.addEventListener("click",showInfo);
+      var host=vp.parentElement||vp;
+      host.appendChild(el);
+    }
+    var num=document.getElementById("moyu-pubpool-num");
+    if(num){var v=pubPoolVal().toLocaleString("zh-CN");if(num.textContent!==v)num.textContent=v;}
+  }
+  // 奖池数值随 draw 变化，定时刷新显示
+  setInterval(function(){var n=document.getElementById("moyu-pubpool-num");if(n){var v=pubPoolVal().toLocaleString("zh-CN");if(n.textContent!==v)n.textContent=v;}},1000);
   // 弹窗是动态 append 到 body 的，监听 body 直接子节点即可捕获到 #office-hub
   function watchHub(){
     if(!document.body){ document.addEventListener("DOMContentLoaded",watchHub,{once:true}); return; }
-    injectNavButtons(); injectResetControl();injectDailyCoin();
-    try{ new MutationObserver(function(){injectNavButtons();injectResetControl();injectDailyCoin();}).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+    injectNavButtons(); injectResetControl();injectDailyCoin();injectPublicPool();
+    try{ var mo=new MutationObserver(function(){mo.disconnect();try{injectNavButtons();injectResetControl();injectDailyCoin();injectPublicPool();}catch(e){}mo.observe(document.body,{childList:true,subtree:true});}); mo.observe(document.body,{childList:true,subtree:true}); }catch(e){}
   }
   watchHub();
 })();
