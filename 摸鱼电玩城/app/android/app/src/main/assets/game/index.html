@@ -328,7 +328,7 @@ else{W.addEventListener("load",arm,false);}
 
 
 /* ===== 离线版4款游戏原版玩法弹窗样式（提取自在线版） ===== */
-#neo-slots-guide,#neo-wheel-guide,#neo-mine-guide,#neo-gold-guide{
+#neo-slots-guide,#neo-wheel-guide,#neo-mine-guide,#neo-gold-guide,#neo-race-guide{
   --top:max(env(safe-area-inset-top),var(--toy-top,0px));
   --bottom:max(env(safe-area-inset-bottom),var(--toy-bottom,0px));
   --left:max(env(safe-area-inset-left),var(--toy-left,0px));
@@ -1643,6 +1643,51 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     <p class="sg-base">每路奖励 = 基础奖值 × 投入档位倍数。每 20 枚为 1 倍。</p>
   </div></article><article class="sg-keys" tabindex="0" aria-label="操作说明"><h3><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"></path></svg>旋转</h3><p>点「旋转」开始，转动中点棋盘可跳过动画。电脑上按空格键也能开始或跳过。</p><h3><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"></path></svg>投入</h3><p>每次可投入 20、40、60、80、100 枚摸鱼币。用加减键切换，或点投入数字直接选档。</p><h3><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 0 1 14-3l2 2M20 5v4h-4M20 14a8 8 0 0 1-14 3l-2-2M4 19v-4h4"></path></svg>自动</h3><p>选好次数即可连续旋转。免费转会自动开始，不占付费次数。点暂停可在本转结算后休息，点继续转完假期。暂停也会取消剩余付费次数。</p><h3><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13a2 2 0 0 1 2 2v12H6a2 2 0 0 0 0 4h13 M4 3v16 M8 8h7m-7 4h4"></path></svg>排行与奖池</h3><p>排行按累计获奖减实际投入计算，包含 GP。点公共奖池可查看当前金额和满屏金鱼规则。</p><h3><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l6 6-6 6M13 6l6 6-6 6"></path></svg>快速</h3><p>缩短旋转和连消动画，计奖规则保持不变。</p><h3><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13a2 2 0 0 1 2 2v12H6a2 2 0 0 0 0 4h13 M4 3v16 M8 8h7m-7 4h4"></path></svg>钱包</h3><p>即玩每次开局 10,000 枚体验币，退出清空。进入游戏后与大厅共用钱包，每转自动保存，未转完的免费次数下次继续。投入和奖励均按整枚摸鱼币结算。摸鱼币仅限游戏内使用。</p></article>
   </div></section></dialog>
+<dialog id="neo-race-guide" class="hall-guide" aria-labelledby="neo-race-guide-title">
+  <form method="dialog">
+    <header>
+      <h2 id="neo-race-guide-title">摸鱼赛马玩法</h2>
+      <button type="submit" aria-label="关闭玩法说明">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M4 16 16 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path></svg>
+      </button>
+    </header>
+    <section><div class="guide-pages" role="group" aria-label="摸鱼赛马玩法"><input type="radio" id="rg-page-0" name="rg-pages" checked><label for="rg-page-0">赛程</label><input type="radio" id="rg-page-1" name="rg-pages"><label for="rg-page-1">选马下注</label><input type="radio" id="rg-page-2" name="rg-pages"><label for="rg-page-2">奖池分配</label>
+<article class="guide-page-0" tabindex="0" aria-label="不用下注也能观赛。中途进入或重新连接，直接跟上当前圈次。封盘后等概率抽出冠军，所有人看到的冠军都相同，全程同步直播。">
+  <h3>⏱ 每逢整点、半点开赛</h3>
+  <div class="guide-stats"><span>每场间隔<strong>30分钟</strong></span><span>提前封盘<strong>5分钟</strong></span><span>全程<strong>5圈 · 75秒</strong></span></div>
+  <p>比如 12:30 开赛，12:25 就停止下注。大厅倒计时显示离开赛还有多久；比赛开始后，倒计时改为冲线剩余时间。</p>
+  <h3>不用下注也能观赛。中途进入或重新连接，直接跟上当前圈次。封盘后等概率抽出冠军，所有人看到的冠军都相同，全程同步直播。</h3>
+  <div class="guide-card guide-feature">
+    <svg aria-hidden="true" viewBox="0 0 84 70"><rect width="84" height="70" fill="#5fb891"/><rect y="44" width="84" height="26" fill="#3f9e72"/><path d="M0 52 H84 M0 62 H84" stroke="#8fdbb4" stroke-width="2" stroke-dasharray="7 6"/><rect x="30" y="44" width="4" height="13" rx="2" fill="#7e241b"/><rect x="46" y="44" width="4" height="13" rx="2" fill="#7e241b"/><ellipse cx="42" cy="38" rx="19" ry="11" fill="#c0392b"/><path d="M55 31 q11 -9 16 -3 q2 4 -5 9 l-6 4 z" fill="#c0392b"/><path d="M50 27 q7 -7 14 -5 q-5 5 -10 9 z" fill="#7e241b"/><circle cx="40" cy="23" r="5" fill="#f6d477"/><path d="M34 29 h12 l-2 9 h-8 z" fill="#2a4a8a"/><circle cx="13" cy="15" r="7" fill="#f6d477" stroke="#c8961e" stroke-width="2"/><text x="13" y="19" font-size="10" text-anchor="middle" fill="#8a5a10" font-weight="bold">$</text></svg>
+    <div><strong>随时进场看比赛</strong><p>10 匹马争冠军</p></div>
+  </div>
+  <p>封盘后，服务器在开赛前随机决定冠军。<b>所有人看到的冠军都相同</b>，全程同步直播。</p>
+</article>
+<article class="guide-page-1" tabindex="0" aria-label="选中一匹马后输入金额下注；封盘前可继续给这匹马加注，提高你的中奖占比。下注后可在「最近赛票」查看。">
+  <h3>◆ 每场限选一匹马</h3>
+  <div class="guide-stats"><span>参赛马匹<strong>10 匹</strong></span><span>同马追加<strong>允许</strong></span><span>单场上限<strong>余额 10%</strong></span></div>
+  <p>点选马匹卡片即可下注，最少 1 枚。每场累计上限为首次下注前余额的 10%。封盘前可给同一匹马追加，不能改选，也不能撤回。</p>
+  <h3>选中一匹马后输入金额下注；封盘前可继续给这匹马加注，提高你的中奖占比。下注后可在「最近赛票」查看。</h3>
+  <div class="guide-card guide-feature">
+    <svg aria-hidden="true" viewBox="0 0 84 70"><rect width="84" height="70" fill="#5fb891"/><rect y="44" width="84" height="26" fill="#3f9e72"/><path d="M0 52 H84 M0 62 H84" stroke="#8fdbb4" stroke-width="2" stroke-dasharray="7 6"/><rect x="30" y="44" width="4" height="13" rx="2" fill="#7e241b"/><rect x="46" y="44" width="4" height="13" rx="2" fill="#7e241b"/><ellipse cx="42" cy="38" rx="19" ry="11" fill="#c0392b"/><path d="M55 31 q11 -9 16 -3 q2 4 -5 9 l-6 4 z" fill="#c0392b"/><path d="M50 27 q7 -7 14 -5 q-5 5 -10 9 z" fill="#7e241b"/><circle cx="40" cy="23" r="5" fill="#f6d477"/><path d="M34 29 h12 l-2 9 h-8 z" fill="#2a4a8a"/><circle cx="13" cy="15" r="7" fill="#f6d477" stroke="#c8961e" stroke-width="2"/><text x="13" y="19" font-size="10" text-anchor="middle" fill="#8a5a10" font-weight="bold">$</text></svg>
+    <div><strong>下注与追加</strong><p>选马下注 · 追加</p></div>
+  </div>
+  <p>下注成功后可在「<b>最近赛票</b>」查看。开赛前 5 分钟封盘，逾期不再接受下注。</p>
+</article>
+<article class="guide-page-2" tabindex="0" aria-label="无人押中或分奖零头，自动滚入下一场奖池，奖池越滚越大。赛后奖金自动到账，无需手动领取。">
+  <h3>★ 押中者按占比分奖</h3>
+  <div class="guide-stats"><span>平台抽取<strong>30%</strong></span><span>可分奖池<strong>70% + 滚存</strong></span><span>尾数<strong>滚入下场</strong></span></div>
+  <p>平台从本场新增投注抽 30%，余款加滚存按押中者占比分配。你的占比 = 你押在冠军马上的金额 ÷ 所有人押在冠军马上的总额。</p>
+  <h3>无人押中或分奖零头，自动滚入下一场奖池，奖池越滚越大。赛后奖金自动到账，无需手动领取。</h3>
+  <div class="guide-card guide-feature">
+    <svg aria-hidden="true" viewBox="0 0 84 70"><rect width="84" height="70" fill="#5fb891"/><rect y="44" width="84" height="26" fill="#3f9e72"/><path d="M0 52 H84 M0 62 H84" stroke="#8fdbb4" stroke-width="2" stroke-dasharray="7 6"/><rect x="30" y="44" width="4" height="13" rx="2" fill="#7e241b"/><rect x="46" y="44" width="4" height="13" rx="2" fill="#7e241b"/><ellipse cx="42" cy="38" rx="19" ry="11" fill="#c0392b"/><path d="M55 31 q11 -9 16 -3 q2 4 -5 9 l-6 4 z" fill="#c0392b"/><path d="M50 27 q7 -7 14 -5 q-5 5 -10 9 z" fill="#7e241b"/><circle cx="40" cy="23" r="5" fill="#f6d477"/><path d="M34 29 h12 l-2 9 h-8 z" fill="#2a4a8a"/><circle cx="13" cy="15" r="7" fill="#f6d477" stroke="#c8961e" stroke-width="2"/><text x="13" y="19" font-size="10" text-anchor="middle" fill="#8a5a10" font-weight="bold">$</text></svg>
+    <div><strong>奖池怎么分</strong><p>滚存不浪费</p></div>
+  </div>
+  <p>赛后奖金<b>自动到账</b>，无需手动领取。押得越多、占比越高，分到的奖金越多。</p>
+</article>
+    </div></section>
+  </form>
+</dialog>
 <dialog id="neo-wheel-guide" class="hall-guide" aria-labelledby="neo-wheel-guide-title">
     <form method="dialog">
       <header>
@@ -2239,6 +2284,18 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
           try{ if(dlg&&!dlg.open)dlg.showModal(); }catch(err){}
         },true);
       });
+      // 摸鱼赛马封面「?」：本页弹出赛马玩法（阻止冒泡，避免触发进入马场）
+      (function(){
+        var rq=document.querySelector('#racePlay .race-cover-q'), dlg=document.getElementById('neo-race-guide');
+        if(!rq)return;
+        rq.style.cursor='pointer';
+        rq.setAttribute('role','button');
+        rq.setAttribute('aria-label','摸鱼赛马玩法');
+        rq.setAttribute('tabindex','0');
+        var open=function(e){ e.preventDefault();e.stopPropagation(); try{ if(dlg&&!dlg.open)dlg.showModal(); }catch(err){} };
+        rq.addEventListener('click',open,true);
+        rq.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ open(e); } },true);
+      })();
       // 关闭按钮：确保4个弹窗都能关（slots 的关闭按钮依赖在线版JS，这里补上）
       Object.keys(map).forEach(function(id){
         var dlg=document.getElementById(map[id]); if(!dlg)return;
