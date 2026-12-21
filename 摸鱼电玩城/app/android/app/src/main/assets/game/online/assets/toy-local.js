@@ -1010,6 +1010,8 @@
       var n = pushNews(goldSt, { txt: txt, up: up, imp: imp, kind: "custom" });
       goldSt.sentiment = Math.max(-0.05, Math.min(0.05, (goldSt.sentiment || 0) + imp));
       goldSt.marketRevision += 1;
+      // 我发布新闻后 10 秒内国家队/机构按兵不动，给一个反应缓冲
+      goldSt.quietUntil = Date.now() + 10000;
       try { localStorage.setItem("moyu_gold_state_v1", JSON.stringify(goldSt)); } catch (e) {}
       return { ok: true, news: n };
     }
@@ -1265,7 +1267,9 @@
     }
     // 国家队：超大资金大额买卖，护盘为主（低估买、高估卖），成交写入新闻供其他机器人参考
     var nat = nationalLoad(), natDirty = false;
+    var quiet = Date.now() < (st.quietUntil || 0); // 我发布新闻后 10 秒内国家队/机构不动
     for (var nk=0; nk<nat.length; nk++){
+      if (quiet) break;
       var nb = nat[nk];
       if (Math.random() > 0.4) continue; // 约 40% 每批出手，避免刷屏
       var nbias = dev*14 + newsBias*2 + (Math.random()*2-1)*0.6;
@@ -1296,7 +1300,7 @@
     if (natDirty) nationalSave(nat);
     // 机构打配合（中国股市现实）：领头机构先大额买卖定方向，其余机构抱团跟随，同向合力推动价格，各自写入新闻
     var inst = instLoad(), instDirty = false;
-    if (Math.random() < 0.55){
+    if (!quiet && Math.random() < 0.55){
       var lbias = dev*12 + newsBias*2.5 + (Math.random()*2-1)*0.5;
       var side = lbias > 0 ? 1 : -1; // 1=\u4e70 -1=\u5356
       // \u6e38\u8d44/\u5317\u5411\u8d44\u91d1/\u516c\u52df\u57fa\u91d1\u5e38\u505a\u9886\u5934
