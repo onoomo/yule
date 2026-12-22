@@ -5,7 +5,11 @@
  */
 (function(){
   var game=new URLSearchParams(location.search).get('game');
-  function back(){ try{ if(window.parent&&window.parent!==window) window.parent.postMessage('neo:back','*'); }catch(e){} }
+  function back(){
+    try{ if(window.parent&&window.parent!==window){ window.parent.postMessage('neo:back','*'); return; } }catch(e){}
+    // 独立打开(无父页覆盖层)时，返回主大厅
+    try{ location.href='../index.html'; }catch(e){}
+  }
   window.__NEO_BACK__=back;
   // 监听返回按钮（多种形态）
   document.addEventListener('click',function(e){

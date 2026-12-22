@@ -432,6 +432,23 @@
               o.meta=syncOutfit(body.items["moyu_meta_v1"]); // 购买后立即与即玩 outfit 并集同步
             }
             wsave(o);
+            // 【钱包统一】游戏内 wallet/save 扣/派币后，把权威余额同步回本地云存档，
+            // 否则主大厅顶栏读 moyu_local_cloud_v1.moyu_solo_v1.balance 会停留在旧值，
+            // 出现「推币机里的币和大厅不一样」。以 o.balance（权威）为准覆盖。
+            try{
+              var _all=JSON.parse(jget("moyu_local_cloud_v1","{}"));
+              if(_all && typeof _all.moyu_solo_v1==="string"){
+                var _cs=JSON.parse(_all.moyu_solo_v1);
+                if(_cs && typeof _cs==="object"){
+                  _cs.balance=o.balance;
+                  if(typeof o.solo==="string"){
+                    try{var _ps=JSON.parse(o.solo);if(_ps&&typeof _ps.spent==="number")_cs.spent=_ps.spent;if(_ps&&typeof _ps.revision==="number")_cs.revision=_ps.revision;if(_ps&&_ps.progress)_cs.progress=_ps.progress;}catch(e2){}
+                  }
+                  _all.moyu_solo_v1=JSON.stringify(_cs);
+                  jset("moyu_local_cloud_v1",JSON.stringify(_all));
+                }
+              }
+            }catch(e3){}
           }catch(e){}
         }
         return reply({operation:body.operation,revision:(Number(body.revision)||o.revision)+1});
