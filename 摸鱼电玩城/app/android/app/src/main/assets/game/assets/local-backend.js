@@ -7,10 +7,10 @@
  */
 (function(){
   "use strict";
-  var SYMS=["coffee","paper","phone","headphones","tea","gamepad","pillow","clock","fish","happy30","boss"];
+  var SYMS=["coffee","headphones","tea","gamepad","pillow","clock","coffee","headphones","fish","happy30","boss"];
   var normal=SYMS.slice(0,9); // 9个唯一合法符号，最贴近推币画面
   /* 官方九宫格配置（与旧版/原版引擎一致）：8普通符号 + fish + happy30 + boss */
-  var BASE8=["coffee","paper","phone","headphones","tea","gamepad","pillow","clock"];
+  var BASE8=["coffee","headphones","tea","gamepad","pillow","clock","coffee","headphones"];
   var FISH="fish", BOSS="boss", HAPPY="happy30";
   var POOL_NOBOSS=BASE8.concat([FISH,HAPPY]);        // ALL 结果填充池（不含 boss）
   var POOL_ALL=POOL_NOBOSS.concat([BOSS]);           // 普通填充池（含 boss，11 合法符号）
