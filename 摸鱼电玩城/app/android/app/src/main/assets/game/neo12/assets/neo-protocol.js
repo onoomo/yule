@@ -14,6 +14,27 @@
   function hex32(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("")}
   function si(n){return Number.isSafeInteger(n)&&n>=0}
 
+  // 生成推币机初始台面 opening：调用原版 chunk-623PCQ7Y 的加密函数 fn(V)
+  // poses 为扁平数组(每币8数)，横向/角度分散避免单格>36校验
+  var _pusherOpCache=null;
+  function buildPusherOpening(){
+    if(_pusherOpCache) return Promise.resolve(_pusherOpCache);
+    return import("./chunk-623PCQ7Y.js").then(function(m){
+      var fn=m.V;
+      if(typeof fn!=="function") throw new Error("no fn");
+      var poses=[];
+      for(var i=0;i<363;i++){
+        var hc=i%12, ac=Math.floor(i/12)%12;
+        var H=-0.55+hc*0.1;
+        var ang=0.1+ac*0.055;
+        poses.push(1,H,2.7,ang,0,0,1,0);
+      }
+      var E=fn({poses:poses,owed:0,phase:0,queued:0,waves:false,batch:0,delay:0},{slot:"warm",revision:1,spent:0});
+      _pusherOpCache={v:1,items:E};
+      return _pusherOpCache;
+    });
+  }
+
   // 主钱包余额（权威）
   function bal(){
     var ws=jparse(jget("moyu_wallet_state_v1",""),null);
@@ -234,6 +255,14 @@
     if(idx>=0){
       var p=u.slice(idx+"bz.api.cd2.cn/sbmyj/play/".length).split("?")[0];
       var body={};try{body=JSON.parse((init&&init.body)||"{}")}catch(e){}
+      // 推币机开局：用原版引擎自带加密函数生成合法 363 行 opening
+      if(p==="open"||p==="wallet/open"){
+        return buildPusherOpening().then(function(op){
+          return reply({seat:hex32(),opening:op,payroll:false});
+        }).catch(function(){
+          return reply({seat:hex32(),opening:{v:1,items:{}},payroll:false});
+        });
+      }
       if(p==="wallet/slots"||p==="instant/slots"){
         return Promise.resolve(reply(slotsEndpoint(body,p==="instant/slots")));
       }

@@ -2297,12 +2297,23 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
       setInterval(function(){ _refreshGoldPrice(); }, 1000);
     }catch(e){}
     // 4 款在线游戏：主界面内直接切换
-    function neo(game){ if(game==='pusher3d'){ _openNeo('pusher3d/index.html'); return; } if(game==='tx2026'){ _openNeo('tx2026/index.html'); return; } if(game==='lottery'||game==='scratch'){ _openNeo('tickets/index.html?tab='+game); return; } if(game==='slots'||game==='wheel'){ _openNeo('neo12/index.html?game='+game); return; } _openNeo('online/index.html?game='+game+'&from=neo') }
+    function neo(game){ if(game==='pusher3d'){ _openNeo('pusher3d/index.html'); return; } if(game==='tx2026'){ _openNeo('tx2026/index.html'); return; } if(game==='lottery'||game==='scratch'){ _openNeo('tickets/index.html?tab='+game); return; } if(game==='slots'||game==='wheel'||game==='pusher'){ _openNeo('neo12/index.html?game='+game); return; } _openNeo('online/index.html?game='+game+'&from=neo') }
     [['slots',['gotoSlots','slotsEnter','slotsInstant']],['wheel',['gotoWheel','wheelEnter','wheelInstant']],['mine',['gotoMine','mineEnter']],['gold',['gotoGold','goldEnter']],['pusher3d',['gotoPusher3d','pusher3dEnter']],['tx2026',['gotoTx2026','tx2026Enter']],['lottery',['gotoLottery','lotteryEnter']],['scratch',['gotoScratch','scratchEnter']]].forEach(function(p){
       p[1].forEach(function(id){
         var el=document.getElementById(id);
         if(el)el.addEventListener('click',(function(g){return function(){neo(g)}})(p[0]));
       });
+    });
+    // 推币机（旧引擎的 #instant/#saved）改为切到 12/22 在线原版引擎 neo12
+    ['instant','saved'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el&&!el.dataset.neoBound){
+        el.dataset.neoBound='1';
+        el.addEventListener('click',function(ev){
+          ev.preventDefault();ev.stopPropagation();
+          neo('pusher');
+        },true);
+      }
     });
     // ===== 任务中心：主界面原生视图（复制在线版，复用顶栏+公告栏外壳）=====
     var _taskWrap=document.getElementById('neo-task-wrap');
