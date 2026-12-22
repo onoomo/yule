@@ -467,6 +467,31 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
 
 </head>
 <body>
+<script>
+/* neo-autoboot.js — 带 ?game= 进入时立即隐藏引擎自带大厅，避免闪现"在线大厅" */
+(function(){
+  try{
+    var g=new URLSearchParams(location.search).get('game');
+    if(g==='pusher'||g==='slots'||g==='wheel'){
+      var st=document.createElement('style');
+      st.id='neo-autoboot-css';
+      st.textContent='#entrance{visibility:hidden!important}#neo-bootmask{position:fixed;inset:0;z-index:2147481000;background:#0f1236;display:flex;align-items:center;justify-content:center;color:#cfe0ff;font:600 16px/1.4 system-ui,sans-serif;letter-spacing:.05em}';
+      document.head.appendChild(st);
+      var mask=document.createElement('div');
+      mask.id='neo-bootmask';
+      mask.textContent='正在进入游戏…';
+      document.body.appendChild(mask);
+      var iv=setInterval(function(){
+        if(!document.getElementById('entrance')){
+          try{if(mask.parentNode)mask.parentNode.removeChild(mask);}catch(e){}
+          clearInterval(iv);
+        }
+      },80);
+      setTimeout(function(){clearInterval(iv);try{if(mask.parentNode)mask.parentNode.removeChild(mask);}catch(e){}},20000);
+    }
+  }catch(e){}
+})();
+</script>
   <svg class="sprites" width="0" height="0" aria-hidden="true">
     <defs>
       <linearGradient id="gold" x1="0" x2=".6" y1="0" y2="1">
