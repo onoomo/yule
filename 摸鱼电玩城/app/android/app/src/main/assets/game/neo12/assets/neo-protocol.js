@@ -213,18 +213,18 @@
       // 扣报名费
       setBal(b0-fee);
       wSave(ns);
-      return Object.assign({},wPoolResp(),{available:bal(),game:ns.game,revision:(body.revision||0)+1,now:Date.now(),expiresAt:Date.now()+900000,save:ns,busy:false,expired:false});
+      return Object.assign({},wPoolResp(),{available:bal()+500,game:ns.game,revision:(body.revision||0)+1,now:Date.now(),expiresAt:Date.now()+900000,save:ns,busy:false,expired:false});
     }
     if(type==="pick"){
       var ns2=wRound(s,action);
       wSave(ns2);
-      return Object.assign({},wPoolResp(),{available:bal(),game:ns2.game,revision:(body.revision||0)+1,now:Date.now(),expiresAt:Date.now()+900000,save:ns2,busy:false,expired:false});
+      return Object.assign({},wPoolResp(),{available:bal()+500,game:ns2.game,revision:(body.revision||0)+1,now:Date.now(),expiresAt:Date.now()+900000,save:ns2,busy:false,expired:false});
     }
     if(type==="leave"){
-      return Object.assign({},wPoolResp(),{available:bal(),game:s.game,revision:1,now:Date.now(),expiresAt:0,save:s,busy:false,expired:true});
+      return Object.assign({},wPoolResp(),{available:bal()+500,game:s.game,revision:1,now:Date.now(),expiresAt:0,save:s,busy:false,expired:true});
     }
     // 读
-    return Object.assign({},wPoolResp(),{available:bal(),game:s.game,revision:1,now:Date.now(),expiresAt:s.active?Date.now()+900000:0,save:s,busy:false,expired:!s.active});
+    return Object.assign({},wPoolResp(),{available:bal()+500,game:s.game,revision:1,now:Date.now(),expiresAt:s.active?Date.now()+900000:0,save:s,busy:false,expired:!s.active});
   }
 
   var origFetch=window.fetch;

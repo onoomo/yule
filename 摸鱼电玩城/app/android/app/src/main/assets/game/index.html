@@ -898,11 +898,6 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
             <path d="m37 12 3-3m-3 11h5m-5 7 3 3" fill="none" stroke="#fff3a1" stroke-linecap="round"/>
           </svg>
           <strong id="hall-message" role="status" hidden>欢迎回来，今天也一起摸鱼吧！</strong>
-          <button id="hall-notice" type="button" aria-haspopup="dialog" aria-controls="notice-detail">
-            <span class="notice-tag">公告</span>
-            <strong id="notice-summary">离线版</strong>
-            <svg aria-hidden="true"><use href="#chevron"/></svg>
-          </button>
           <button id="hall-authorize" aria-haspopup="dialog" type="button">资料设置</button>
         </div>
         <div class="games-title">
@@ -1508,21 +1503,6 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
       </div>
     </div>
   </div>
-  <dialog id="notice-detail" class="cab-notice" aria-labelledby="notice-title">
-    <form method="dialog">
-      <header>
-        <span class="notice-tag">大厅公告</span>
-        <time id="notice-date"></time>
-        <button aria-label="关闭公告" type="submit">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M4 16 16 4" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>
-        </button>
-      </header>
-      <div id="notice-copy" tabindex="0">
-        <h2 id="notice-title"></h2>
-        <p id="notice-body"></p>
-      </div>
-    </form>
-  </dialog>
   <dialog id="play-guide" class="hall-guide" aria-labelledby="play-guide-title">
     <form method="dialog">
       <header>
@@ -2315,22 +2295,6 @@ Rapier by Dimforge, distributed under the Apache License, Version 2.0.
     try{
       setInterval(function(){ _advanceHallGold(); }, 5000);
       setInterval(function(){ _refreshGoldPrice(); }, 1000);
-    }catch(e){}
-    // 公告栏（离线版）：点击弹出公告详情
-    try{
-      var _hn=document.getElementById('hall-notice');
-      var _nd=document.getElementById('notice-detail');
-      if(_hn&&_nd&&!_hn.dataset.offlineBound){
-        _hn.dataset.offlineBound='1';
-        _hn.addEventListener('click',function(ev){
-          ev.preventDefault();
-          var d=document.getElementById('notice-date'); if(d) d.textContent='2026-12-20';
-          var t=document.getElementById('notice-title'); if(t) t.textContent='离线版说明';
-          var b=document.getElementById('notice-body');
-          if(b) b.textContent='当前为离线版：所有游戏数据保存在本机，无需联网即可游玩。金币、摸鱼金持仓与矿场进度重进后依然保留。';
-          if(typeof _nd.showModal==='function') _nd.showModal();
-        });
-      }
     }catch(e){}
     // 4 款在线游戏：主界面内直接切换
     function neo(game){ if(game==='pusher3d'){ _openNeo('pusher3d/index.html'); return; } if(game==='tx2026'){ _openNeo('tx2026/index.html'); return; } if(game==='lottery'||game==='scratch'){ _openNeo('tickets/index.html?tab='+game); return; } if(game==='slots'||game==='wheel'){ _openNeo('neo12/index.html?game='+game); return; } _openNeo('online/index.html?game='+game+'&from=neo') }
