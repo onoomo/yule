@@ -52,18 +52,8 @@
     try{var g=JSON.parse(localStorage.getItem('moyu_gold_state_v1')||'{}');if(g&&Array.isArray(g.trades)&&g.trades.length>p.gold)p.gold=g.trades.length;}catch(e){}
     return p;
   }
-  // 余额权威：与大厅顶栏/游戏完全同源，以 moyu_wallet_state_v1.balance（顶层）为准，
-  // 其次 solo.balance、云存档 moyu_solo_v1.balance。避免图鉴/任务改了余额却和大厅显示不一致。
-  function balance(){var b=0;
-    try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(w&&typeof w.balance==='number')b=w.balance;if(w&&w.solo&&typeof w.solo.balance==='number')b=w.solo.balance;}catch(e){}
-    try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var s=c.moyu_solo_v1?(typeof c.moyu_solo_v1==='string'?JSON.parse(c.moyu_solo_v1):c.moyu_solo_v1):null;if(s&&typeof s.balance==='number')b=s.balance;}catch(e){}
-    return b;}
-  // 同步写入所有钱包副本（顶层 balance 为权威）+ 刷新大厅顶栏，保证图鉴/任务与大厅数字一致。
-  function setBalance(n){n=Math.max(0,Math.floor(n));
-    try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');w.balance=n;if(!w.solo)w.solo={};w.solo.balance=n;w.revision=(Number(w.revision)||0)+1;localStorage.setItem('moyu_wallet_state_v1',JSON.stringify(w));}catch(e){}
-    try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var raw=c.moyu_solo_v1;var s=raw?(typeof raw==='string'?JSON.parse(raw):raw):{};s.balance=n;s.revision=(Number(s.revision)||0)+1;c.moyu_solo_v1=JSON.stringify(s);localStorage.setItem('moyu_local_cloud_v1',JSON.stringify(c));}catch(e){}
-    try{var v=JSON.parse(localStorage.getItem('moyu_wallet_v2')||'{}');v.balance=n;localStorage.setItem('moyu_wallet_v2',JSON.stringify(v));}catch(e){}
-    var el=document.getElementById('hall-balance');if(el)el.textContent=n.toLocaleString('en-US');}
+  function balance(){var b=0;try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(w&&w.solo&&typeof w.solo.balance==='number')b=w.solo.balance;}catch(e){}try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var s=c.moyu_solo_v1?(typeof c.moyu_solo_v1==='string'?JSON.parse(c.moyu_solo_v1):c.moyu_solo_v1):null;if(s&&typeof s.balance==='number')b=s.balance;}catch(e){}return b;}
+  function setBalance(n){n=Math.max(0,Math.floor(n));try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(!w.solo)w.solo={};w.solo.balance=n;localStorage.setItem('moyu_wallet_state_v1',JSON.stringify(w));}catch(e){}try{var c=JSON.parse(localStorage.getItem('moyu_local_cloud_v1')||'{}');var raw=c.moyu_solo_v1;var s=raw?(typeof raw==='string'?JSON.parse(raw):raw):{};s.balance=n;c.moyu_solo_v1=JSON.stringify(s);localStorage.setItem('moyu_local_cloud_v1',JSON.stringify(c));}catch(e){}try{var v=JSON.parse(localStorage.getItem('moyu_wallet_v2')||'{}');v.balance=n;localStorage.setItem('moyu_wallet_v2',JSON.stringify(v));}catch(e){}var el=document.getElementById('hall-balance');if(el)el.textContent=n.toLocaleString('en-US');}
   function levelOf(xp){var lv=1+Math.floor(Math.sqrt(Math.max(0,xp)/500));return {level:lv,min:500*(lv-1)*(lv-1),next:500*lv*lv};}
 
   function seriesCount(f,p){if(f==='free')return 11;if(f==='free2')return 11;return p[f]||0;}
@@ -131,8 +121,6 @@
       if(f==='free'){cnt=goal;}
       var first=safe(c.discFirst[i]||0);
       if(!first&&cnt>=goal){first=Date.now()-Math.floor(Math.random()*86400000*30);}
-      // 原版点亮卡片即首次升级到 Lv.1，保证已发现卡显示等级徽章而非锁
-      if(first&&!levels[i]){levels[i]=1;c.levels[i]=1;try{localStorage.setItem(KEY,JSON.stringify(c));}catch(e){}}
       var foil=safe(c.discFoil[i]||0);
       return {first:first,foil:foil,count:Math.min(goal,cnt),goal:goal,best:0,source:(card.name+' · '+({free:'办公签到',free2:'摸鱼日常',pusher:'推币机投币',slots:'带薪暴富机',race:'赛马下注',wheel:'下班转盘',gold:'摸鱼金成交',mine:'矿场收矿',rich:'资产成长'}[f]||'玩法')+'（枚）')};
     });
@@ -147,7 +135,7 @@
     return {
       v:2,xp:Math.max(0,Math.floor(xp)),balance:Math.max(0,Math.floor(bal)),revision:safe(c.revision),
       best:0,race:Math.floor((p.race||0)*100),foilBps:foilRate(lit,totalLevels),
-      tickets:{slots:0,pusher:0},grand:{machine:'pusher',day:Math.floor((Date.now()+288e5)/864e5),amount:0},guest:false,ready:true,
+      tickets:{slots:0,pusher:0},grand:null,guest:false,ready:true,
       levels:levels,prices:prices,discoveries:disc,achievements:ach
     };
   }

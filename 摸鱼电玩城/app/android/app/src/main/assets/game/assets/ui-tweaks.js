@@ -81,7 +81,7 @@
     if(badge){
       var topAv=window.__moyuTopbarAvatar;
       if(topAv){
-        badge.style.setProperty("display","flex","important");
+        badge.style.setProperty("display","grid","important");
         var img=badge.querySelector("img");
         if(!img){ img=document.createElement("img"); img.alt=""; img.referrerPolicy="no-referrer"; badge.prepend(img); }
         // 用 img 画内置头像时隐藏原 svg 头像，避免顶栏出现两个头像
@@ -392,16 +392,9 @@
     var st=document.createElement("style");
     st.id="offline-topbar-css";
     st.textContent=
-      "#arcade-hall{--bar:40px!important}"
-      +".lobby-bar{padding-top:0!important}"
+      "#arcade-hall{--bar:clamp(104px,12.5vh,124px)!important}"
       +"#viewport:before{background:transparent!important;filter:none!important}"
-      +".lobby-bar{justify-content:flex-start!important}"
-      +".wallet-badge{margin-left:auto!important;flex-shrink:0}"
-      +".player-badge{gap:.4em!important;flex-shrink:0;min-width:0}"
-      +".player-badge #player-name{display:none!important}"
       +".ope-av{border-radius:50%}"
-      +"#office-hub nav .legacy-mode-btn{border-color:#ffce51!important;color:#ffce51!important}"
-      +"#office-hub nav .legacy-mode-btn svg{width:1.15em;height:1.15em}"
       +"#office-hub nav .help-mode-btn{border-color:#7ee0c0!important;color:#7ee0c0!important}"
       +"#office-hub nav .help-mode-btn svg{width:1.15em;height:1.15em}"
       +"#moyu-help-panel{width:min(430px,92vw)}"
@@ -411,37 +404,10 @@
       +"#office-hub #sound-mixer #moyu-reset-row{width:100%!important;box-sizing:border-box!important;flex-wrap:nowrap!important}"
       +"#office-hub #sound-mixer #moyu-reset-num{min-width:30px!important;text-align:center}"
       +"@media(max-width:520px){"
-      +".lobby-bar{gap:8px!important;padding-inline:8px!important}"
-      +".wordmark{font-size:17px!important;gap:.1em!important;flex-shrink:0}"
-      +".wordmark svg{width:1.5em!important;height:1.5em!important}"
-      +".wallet-badge{font-size:12px!important;padding:.28em .5em .28em .35em!important;gap:.28em!important}"
-      +".wallet-badge span{display:none!important}"
-      +".wallet-badge strong{min-width:2.2ch!important}"
-      +".player-badge svg,.player-badge img{width:1.9em!important;height:1.9em!important}"
       +"}";
     (document.head||document.documentElement).appendChild(st);
   }
   ensureCss();
-
-  /* ---------- 机台设置里注入「旧版」切换按钮 ---------- */
-  var LEGACY_SVG='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
-  function goLegacy(){
-    try{ sessionStorage.setItem("moyu_mode","legacy"); }catch(e){}
-    location.href="./legacy/index.html";
-  }
-  function injectLegacyButton(){
-    var hub=document.getElementById("office-hub");
-    if(!hub) return;
-    var nav=hub.querySelector('nav[aria-label="\u673A\u53F0\u8BBE\u7F6E"]')||hub.querySelector("nav");
-    if(!nav || nav.querySelector('[data-kind="legacy-mode"]')) return;
-    var b=document.createElement("button");
-    b.type="button";
-    b.setAttribute("data-kind","legacy-mode");
-    b.className="legacy-mode-btn";
-    b.innerHTML=LEGACY_SVG+"<span>\u65E7\u7248</span>";
-    b.addEventListener("click",function(e){ e.preventDefault(); e.stopPropagation(); goLegacy(); },true);
-    nav.appendChild(b);
-  }
 
   /* ---------- 机台设置「说明」：玩法 / 概率面板 ---------- */
   var HELP_SVG='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 3.5 2.1c-.8.4-1.2 1-1.2 1.9"/><path d="M12 17h.01"/></svg>';
@@ -498,7 +464,7 @@
     b.addEventListener("click",function(e){ e.preventDefault(); e.stopPropagation(); openHelp(); },true);
     nav.appendChild(b);
   }
-  function injectNavButtons(){ injectLegacyButton(); injectHelpButton(); }
+  function injectNavButtons(){ injectHelpButton(); }
 
   /* ---------- 图标重置天数：机台设置「设置」页里的「重置天数 N」步进器 ----------
    * 图2那排 8 个图案的分数（coffee/paper/phone/headphones/tea/gamepad/pillow/clock）

@@ -7,10 +7,10 @@
  */
 (function(){
   "use strict";
-  var SYMS=["coffee","headphones","tea","gamepad","pillow","clock","coffee","headphones","fish","happy30","boss"];
+  var SYMS=["coffee","paper","phone","headphones","tea","gamepad","pillow","clock","fish","happy30","boss"];
   var normal=SYMS.slice(0,9); // 9个唯一合法符号，最贴近推币画面
   /* 官方九宫格配置（与旧版/原版引擎一致）：8普通符号 + fish + happy30 + boss */
-  var BASE8=["coffee","headphones","tea","gamepad","pillow","clock","coffee","headphones"];
+  var BASE8=["coffee","paper","phone","headphones","tea","gamepad","pillow","clock"];
   var FISH="fish", BOSS="boss", HAPPY="happy30";
   var POOL_NOBOSS=BASE8.concat([FISH,HAPPY]);        // ALL 结果填充池（不含 boss）
   var POOL_ALL=POOL_NOBOSS.concat([BOSS]);           // 普通填充池（含 boss，11 合法符号）
@@ -78,15 +78,31 @@
   function wstate(){
     var o=jparse(jget(WSTATE,""),null);
     if(!o || !/^[0-9a-f]{64}$/.test(o.account||"")){
-      o={ account:rid(32), maskVersion:1, incognito:true,
-          realProfile:{nickname:"本地玩家",avatar:""},
+      o={ account:rid(32), maskVersion:1, incognito:false,
+          realProfile:{nickname:"楼下的章鱼",avatar:"mask:4"},
           revision:1, balance:2000, slot:rid(16) };
       jset(WSTATE,JSON.stringify(o));
     }
     // 兼容旧存档：缺省字段补齐
     if(typeof o.incognito!=="boolean") o.incognito=!!o.maskProfile;
     if(!o.realProfile || typeof o.realProfile.nickname!=="string")
-      o.realProfile={nickname:"本地玩家",avatar:""};
+      o.realProfile={nickname:"楼下的章鱼",avatar:"mask:4"};
+    // 一次性迁移：把旧存档的默认身份升级为「楼下的章鱼」+熊猫头像(mask:4)，
+    // 让顶栏头像/昵称由资料设置驱动，同时保持图2原版默认视觉。只迁移一次，不覆盖用户在资料设置里改过的资料。
+    try{
+      if(localStorage.getItem("moyu_profile_seed_v1")!=="1"){
+        o.incognito=false;
+        o.realProfile={nickname:"楼下的章鱼",avatar:"mask:4"};
+        localStorage.setItem("moyu_profile_seed_v1","1");
+        jset(WSTATE,JSON.stringify(o)); // 迁移后立即写回，避免内存改了存档仍是旧值
+      }
+    }catch(e){}
+    // 头像健壮性：资料设置头像必须是合法 mask:N，否则顶栏 img 会被主引擎写在线 URL 导致离线裂图。
+    // 空/非法时回退到熊猫 mask:4，并写回存档，保证头像始终由本地资料设置驱动。
+    if(!/^mask:[0-9]$/.test(o.realProfile.avatar||"")){
+      o.realProfile.avatar="mask:4";
+      try{ jset(WSTATE,JSON.stringify(o)); }catch(e){}
+    }
     // 旧存档/外部注入的存档可能缺 balance：补齐初始 2000 币，否则钱包快照的 solo 不带 balance，
     // 大厅余额会显示「—」且无法进入游戏。revision/slot 同样补齐。
     if(typeof o.balance!=="number" || !isFinite(o.balance) || o.balance<0) o.balance=2000;
@@ -259,24 +275,148 @@
     return new Response(JSON.stringify(body),{status:200,headers:{"Content-Type":"application/json"}});
   }
 
+  /* ===== 第 10 张「电玩城」卡专用：线上新版权重抽盘算法（pusher-guide-3E6JPXLY.js i=true 分支）
+   * 依据线上原版常量：
+   *  - ordinary:1100 fish:680 boss:520 focusRate:500 focusExtra:3600（单位 1/10000）
+   *    正常每格：8 普通各 11%、黄金鱼 6.8%、老板 5.2%；分值/余额/连空次数不改变出图概率。
+   *  - 5% 聚焦盘面：随机选一种普通图案，该图案每格 42.5%，其余七种各 6.5%，鱼/老板不变。
+   *  - 老板查岗冷却 cooldownSpins=30：查岗后 30 次 SPIN 老板 0%，八种普通各 +0.65 个百分点。
+   *  - 九格独立按权重抽取，按盘面判奖（三横×1 / 两斜×2，多线连中各算一次；
+   *    黄金鱼先判十字和双斜线，再判横排 JP，最后判单斜线；老板查岗；普通全盘只领 ALL）。
+   *  - JP 奖池：初始 500/1000/2000/3000，每实投 100 枚各 +1，
+   *    起始命中率 0.025%/0.012%/0.006%/0.0025%，达 700/1300/2400/3500 下次必出，命中后回初始分。
+   * 输出结构与旧 draw 完全一致，前端 viewer 无需改动即可渲染派奖。 */
+  function weightedDraw(body,id){
+    var O=1100,F=680,B=520,FR=500,FE=3600; // 万分比
+    var COOL=30; // 老板巡逻冷却转数
+    var JPBASE=[500,1000,2000,3000],JPCAP=[700,1300,2400,3500];
+    var JPSTART=[2.5e-4,1.2e-4,6e-5,2.5e-5]; // JP1/JP2/JP3/ALL 起始命中率
+    var ROWS=[[0,1,2],[3,4,5],[6,7,8]],DIAG=[[0,4,8],[2,4,6]];
+    var HAPPY=[1,3,4,5,7],CLEAR=[0,2,4,6,8];
+    /* pts 顺序 [JP1,JP2,JP3,ALL]（线上 Y 表）；前端 viewer 的 J 表顺序 [JP2,JP1,JP3,ALL]。
+     * ROW_PTS: 行 -> pts 索引；ROW_JP: 行 -> 前端 jackpotIndices 索引。
+     * 行0上排=JP2, 行1中排=JP1, 行2下排=JP3。 */
+    var ROW_PTS=[1,0,2], ROW_JP=[0,1,2];
+    var SYMVAL={coffee:8,paper:6,phone:12,headphones:10,tea:9,gamepad:15,pillow:7,clock:11};
+    function same(cells){var v=grid[cells[0]];for(var k=1;k<cells.length;k++)if(grid[cells[k]]!==v)return null;return v}
+    function allFish(cells){for(var k=0;k<cells.length;k++)if(grid[cells[k]]!==FISH)return false;return true}
+    function cellScore(v){var sc=body.scores&&body.scores[BASE8.indexOf(v)];return(typeof sc==="number"&&isFinite(sc)&&sc>0&&sc<1e14)?Math.round(sc):(SYMVAL[v]||8)}
+
+    // 老板巡逻冷却 & 奖池分（会话/本地持久化）
+    var cool=0;try{cool=Number(jget("moyu_w_cool_v1","0"))||0}catch(e){}
+    var pts=jparse(jget("moyu_w_jppts_v1",""),null);
+    if(!Array.isArray(pts)||pts.length!==4)pts=JPBASE.slice();
+    // 公共奖池与实投增量（沿用旧口径）
+    var pub=jparse(jget("moyu_public_pool_v1",""),null);
+    if(!pub||typeof pub!=="object")pub={pool:10000,spent:0};
+    pub.pool=Number(pub.pool);if(!isFinite(pub.pool)||pub.pool<10000)pub.pool=10000;
+    pub.spent=Number(pub.spent)||0;
+    var curSpent=pub.spent;
+    try{
+      var ws=jparse(jget(WSTATE,""),null);
+      var soloStr=(ws&&typeof ws.solo==="string")?ws.solo:null;
+      if(!soloStr){var cl=jparse(jget("moyu_local_cloud_v1",""),null);if(cl&&typeof cl.moyu_solo_v1==="string")soloStr=cl.moyu_solo_v1}
+      var so=soloStr?jparse(soloStr,null):null;
+      if(so&&typeof so.spent==="number"&&isFinite(so.spent)&&so.spent>=curSpent)curSpent=so.spent;
+    }catch(e){}
+    var prevSpent=pub.spent;
+    if(curSpent<=prevSpent)curSpent=prevSpent+100;
+    var gainedHundreds=Math.floor(curSpent/100)-Math.floor(prevSpent/100);
+    pub.pool+=gainedHundreds;pub.spent=curSpent;
+    for(var pi=0;pi<4;pi++)pts[pi]=Math.min(JPCAP[pi],(Number(pts[pi])||JPBASE[pi])+gainedHundreds);
+
+    // 每格权重表（10 项：BASE8 + fish + boss）
+    var bossOff=cool>0;
+    var focusIdx=Math.random()<FR/1e4?Math.floor(Math.random()*8):-1;
+    var w=[],add=bossOff?(B/100/8)/1e4:0; // 老板 0% 时普通各 +0.65 个百分点
+    for(var k=0;k<8;k++){
+      var p=O/1e4+add;
+      if(focusIdx>=0)p=k===focusIdx?(O+FE*7/8)/1e4+add:(O-FE/8)/1e4+add;
+      w.push(p);
+    }
+    w.push(F/1e4);w.push(bossOff?0:B/1e4);
+    var SYMS10=BASE8.concat([FISH,BOSS]);
+    function drawCell(){var r=Math.random(),a=0;for(var k=0;k<w.length;k++){a+=w[k];if(r<a)return SYMS10[k]}return SYMS10[7]}
+    var grid=[];for(var c=0;c<9;c++)grid[c]=drawCell();
+
+    // 奖池达标必出：按 JP1->JP2->JP3->ALL 顺序逐项开出
+    var due=-1;for(var d=0;d<4;d++){if(pts[d]>=JPCAP[d]){due=d;break}}
+    if(due>=0){
+      if(due===3){var s9=pick(BASE8);for(var a=0;a<9;a++)grid[a]=s9}
+      else{var row=ROWS[due===0?1:due===1?0:2];for(var t=0;t<3;t++)grid[row[t]]=FISH}
+      pts[due]=JPBASE[due];
+    }
+
+    // 按盘面判奖
+    var pay={coins:0,winningCells:[],winningLines:[],jackpotIndices:[],multipliers:[]};
+    var bonus=null;
+    function addLine(cells,jpIdx){
+      pay.winningLines.push(cells.slice());
+      for(var k=0;k<cells.length;k++)if(pay.winningCells.indexOf(cells[k])<0)pay.winningCells.push(cells[k]);
+      if(jpIdx!==undefined&&pay.jackpotIndices.indexOf(jpIdx)<0)pay.jackpotIndices.push(jpIdx);
+    }
+    if(allFish(CLEAR)){
+      // 一推到底：四角+中心全鱼，领公共奖池，不叠加 JP/水果轮/叠叠乐
+      pay.fullBoard=true;pay.gp=true;pay.coins=Math.floor(pub.pool);
+      pay.winningCells=CLEAR.slice();pay.winningLines=[CLEAR.slice()];pay.jackpotIndices=[3];
+      pub.pool=10000;
+    }else if(allFish(HAPPY)){
+      // 开心30S：五鱼十字，不叠加 JP1
+      pay.happy30=true;pay.winningCells=HAPPY.slice();pay.winningLines=[ROWS[1].slice(),[1,4,7]];
+    }else{
+      var lineTotal=0,bossHit=false,normalLines=0;
+      for(var r=0;r<3;r++){
+        var v=same(ROWS[r]);
+        if(v===FISH){addLine(ROWS[r],ROW_JP[r]);pts[ROW_PTS[r]]=JPBASE[ROW_PTS[r]]}
+        else if(v===BOSS){addLine(ROWS[r]);bossHit=true}
+        else if(v&&BASE8.indexOf(v)>=0){lineTotal+=cellScore(v);addLine(ROWS[r]);normalLines++}
+      }
+      for(var d2=0;d2<2;d2++){
+        var dv=same(DIAG[d2]);
+        if(dv===FISH){addLine(DIAG[d2]);bonus=d2===0?"fruit":"stack"}
+        else if(dv===BOSS){addLine(DIAG[d2]);bossHit=true}
+        else if(dv&&BASE8.indexOf(dv)>=0){lineTotal+=cellScore(dv)*2;addLine(DIAG[d2]);normalLines++}
+      }
+      var all9=same([0,1,2,3,4,5,6,7,8]);
+      if(all9&&BASE8.indexOf(all9)>=0){
+        // 同一种普通图案填满九格只领 ALL
+        pay.jackpotIndices=[3];pay.coins=0;pay.winningCells=[0,1,2,3,4,5,6,7,8];
+        pay.winningLines=ROWS.map(function(R){return R.slice()});bonus=null;pts[3]=JPBASE[3];
+      }else{
+        pay.coins=lineTotal;
+        // 老板查岗：若其他横排/普通线同时中奖，优先派奖免查岗
+        if(bossHit&&!pay.jackpotIndices.length&&!normalLines&&!bonus){pay.boss=true;cool=COOL}
+      }
+    }
+    if(cool>0)cool--;
+    try{jset("moyu_w_cool_v1",String(cool))}catch(e){}
+    try{jset("moyu_w_jppts_v1",JSON.stringify(pts))}catch(e){}
+    try{jset("moyu_public_pool_v1",JSON.stringify(pub))}catch(e){}
+    return reply({id:id,grid:grid,luck:{dry:0,first:0},bonus:bonus,pay:pay,publicPool:Math.floor(pub.pool)});
+  }
+
   function handle(url,init){
     var body={};try{body=JSON.parse(init.body||"{}")}catch(e){}
     var p=url.replace(/^https?:\/\/bz\.api\.cd2\.cn\/sbmyj\/play\//,"").replace(/^\//,"");
     window.__BACKEND_LOG__=window.__BACKEND_LOG__||[];
     window.__BACKEND_LOG__.push({ep:p,body:body});
     if(p==="session"){return reply({session:SESSION,expiresAt:EXPIRES});}
-    if(p==="notice"){return reply({notice:{title:"离线版",body:"本地离线模式",updatedAt:new Date().toISOString()}});}
+    if(p==="notice"){return reply({notice:{title:"摸鱼电玩城重大更新公告",body:"离线版本地运行，新增摸鱼赛马、带薪暴富机、下班转盘、摸鱼金、彩票与刮刮乐，全部离线可玩。游戏币为虚拟道具，仅供娱乐。",updatedAt:new Date().toISOString()}});}
     if(p==="open"){return reply({seat:hex32()});}
     if(p==="draw"){
       var id=body.id||hex32();
+      /* 仅第 10 张「电玩城」卡（sessionStorage.moyu_pusher_algo==="new"）走线上新版权重抽盘算法；
+       * 第 1 张「推币机」卡及默认全部保持下方原版权威算法，互不干扰。 */
+      var ALGO="old";try{ALGO=jget("moyu_pusher_algo","old")||"old"}catch(e){}
+      if(ALGO==="new")return weightedDraw(body,id);
       /* ===== 推币机难度：easy(简单/宽松) / normal(中等/原版权威) =====
-       * 读取资料设置里的难度标志 moyu_difficulty（默认 easy）。
-       *  - easy：宽松概率，JP 放大 2.5~4×、三连 base .05、每次中奖后重置 5~8 抽保底（更容易中奖）。
+       * 读取资料设置里的难度标志 moyu_difficulty（默认 normal=原版权威概率，完全对齐线上原版）。
+       *  - easy：宽松概率，仅当用户主动选择时启用（JP 放大 2.5~4×、三连 base .05、循环保底）。
        *  - normal：原版权威常量（chunk-5PQTEAVP.js / 官方玩法说明）：
        *        JP1/JP2/JP3/ALL = [6e-4,12e-5,3e-5,3e-5]；
        *        三连 base .035、step .0016、threshold 6、ceiling .3；
        *        首奖保底仅一次(first 归零后 seen=1，不再重置)。 */
-      var NORM=(function(){try{return localStorage.getItem("moyu_difficulty")==="normal"}catch(e){return false}})();
+      var NORM=(function(){try{return localStorage.getItem("moyu_difficulty")!=="easy"}catch(e){return true}})();
       var JPV=NORM?[6e-4,12e-5,3e-5,3e-5]:[.0015,.00045,.00012,.00003];
       var lineBase=NORM?.035:.05, lineStep=NORM?.0016:.02, lineThreshold=NORM?6:8, lineCeiling=.3;
       var JPBASE=[500,1000,2000,3000], JPME=[30,40,55,80];
@@ -432,23 +572,6 @@
               o.meta=syncOutfit(body.items["moyu_meta_v1"]); // 购买后立即与即玩 outfit 并集同步
             }
             wsave(o);
-            // 【钱包统一】游戏内 wallet/save 扣/派币后，把权威余额同步回本地云存档，
-            // 否则主大厅顶栏读 moyu_local_cloud_v1.moyu_solo_v1.balance 会停留在旧值，
-            // 出现「推币机里的币和大厅不一样」。以 o.balance（权威）为准覆盖。
-            try{
-              var _all=JSON.parse(jget("moyu_local_cloud_v1","{}"));
-              if(_all && typeof _all.moyu_solo_v1==="string"){
-                var _cs=JSON.parse(_all.moyu_solo_v1);
-                if(_cs && typeof _cs==="object"){
-                  _cs.balance=o.balance;
-                  if(typeof o.solo==="string"){
-                    try{var _ps=JSON.parse(o.solo);if(_ps&&typeof _ps.spent==="number")_cs.spent=_ps.spent;if(_ps&&typeof _ps.revision==="number")_cs.revision=_ps.revision;if(_ps&&_ps.progress)_cs.progress=_ps.progress;}catch(e2){}
-                  }
-                  _all.moyu_solo_v1=JSON.stringify(_cs);
-                  jset("moyu_local_cloud_v1",JSON.stringify(_all));
-                }
-              }
-            }catch(e3){}
           }catch(e){}
         }
         return reply({operation:body.operation,revision:(Number(body.revision)||o.revision)+1});

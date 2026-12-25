@@ -7,12 +7,58 @@
   var ME = 864e5; // 一天
   var CYCLE = 120000; // 离线体验开奖周期：2 分钟一期（原版每日 21:00）
   var LS = window.localStorage;
+  var WKEY = "moyu_wallet_state_v1", CKEY = "moyu_local_cloud_v1";
   function jget(fb) { try { var v = LS.getItem(KEY); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } }
   function jset(o) { try { LS.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function jparse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  /* ---------- 与大厅共享同一份摸鱼币钱包 ----------
+   * 大厅权威余额：moyu_wallet_state_v1.solo.balance（wallet/read -> walletItems），
+   * 顶栏与 SDK 云存档：moyu_local_cloud_v1.moyu_solo_v1.balance。
+   * 每次操作前从大厅读取最新余额，扣款/派奖后立即写回上述全部位置，
+   * 保证彩票、刮刮乐、推币机、矿场及大厅顶栏始终显示同一个数。 */
+  function walletBal() {
+    var w = jparse(LS.getItem(WKEY));
+    if (w && typeof w === "object") {
+      var s = jparse(typeof w.solo === "string" ? w.solo : null);
+      if (s && typeof s.balance === "number" && isFinite(s.balance)) return Math.max(0, Math.floor(s.balance));
+      if (typeof w.balance === "number" && isFinite(w.balance)) return Math.max(0, Math.floor(w.balance));
+    }
+    var c = jparse(LS.getItem(CKEY));
+    if (c && typeof c === "object") {
+      var cs = jparse(typeof c.moyu_solo_v1 === "string" ? c.moyu_solo_v1 : null);
+      if (cs && typeof cs.balance === "number" && isFinite(cs.balance)) return Math.max(0, Math.floor(cs.balance));
+    }
+    return 2000; // 大厅初始余额
+  }
+  function walletSet(nb) {
+    nb = Math.max(0, Math.floor(nb));
+    var w = jparse(LS.getItem(WKEY));
+    if (w && typeof w === "object") {
+      w.balance = nb;
+      if (typeof w.solo === "string") {
+        var s = jparse(w.solo);
+        if (s && typeof s === "object") { s.balance = nb; w.solo = JSON.stringify(s); }
+      }
+      try { LS.setItem(WKEY, JSON.stringify(w)); } catch (e) {}
+    }
+    var c = jparse(LS.getItem(CKEY)) || {};
+    var cs = typeof c.moyu_solo_v1 === "string" ? jparse(c.moyu_solo_v1) : null;
+    if (!cs || typeof cs !== "object") {
+      cs = { v: 2, slot: (w && w.slot) || "local", revision: (w && Number(w.revision)) || 1,
+        balance: nb, spent: 0, rewardClaimed: true, accessGranted: true };
+    } else cs.balance = nb;
+    c.moyu_solo_v1 = JSON.stringify(cs);
+    try { LS.setItem(CKEY, JSON.stringify(c)); } catch (e) {}
+  }
   function rid(n) { var a = new Uint8Array(n || 16); try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < a.length; i++) a[i] = Math.random() * 256 | 0; } return Array.from(a, function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
   function ri(n) { return Math.floor(Math.random() * n); }
   function pick(arr) { return arr[ri(arr.length)]; }
-  function sslots() { return Array.from({ length: 7 }, function () { return ri(10); }); }
+  // 七位全中概率严格 1 / 604,800：从 0~9 无放回抽 7 个不重复数字（10×9×8×7×6×5×4 种等概率排列）
+  function sslots() {
+    var a = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    for (var i = 9; i > 0; i--) { var j = ri(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a.slice(0, 7);
+  }
 
   // ===== 刮刮乐算法（与原版 _t 一致，v5 票面） =====
   var Ye = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
@@ -71,102 +117,79 @@
     for (var i = 0; i < table.length; i++) { r -= table[i][1]; if (r < 0) return table[i][0]; }
     return 0;
   }
-  // 可达奖金集合（用于把奖表目标裁剪到票面能精确构造的范围）
-  function reachable(price) {
-    if (price === 10 || price === 20) {
-      var set = {};
-      for (var c = 0; c <= 9; c++) for (var s = 0; s + c <= 9; s++) set[(c * 6 + s) * price] = 1;
-      return Object.keys(set).map(Number);
+  // 严格出票：直接按界面奖表权重抽目标奖金，再构造能被前端算奖算法精确复算为该值的票面
+  function others(t, ex) { var a = Vn[t].filter(function (x) { return x !== ex; }); return a.length ? a : Vn[t]; }
+  function rndOther(t, ex) { return pick(others(t, ex)); }
+  // 10 币档：In(mask).factor -> 具体 mask 预表（遍历 0..511，覆盖奖表全部 19 个目标）
+  var FACTOR_MASK = {};
+  (function () { for (var n = 0; n < 512; n++) { var f = In(n).factor; if (FACTOR_MASK[f] === undefined) FACTOR_MASK[f] = n; } })();
+  // 100 币档：默认行奖 [100,500,200,2000] 下全部可达组合（枚举 4^4 种每行火箭数）
+  var DEFAULT100 = [100, 500, 200, 2000], COMBOS100 = {};
+  (function () {
+    for (var a = 0; a < 4; a++) for (var b = 0; b < 4; b++) for (var c = 0; c < 4; c++) for (var d = 0; d < 4; d++) {
+      var p = DEFAULT100[0] * oe[a] + DEFAULT100[1] * oe[b] + DEFAULT100[2] * oe[c] + DEFAULT100[3] * oe[d];
+      if (COMBOS100[p] === undefined) COMBOS100[p] = [a, b, c, d];
     }
-    if (price === 50) {
-      var s2 = {};
-      for (var r = 0; r <= 12; r++) for (var h = 0; r + h <= 12; h++) s2[r * 100 + h * 50] = 1;
-      return Object.keys(s2).map(Number);
-    }
-    if (price === 100) {
-      var ra = [100, 500, 200, 2000], s3 = {};
-      (function rec(i, sum) { if (i === 4) { s3[sum] = 1; return; } [0, 1, 2, 5].forEach(function (m) { rec(i + 1, sum + ra[i] * m); }); })(0, 0);
-      return Object.keys(s3).map(Number);
-    }
-    var s4 = {};
-    for (var pc = 0; pc <= 5; pc++) for (var dg = 0; dg <= 1; dg++) s4[pc ? fe[pc] * (dg ? 2 : 1) : 0] = 1;
-    return Object.keys(s4).map(Number);
-  }
-  function nearest(arr, target) {
-    var best = arr[0];
-    for (var i = 1; i < arr.length; i++) if (Math.abs(arr[i] - target) < Math.abs(best - target)) best = arr[i];
-    return best;
-  }
+  })();
   function genNums(price) {
-    // 先按官方奖表抽目标，裁剪到票面可达奖金；再构造能被前端 _t 精确复算的票面
-    var target = nearest(reachable(price), drawOdds(ODDS[price]));
+    var target = drawOdds(ODDS[price]);
     var nums = { v: 5, targets: [], cells: [], amounts: [] };
-    var others = Vn[price];
-    function rndOther(ex) { var a = others.filter(function (x) { return x !== ex; }); return pick(a.length ? a : others); }
-    if (price === 10 || price === 20) {
-      var want = target / price, mask = 0;
-      if (want === 50) mask = 511;
-      else {
-        var left = want, lines = Ye.slice();
-        while (left >= 6 && lines.length) {
-          var ok = -1;
-          for (var li = 0; li < lines.length; li++) if (lines[li].every(function (i) { return !(mask & 1 << i); })) { ok = li; break; }
-          if (ok < 0) break;
-          lines.splice(ok, 1)[0].forEach(function (i) { mask |= 1 << i; }); left -= 6;
-        }
-        var free = Array.from({ length: 9 }, function (_, i) { return i; }).filter(function (i) { return !(mask & 1 << i); });
-        while (left > 0 && free.length) { var fi = ri(free.length); mask |= 1 << free.splice(fi, 1)[0]; left--; }
-      }
-      var cells9 = Array.from({ length: 9 }, function (_, i) { return (mask & 1 << i) ? (price === 10 ? "cat" : "seaCat") : rndOther(price === 10 ? "cat" : "seaCat"); });
-      if (price === 10) nums.cells = cells9;
-      else { // 20 档：pearl=20, seaCat=120，合法图案仅 fish/shell/seaCat/pearl
-        var cats = Math.floor(target / 120), pearls = Math.round((target - cats * 120) / 20);
-        if (cats + pearls > 12 || cats * 120 + pearls * 20 !== target) { cats = 0; pearls = target / 20; }
-        nums.cells = Array.from({ length: 12 }, function () { return pick(["fish", "shell"]); });
-        for (var i = 0; i < cats; i++) nums.cells[i] = "seaCat";
-        for (var j = cats; j < cats + pearls; j++) nums.cells[j] = "pearl";
-      }
+    if (price === 10) {
+      var mask = FACTOR_MASK[target / 10];
+      if (mask === undefined) throw new RangeError("10 档不可达目标: " + target);
+      nums.cells = Array.from({ length: 9 }, function (_, i) { return (mask & 1 << i) ? "cat" : rndOther(10, "cat"); });
+    } else if (price === 20) {
+      var T = target / 20, s = Math.floor(T / 6), p = T - 6 * s, cells = [];
+      for (var i = 0; i < s; i++) cells.push("seaCat");
+      for (var j = 0; j < p; j++) cells.push("pearl");
+      while (cells.length < 12) cells.push(pick(["fish", "shell"]));
+      nums.cells = cells;
     } else if (price === 50) {
-      var amts = [];
-      for (var k = 0; k < 12; k++) amts.push(pick([50, 100, 200, 500, 1000, 2000]));
-      var tg = [String(10 + ri(90)).padStart(2, "0"), String(10 + ri(90)).padStart(2, "0"), String(10 + ri(90)).padStart(2, "0")];
-      nums.targets = tg; nums.amounts = amts;
-      var cells = Array.from({ length: 12 }, function () { return rndOther("goldRabbit"); });
-      if (target >= 1000) {
-        // 金兔全盘：12 格金额和 = 目标（上限 10 万）
-        amts = Array(12).fill(50); var rest = target - 600;
-        for (var a = 0; a < 12 && rest > 0; a++) { var add = Math.min(rest, 8300); amts[a] += add; rest -= add; }
+      var tg = Array.from({ length: 3 }, function () { return String(10 + ri(90)).padStart(2, "0"); });
+      for (var g = tg.length; g < 3; g++) tg.push(String(10 + ri(90)).padStart(2, "0"));
+      nums.targets = tg.slice(0, 3);
+      var fill = ["fish", "lotus", "cloud", "pearl", "bell"];
+      if (target >= 1500) {
+        // 金兔全盘：12 格金额和 = 目标（上限 10 万），不含 rabbit 以避免叠加计分
+        var amts = Array(12).fill(50), rest = target - 600;
+        for (var a2 = 0; a2 < 12 && rest > 0; a2++) { var add = Math.min(rest, 8300); amts[a2] += add; rest -= add; }
         nums.amounts = amts;
-        nums.cells = Array(12).fill("rabbit"); nums.cells[ri(12)] = "goldRabbit";
+        nums.cells = Array.from({ length: 12 }, function () { return pick(fill); });
+        nums.cells[ri(12)] = "goldRabbit";
       } else {
-        var rcount = Math.floor(target / 100), hcount = (target - rcount * 100) / 50;
-        for (var b = 0; b < rcount; b++) cells[b] = "rabbit";
-        for (var c2 = 0; c2 < hcount; c2++) cells[rcount + c2] = tg[Math.min(2, c2)];
-        nums.cells = cells;
+        nums.amounts = Array(12).fill(50);
+        var r = Math.floor(target / 100), h = (target - 100 * r) / 50;
+        var c2 = Array.from({ length: 12 }, function () { return pick(fill); });
+        for (var b = 0; b < r; b++) c2[b] = "rabbit";
+        for (var k = 0; k < h; k++) c2[r + k] = tg[0];
+        nums.cells = c2;
       }
     } else if (price === 100) {
-      var ra = [100, 500, 200, 2000], left2 = target, cells4 = [], amts4 = [];
-      for (var r = 0; r < 4; r++) {
-        amts4.push(ra[r]);
-        var cnt = 0;
-        if (left2 >= ra[r] * 5) { cnt = 3; left2 -= ra[r] * 5; }
-        else if (left2 >= ra[r] * 2) { cnt = 2; left2 -= ra[r] * 2; }
-        else if (left2 >= ra[r]) { cnt = 1; left2 -= ra[r]; }
-        var row = [rndOther("rocket"), rndOther("rocket"), rndOther("rocket")];
-        for (var cc = 0; cc < cnt; cc++) row[cc] = "rocket";
-        cells4 = cells4.concat(row);
+      var combo = COMBOS100[target];
+      if (combo) {
+        nums.amounts = DEFAULT100.slice();
+        var c3 = [];
+        for (var row = 0; row < 4; row++) for (var cc = 0; cc < 3; cc++) c3.push(cc < combo[row] ? "rocket" : rndOther(100, "rocket"));
+        nums.cells = c3;
+      } else {
+        // 大奖 5万/10万/20万：4 行全 3 火箭并按原始行奖比例放大金额，5×Σamounts = target
+        var sum = target / 5;
+        var a0 = Math.round(sum * 100 / 2800), a1 = Math.round(sum * 500 / 2800), a2 = Math.round(sum * 200 / 2800);
+        nums.amounts = [a0, a1, a2, sum - a0 - a1 - a2];
+        nums.cells = Array(12).fill("rocket");
       }
-      nums.cells = cells4; nums.amounts = amts4;
     } else if (price === 1e3) {
       var pc = 0, dragon = false;
-      for (var p1 = 1; p1 <= 5; p1++) for (var dg = 0; dg <= 1; dg++) if (fe[p1] * (dg ? 2 : 1) === target) { pc = p1; dragon = !!dg; }
-      var cells5 = Array.from({ length: 15 }, function () { return rndOther("pearl"); });
-      for (var p2 = 0; p2 < pc; p2++) cells5[p2] = "pearl";
-      if (dragon) cells5[14] = "dragon";
-      nums.cells = cells5;
+      for (var p1 = 1; p1 <= 7; p1++) for (var dg = 0; dg <= 1; dg++) if (fe[p1] * (dg ? 2 : 1) === target) { pc = p1; dragon = !!dg; }
+      var fill3 = ["cloud", "fish", "lotus", "crown"];
+      var c4 = Array.from({ length: 15 }, function () { return pick(fill3); });
+      for (var p2 = 0; p2 < pc; p2++) c4[p2] = "pearl";
+      if (dragon) c4[14] = "dragon";
+      nums.cells = c4;
     }
-    // 最终以算法实算为准，保证票面与结算 100% 一致
+    // 票面与结算 100% 一致
     nums.prize = calc(price, nums).prize;
+    if (nums.prize !== target) throw new RangeError("票面复算与目标不符: " + target + " -> " + nums.prize);
     return nums;
   }
 
@@ -174,7 +197,7 @@
   function nowDue(now) { var d = new Date(now + 8 * 36e5); d.setUTCHours(21, 0, 0, 0); var t = d.getTime() - 8 * 36e5; if (t <= now) t += ME; return t; }
   function fresh() {
     var now = Date.now(), due = now + CYCLE;
-    return { balance: 20000, due: due, firstDue: due - CYCLE, pool: 50000, sold: 0, history: [], entries: [], announcements: { lottery: [], scratch: [] }, version: 1 };
+    return { balance: walletBal(), due: due, firstDue: due - CYCLE, pool: 50000, sold: 0, history: [], entries: [], announcements: { lottery: [], scratch: [] }, version: 1 };
   }
   var st = jget(null);
   if (!st || typeof st !== "object" || typeof st.balance !== "number") st = fresh();
@@ -182,29 +205,68 @@
   if (!Array.isArray(st.history)) st.history = [];
   if (!Array.isArray(st.entries)) st.entries = [];
   function save() { jset(st); }
+  // 每次读写前对齐大厅钱包；写入后立即同步回大厅钱包与顶栏云存档
+  function syncBalance() {
+    var w = walletBal();
+    if (st.balance !== w) { st.balance = w; save(); walletSet(w); }
+    return st.balance;
+  }
+  function commitBalance() { walletSet(st.balance); save(); }
 
-  // 开奖：到期后结算本期所有彩票票，推进期号
+  // 开奖：到期后按界面规则结算本期所有彩票票，推进期号
+  // 规则：票款全部进入奖池；普通奖按位置每红位 20/蓝位 40 并扣 10% 手续费；
+  //       基础大奖为计奖奖池的 50%；独中（全中注数 1 人）从第 2 注起每注再分可用余额的 2%（20 注封顶 38%）；
+  //       大奖先扣 10% 手续费再按注数分配，零头按余数从大到小补齐、同余数先购者优先；结余滚入下期。
   function drawIfDue() {
     var now = Date.now(), changed = false, guard = 0;
     while (st.due <= now && guard++ < 30) {
       var due = st.due, balls = sslots();
       var mine = st.entries.filter(function (e) { return e.version === 2 && e.due === due; });
-      var winners = 0;
+      var pool = st.pool + st.sold * 20; // 计奖奖池 = 上期滚入 + 本期票款
+      var winUnits = 0, ordinaryGross = 0, ordinaryFee = 0;
       mine.forEach(function (e) {
         var red = e.nums.slice(0, 6).filter(function (d, i) { return d === balls[i]; }).length;
         var blue = e.nums[6] === balls[6] ? 1 : 0;
         e.tier = red + blue;
-        if (e.tier === 7) {
-          winners++;
-          var share = Math.floor(st.pool * 0.5 / e.units);
-          e.prize = Math.ceil(share * 0.9); e.fee = Math.ceil(share / 10); e.closed = false;
-        } else if (e.tier > 0) {
-          var gross = (red * 20 + blue * 40) * e.units;
-          e.fee = Math.ceil(gross / 10); e.prize = gross - e.fee; e.closed = false;
+        if (e.tier === 7) winUnits += e.units;
+        else if (e.tier > 0) {
+          var g = (red * 20 + blue * 40) * e.units, f = Math.ceil(g / 10);
+          ordinaryGross += g; ordinaryFee += f;
+          e.fee = f; e.prize = g - f; e.closed = false;
         } else { e.prize = 0; e.fee = 0; e.closed = true; }
       });
-      st.history.push({ due: due, balls: balls, seed: rid(16), sold: st.sold, pool: st.pool, winningUnits: winners, jackpot: winners ? Math.floor(st.pool * 0.5) : 0, bonus: 0, ordinary: 0, fees: 0, advance: 0, carry: st.pool });
+      var base = Math.floor(pool * 0.5), bonus = 0, jackpotFee = 0;
+      if (winUnits > 0) {
+        // 可用余额 = 计奖奖池 - 基础大奖 - 全部普通奖，最低 0
+        var avail = Math.max(0, pool - base - ordinaryGross);
+        var rate = Math.min(38, Math.max(0, winUnits - 1) * 2); // le(u) = max(0,u-1)*2，20 注 = 38%
+        bonus = Math.floor(avail * rate / 100);
+        var gross = base + bonus;
+        jackpotFee = Math.ceil(gross / 10);
+        var net = gross - jackpotFee;
+        var winEntries = mine.filter(function (e) { return e.tier === 7; });
+        var order = [];
+        winEntries.forEach(function (e) { for (var u = 0; u < e.units; u++) order.push(e); }); // 先购者优先
+        var per = Math.floor(net / winUnits), rem = net - per * winUnits;
+        var extra = {};
+        for (var t = 0; t < rem; t++) extra[order[t].id] = (extra[order[t].id] || 0) + 1;
+        winEntries.forEach(function (e) {
+          var share = per * e.units + (extra[e.id] || 0);
+          e.prize = share;
+          e.fee = Math.ceil(gross * e.units / winUnits / 10);
+          e.closed = false;
+        });
+      }
+      var ordinaryNet = ordinaryGross - ordinaryFee, jackpotNet = winUnits ? base + bonus - jackpotFee : 0;
+      var advance = 0, payout = ordinaryNet + jackpotNet, carry = Math.max(0, pool - payout); // 手续费与零钱留在奖池滚入下期
+      if (ordinaryGross > pool - base) advance = ordinaryGross - (pool - base); // 普通奖不足由平台补足
+      st.history.push({
+        due: due, balls: balls, seed: rid(16), sold: st.sold, pool: pool, winningUnits: winUnits,
+        jackpot: winUnits ? base + bonus : 0, bonus: bonus, ordinary: ordinaryGross,
+        fees: ordinaryFee + jackpotFee, advance: advance, carry: carry
+      });
       if (st.history.length > 40) st.history.shift();
+      st.pool = carry;
       st.due = due + CYCLE;
       st.firstDue = st.firstDue || due;
       st.sold = 0;
@@ -213,7 +275,6 @@
     if (changed) save();
   }
   function snapshot() {
-    drawIfDue();
     return {
       balance: st.balance, now: Date.now(), due: st.due, firstDue: st.firstDue,
       pool: st.pool + st.sold * 20, sold: st.sold, history: st.history,
@@ -232,6 +293,7 @@
     request: async function (q) {
       q = q || { action: "state" };
       drawIfDue();
+      syncBalance();
       if (q.action === "state") return snapshot();
       if (q.action === "buy") {
         var count = Math.max(1, Math.min(20, +q.count || 1));
@@ -244,14 +306,14 @@
         if (st.balance - cost < 500) fail("余额不足，购票后须保留 500 摸鱼币", 400);
         st.balance -= cost; st.sold += count;
         st.entries.push({ id: q.id || rid(), due: st.due, version: 2, nums: q.pick.slice(), units: count, prize: 0, fee: 0, tier: null, closed: false });
-        save();
+        commitBalance();
         return snapshot();
       }
       if (q.action === "claim") {
         var total = 0;
         st.entries.forEach(function (e) { if (e.version === 2 && e.prize && !e.closed) { total += e.prize; e.closed = true; } });
         if (!total) fail("暂无可领取奖金", 400);
-        st.balance += total; save();
+        st.balance += total; commitBalance();
         return snapshot();
       }
       if (q.action === "scratch") {
@@ -261,7 +323,7 @@
         st.balance -= price;
         var nums = genNums(price);
         st.entries.push({ id: q.id || rid(), price: price, nums: nums, closed: false, prize: 0 });
-        save();
+        commitBalance();
         return snapshot();
       }
       if (q.action === "reveal") {
@@ -272,7 +334,7 @@
           entry.prize = prize; entry.closed = true;
           st.balance += prize;
           if (prize >= entry.price * 10) announce("scratch", { 10: "摸鱼大吉", 20: "深海摸鱼", 50: "锦鲤送福", 100: "星际摸鱼", 1e3: "金龙献瑞" }[entry.price], prize);
-          save();
+          commitBalance();
         }
         return snapshot();
       }

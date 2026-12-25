@@ -1,4 +1,4 @@
-/*! 本地 storage 适配层：为原版 daily-ui-2YZQLTKU.js 提供 daily() / getCloudStorage() 接口。
+/*! 本地 storage 适配层：为原版 daily-ui-NERBYMXF.js 提供 daily() / getCloudStorage() 接口。
  *  数据来自本地存档；严格遵守原版 T()/Ee()/Be() 校验规则。不改原版脚本一行。 */
 (function(){
   'use strict';
@@ -17,17 +17,17 @@
   function dayNum(ts){return Math.floor((ts+288e5)/864e5);}
   function safe(n){return Number.isSafeInteger(n)&&n>=0?n:0;}
 
-  // 钱包：与大顶栏/游戏完全同源，以 moyu_wallet_state_v1.balance（顶层）为权威（与 growth-storage.js 一致）
+  // 钱包：与主界面共用（与 growth-storage.js 保持一致）
   function readWallet(){
     var b=0;
-    try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(w&&typeof w.balance==='number')b=w.balance;if(w&&w.solo&&typeof w.solo.balance==='number')b=w.solo.balance;}catch(e){}
+    try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(w&&w.solo&&typeof w.solo.balance==='number')b=w.solo.balance;}catch(e){}
     try{var c=JSON.parse(localStorage.getItem(CLOUD)||'{}');var raw=c.moyu_solo_v1;var s=raw?(typeof raw==='string'?JSON.parse(raw):raw):null;if(s&&typeof s.balance==='number')b=s.balance;}catch(e){}
     return b;
   }
   function writeWallet(n){
     n=Math.max(0,Math.floor(n));
-    try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');w.balance=n;if(!w.solo)w.solo={};w.solo.balance=n;w.revision=(Number(w.revision)||0)+1;localStorage.setItem('moyu_wallet_state_v1',JSON.stringify(w));}catch(e){}
-    try{var c=JSON.parse(localStorage.getItem(CLOUD)||'{}');var raw=c.moyu_solo_v1;var s=raw?(typeof raw==='string'?JSON.parse(raw):raw):{};s.balance=n;s.revision=(Number(s.revision)||0)+1;c.moyu_solo_v1=JSON.stringify(s);localStorage.setItem(CLOUD,JSON.stringify(c));}catch(e){}
+    try{var w=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'{}');if(!w.solo)w.solo={};w.solo.balance=n;localStorage.setItem('moyu_wallet_state_v1',JSON.stringify(w));}catch(e){}
+    try{var c=JSON.parse(localStorage.getItem(CLOUD)||'{}');var raw=c.moyu_solo_v1;var s=raw?(typeof raw==='string'?JSON.parse(raw):raw):{};s.balance=n;c.moyu_solo_v1=JSON.stringify(s);localStorage.setItem(CLOUD,JSON.stringify(c));}catch(e){}
     try{var v=JSON.parse(localStorage.getItem('moyu_wallet_v2')||'{}');v.balance=n;localStorage.setItem('moyu_wallet_v2',JSON.stringify(v));}catch(e){}
     var el=document.getElementById('hall-balance');if(el)el.textContent=n.toLocaleString('en-US');
   }

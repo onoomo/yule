@@ -15,9 +15,25 @@ android {
         versionName = "1.0"
     }
 
+    // 固定签名：仓库内置 keystore，保证本地 / CI / 他人自构建产出的 APK
+    // 与已交付版本签名完全一致（SHA-1 d74606e7058029f564ae74a7fdb4a3c1d225c8f0），
+    // 从而支持直接覆盖安装、不丢存档。
+    signingConfigs {
+        create("fixed") {
+            storeFile = rootProject.file("../../../keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("fixed")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("fixed")
         }
     }
 
