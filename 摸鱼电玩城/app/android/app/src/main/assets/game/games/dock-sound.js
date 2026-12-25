@@ -3,7 +3,8 @@
 const CLIPS_URL = './arcade-clips-22c2890d2a4d.mp3';
 const MUSIC_URLS = {
   scratch: './theme-scratch-ec0098870a6c.mp3',
-  hall: './theme-hall-15c10aa28569.mp3'
+  hall: './theme-hall-15c10aa28569.mp3',
+  pusher: './theme-pusher-e1d3e4750da9.mp3'
 };
 const CUES = {
   welcome:[0,13581],
@@ -80,6 +81,7 @@ const SPECIAL = new Set(['shower','fullBoard','freeStart','bigWin','superWin','r
 let ctx = null, raw = null, musicSrc = null, musicGain = null;
 let theme = 'scratch', musicBufs = new Map();
 let muted = false, musicOn = true, effectsOn = true;
+let musicVol = 1, effectsVol = 1;
 let active = new Set(), decoded = new Map(), last = new Map();
 let rareSeq = 0, activeRare = null, duckTimer = null;
 
@@ -123,7 +125,7 @@ function setTheme(name) {
   if (!muted && musicOn) unlock();
   return theme;
 }
-function gainTarget() { return muted || !musicOn ? 0 : .31; }
+function gainTarget() { return muted || !musicOn ? 0 : .31 * musicVol; }
 function duck(seconds, val) {
   if (!ctx || !musicGain) return;
   const now = ctx.currentTime, g = musicGain.gain;
@@ -178,7 +180,7 @@ function play(name, scale = 1) {
   }
   return decode(name).then(buf => {
     if (!buf || muted || !effectsOn || (rare && seq !== rareSeq)) return false;
-    let vol = (VOL[name] ?? .82) * effectsOn * scale;
+    let vol = (VOL[name] ?? .82) * effectsOn * effectsVol * scale;
     if (isCargo && !rare && curPriority) vol = Math.min(vol, vol * .53);
     const item = node(buf, vol, name);
     if (rare) {
@@ -255,8 +257,15 @@ function bindUnlock() {
   window.addEventListener('keydown', fn, true);
 }
 bindUnlock();
+function setVolumes(music, effects) {
+  if (typeof music === 'number') {
+    musicVol = Math.max(0, Math.min(1, music));
+    if (musicGain && ctx) musicGain.gain.setTargetAtTime(gainTarget(), ctx.currentTime, .08);
+  }
+  if (typeof effects === 'number') effectsVol = Math.max(0, Math.min(1, effects));
+}
 export default { play, unlock, toggle, setMuted, isMuted: () => muted,
-  setMusic, setEffects, toggleMusic, toggleEffects, setTheme,
+  setMusic, setEffects, toggleMusic, toggleEffects, setTheme, setVolumes,
   theme: () => theme,
   isMusicOn: () => musicOn && !muted, isEffectsOn: () => effectsOn && !muted,
   clip: (name, gain) => play(name, gain ?? 1), THEME_SFX };

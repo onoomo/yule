@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#171235">
+<title>摸鱼电玩城</title>
+<link rel="stylesheet" href="./arcade-ui.css"/>
+</head>
+<body>
+<div class="cab" id="cab">
+  <div class="cab-rail cab-rail-l"></div>
+  <div class="cab-rail cab-rail-r"></div>
+  <div class="cab-inner">
+    <button type="button" class="back-btn" id="arcade-back" aria-label="返回"><span>‹</span> 返回</button>
+
+    <div class="desk-calendar">
+      <span id="cal-date">2026年12月25日</span>
+      <i></i><span id="cal-lunar">农历冬月十七</span>
+      <i></i><span class="cal-clock" id="cal-clock">15:49</span>
+      <i></i><span id="cal-week">星期五</span>
+    </div>
+
+    <div class="screen">
+      <div class="skyline"></div>
+      <div class="arm arm-l"></div>
+      <div class="arm arm-r"></div>
+      <div class="screen-rivets">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div class="board">
+        <div class="jp-row">
+          <span class="jp jp1">JP1<b id="jp1">500</b></span>
+          <span class="jp jp2">JP2<b id="jp2">1000</b></span>
+          <span class="jp jp3">JP3<b id="jp3">2000</b></span>
+          <span class="jp jpa">ALL<b id="jpa">3000</b></span>
+        </div>
+        <div class="board-main">
+          <div class="grid-box">
+            <div class="grid3x3" id="grid3x3"></div>
+            <div class="grid-foot" id="grid-foot"></div>
+          </div>
+          <div class="status-col">
+            <div class="st"><span>待落</span><b id="st-fall">0</b></div>
+            <div class="st"><span>应发</span><b id="st-due">0</b></div>
+            <div class="st hi"><span>加分</span><b id="st-bonus">0</b></div>
+            <div class="st"><span>清除</span><b id="st-clear">1</b></div>
+            <div class="st wait"><span>›› 1 ‹‹</span><b id="st-wait">待转</b></div>
+          </div>
+        </div>
+        <div class="spin-row">
+          <button type="button" class="spin-btn" id="spin-btn" aria-label="SPIN 开始转盘"><span>SPIN</span></button>
+        </div>
+        <div class="icon-row" id="icon-row"></div>
+      </div>
+      <div class="screen-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+
+    <div class="tray">
+      <div class="coin-layer coin-top"></div>
+      <div class="coin-stripe"></div>
+      <div class="coin-layer coin-pool"></div>
+    </div>
+
+    <div class="controls">
+      <button type="button" class="gear-btn" id="settings-btn" aria-label="打开设置">⚙</button>
+      <div class="balance-box">
+        <div><i class="coin-ico"></i><span>机器</span><b id="machine-bal">0</b></div>
+        <div><i class="coin-ico"></i><span>钱包</span><b id="wallet-bal">2000</b></div>
+      </div>
+      <button type="button" class="btn btn-out" id="cashout-btn">下<br>机</button>
+      <button type="button" class="btn btn-wiper" id="wiper-btn"><span id="wiper-ico">Ⅱ</span> 雨刷</button>
+      <button type="button" class="btn btn-insert" id="insert-btn"><i class="coin-ico big"></i>1星币<small>长按连投</small></button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-mask" id="settings-mask" hidden>
+  <section class="sheet" role="dialog" aria-label="电玩城设置">
+    <div class="sheet-head">
+      <div class="tabs" role="tablist">
+        <button type="button" data-tab="auto" class="on">连投设置</button>
+        <button type="button" data-tab="sound">声音设置</button>
+        <button type="button" data-tab="skin">皮肤</button>
+      </div>
+      <button type="button" class="close-btn" id="settings-close" aria-label="关闭设置">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="tab-pane" data-pane="auto">
+        <div class="pane-title">中奖暂停 <small>可多选</small><button type="button" class="sel-all" id="pause-all">全选</button></div>
+        <div class="opt-grid" id="pause-grid"></div>
+        <hr>
+        <div class="pane-title">派奖期间暂停投币</div>
+        <p class="pane-note">发完后自动续投，剩余次数保留</p>
+      </div>
+      <div class="tab-pane" data-pane="sound" hidden>
+        <div class="sound-row"><span>🔊 游戏声音</span><button type="button" class="switch on" id="snd-master" aria-pressed="true"><i></i></button></div>
+        <hr>
+        <div class="sound-row"><span>🎵 背景音乐</span><b id="music-val">100%</b></div>
+        <input type="range" id="music-range" min="0" max="100" value="100" aria-label="背景音乐音量">
+        <div class="sound-row"><span>📊 声音特效</span><b id="sfx-val">100%</b></div>
+        <input type="range" id="sfx-range" min="0" max="100" value="100" aria-label="声音特效音量">
+      </div>
+      <div class="tab-pane" data-pane="skin" hidden>
+        <div class="skin-head">
+          <div class="skin-tabs"><button type="button" class="on" data-kind="machine">推币机皮肤</button><button type="button" data-kind="coin">金币皮肤</button></div>
+          <span class="wallet-pill"><i class="coin-ico"></i><b id="skin-bal">0</b></span>
+        </div>
+        <div class="rarity-tabs" id="rarity-tabs">
+          <button type="button" class="on" data-rarity="0">普通</button><button type="button" data-rarity="1">精英</button>
+          <button type="button" data-rarity="2">稀有</button><button type="button" data-rarity="3">传说</button><button type="button" data-rarity="4">神话</button>
+        </div>
+        <div class="skin-list" id="skin-list"></div>
+        <p class="skin-rent">经典涂装 · 月租 30 天 <button type="button" id="skin-reset">还原默认</button></p>
+        <div class="skin-actions"><button type="button" id="skin-try">试穿</button><button type="button" id="skin-rent-btn" class="primary">租用 30 天并穿戴</button></div>
+        <p class="skin-note" id="skin-note">保留 500 星币后可用 · 当前 霓虹电玩城</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="../assets/local-backend.js"></script>
+<script type="module" src="./arcade-boot.js"></script>
+</body>
+</html>
