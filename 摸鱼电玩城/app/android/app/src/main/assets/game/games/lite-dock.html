@@ -133,9 +133,6 @@ button.cw-stand{cursor:pointer;padding:0;color:var(--light);border-style:solid}
 .play-bar .play-cup svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .play-bar .play-cup svg path[fill]{fill:#ffca3c}
 .dock-toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#123a35f2;border:1px solid #7dffeb;color:#d9fff6;padding:10px 18px;border-radius:12px;font-weight:800;z-index:999;animation:toast-in .25s ease-out;max-width:90vw;text-align:center}
-#lite-bootmask{position:fixed;inset:0;z-index:2147481000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 45%,#1c2359,#0f1236 72%);color:#ffd36a;font:800 17px/1.5 system-ui,sans-serif;transition:opacity .25s}
-#lite-bootmask .spin{width:42px;height:42px;border-radius:50%;border:3px solid #ffd36a44;border-top-color:#ffd36a;animation:lite-spin .8s linear infinite}
-@keyframes lite-spin{to{transform:rotate(360deg)}}
 @keyframes toast-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes pop-in{0%{opacity:0;transform:scale(.86)}100%{opacity:1;transform:scale(1)}}
 .wh-backdrop{position:fixed;inset:0;z-index:190;display:flex;align-items:center;justify-content:center;padding:14px;background:#030625db;backdrop-filter:blur(4px);overflow-y:auto}
@@ -191,9 +188,25 @@ button.cw-stand{cursor:pointer;padding:0;color:var(--light);border-style:solid}
     </div>
   </div>
 </div>
-<script>
-(function(){var m=document.createElement('div');m.id='lite-bootmask';m.innerHTML='<div class="spin"></div><div>集装箱寻宝</div>';(document.body||document.documentElement).appendChild(m);})();
-</script>
+<dialog id="game-loading" aria-labelledby="loading-title">
+  <div class="boot-art" aria-hidden="true">
+    <svg viewBox="0 0 112 85" width="112" height="85" xmlns="http://www.w3.org/2000/svg">
+      <path d="M2 30h10M100 15h9M4 69h10M97 63h9M7 25v10M104.5 10v10M9 64v10M101 58v10" stroke="#86fff4" stroke-width="3" stroke-linecap="round"/>
+      <g stroke="#151837" stroke-width="3" stroke-linejoin="round">
+       <path fill="#6794d6" d="M24 22h65v38L77 72H35L24 60Z"/>
+       <rect x="20" y="9" width="72" height="53" rx="13" fill="#fff2cd"/>
+       <rect x="27" y="15" width="58" height="36" rx="9" fill="#3cd8db"/>
+       <path d="m31 38 21-21h9L34 45Z" fill="#fff" opacity=".35" stroke="none"/>
+       <path d="M43 27v5m26-5v5M51 36q5 6 10 0" stroke-width="4" stroke-linecap="round" fill="none"/>
+       <path d="M38 72h36l5 7H33Z" fill="#ffbf42"/>
+       <path d="M73 57h5" stroke="#e76a3c" stroke-linecap="round"/>
+      </g>
+    </svg></div>
+  <h2 id="loading-title">集装箱寻宝</h2>
+  <div class="boot-readout"><span role="status">正在加载</span><b>4%</b></div>
+  <div class="boot-track" role="progressbar" aria-label="加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4"><i style="width:4%"></i></div>
+  <button type="button" hidden>返回大厅</button>
+</dialog>
 <script type="module" src="./dock-boot.js"></script>
 </body>
 </html>

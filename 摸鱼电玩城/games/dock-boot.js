@@ -173,8 +173,8 @@ function soundBtn() {
 }
 var SVG_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
 var SVG_CUP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5H2q0 7 6 7m11-7h3q0 7-6 7M12 15v4m-4 1h8"/><path d="M6 3h12c0 9-3 12-6 12S6 12 6 3Z" fill="#ffca3c"/></svg>';
-var SVG_MUSIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17V6l11-2v11M9 9l11-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/></svg>';
-var SVG_EFFECT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/></svg>';
+var SVG_MUSIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17V6l11-2v11M9 9l11-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/><path class="muted" d="M3 3l18 18"/></svg>';
+var SVG_EFFECT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/><path class="muted" d="M3 3l18 18"/></svg>';
 var SVG_HELP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.6 2.6 0 1 1 4.2 2.1c-1 .7-1.7 1.2-1.7 2.4M12 17h.01"/></svg>';
 var SVG_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12v8H6zM9 12V8a4 4 0 0 1 8 0M12 15v2"/></svg>';
 function initBar() {
@@ -1196,8 +1196,51 @@ function doSettle(sellIds) {
   box.sell = sellIds.slice(); box.settled = true; confirmSale = false;
   jset(state); render(); sfx(earned ? 'coins' : 'stamp');
 }
-initBar();
-render();
-if (state.box && !state.box.settled && state.box.found.length < CELLS) startBoxScan(false);
-var mask = document.getElementById('lite-bootmask');
-if (mask) { mask.style.opacity = '0'; setTimeout(function () { if (mask.parentNode) mask.remove(); }, 220); }
+// 在线同款 game-loading 进度遮罩（4%→100%，30 秒超时重试）
+var loading = document.getElementById('game-loading');
+var lstep = -1, lclosed = false, ltimeout;
+function bootStep(pct, text) {
+  if (lclosed || !loading || pct <= lstep) return;
+  lstep = pct;
+  var track = loading.querySelector('.boot-track');
+  track.setAttribute('aria-valuenow', String(pct));
+  track.firstElementChild.style.width = pct + '%';
+  loading.querySelector('b').textContent = pct + '%';
+  loading.querySelector('[role="status"]').textContent = text;
+}
+if (loading) {
+  var lbtn = loading.querySelector('button');
+  lbtn.onclick = function () { location.reload(); };
+  loading.addEventListener('cancel', function (e) { e.preventDefault(); location.reload(); });
+  ltimeout = setTimeout(function () {
+    if (!lclosed) {
+      loading.querySelector('[role="status"]').textContent = '加载超时，请重新进入。';
+      lbtn.hidden = false;
+    }
+  }, 30000);
+  bootStep(4, '正在加载');
+  loading.showModal();
+}
+function bootReady() {
+  bootStep(28, '准备画面和存档');
+  var srcs = ITEMS_IMG.concat(DOCK_IMG);
+  Promise.all(srcs.map(function (src) {
+    return new Promise(function (res) {
+      var im = new Image();
+      im.onload = im.onerror = res;
+      im.src = src;
+    });
+  })).then(function () {
+    bootStep(52, '准备画面');
+    bootStep(76, '同步游戏进度');
+    bootStep(91, '绘制游戏画面');
+    initBar();
+    render();
+    if (state.box && !state.box.settled && state.box.found.length < CELLS) startBoxScan(false);
+    bootStep(100, '准备就绪');
+    clearTimeout(ltimeout);
+    lclosed = true;
+    if (loading && loading.open) loading.close();
+  });
+}
+bootReady();
