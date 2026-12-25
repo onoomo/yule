@@ -207,9 +207,21 @@ function gradeBadge(it) {
 function cardArt(it) {
   return '<span class="cargo-art" style="' + artStyle(it) + '"></span>';
 }
+function quickGroups() {
+  return [0, 1, 2].filter(function (g) { return whGrade < 0 || whGrade === g; }).map(function (g) {
+    var list = state.store.filter(function (x) {
+      return x.grade === g && !x.displayed && (whTheme === -2 || x.theme === whTheme);
+    });
+    return { grade: g, qty: list.length, value: list.reduce(function (a, b) { return a + b.value; }, 0) };
+  });
+}
 function renderSlot(it, pos) {
   if (!it) return '<div class="cw-stand cw-vacant" aria-label="空展示位 ' + (pos + 1) + '"><span>0' + (pos + 1) + '</span></div>';
-  return '<button type="button" class="cw-stand" data-grade="' + it.grade + '" data-remove="' + state.store.indexOf(it) + '" title="' + it.name + ' · ' + fmt(it.value) + ' 币，点击撤下">'
+  var desc = THEMES[it.theme] + ' · ' + GRADES[it.grade] + ' · ' + it.name;
+  var sortable = displayedItems().length > 1;
+  return '<button type="button" class="cw-stand" data-grade="' + it.grade + '" data-remove="' + state.store.indexOf(it) + '"'
+    + ' aria-label="第 ' + (pos + 1) + ' 位，' + desc + '，' + (sortable ? '方向键排序，' : '') + '点击撤下"'
+    + ' title="' + desc + ' · ' + (sortable ? '拖动排序，' : '') + '点击撤下">'
     + gradeBadge(it)
     + cardArt(it)
     + '<span class="cw-plaque">' + it.name + '</span>'
@@ -261,17 +273,18 @@ function renderConfirm() {
       + '<strong>' + it.name + '</strong><b><i class="coin" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc83d 55%,#e08a1e);vertical-align:-2px"></i> 到账 ' + fmt(it.value) + ' 星币</b></div></div>'
       + '<p>出售后将' + (it.displayed ? '从展示柜和' : '') + '仓库移除，无法找回。' + (it.grade === 5 ? '<br>图鉴会保留解锁记录。' : '') + '</p>';
   } else {
-    var grades = [0, 1, 2];
+    var groups = quickGroups();
+    var pages = Math.max(1, Math.ceil(warehouseList().length / PAGE_SIZE));
+    var scope = (whTheme === -2 ? '全部主题' : THEMES[whTheme])
+      + (pages > 1 ? ' · 含全部 ' + pages + ' 页' : '')
+      + ' · ' + (whGrade < 0 ? '勾选要卖的品质' : GRADES[whGrade]);
     h += '<h3>' + ICON_STAR + '快捷出售</h3>'
-      + '<p>自动保留稀有、传说、闪卡和展示中的藏品。出售无法找回。</p>'
-      + '<div class="wh-batch">' + grades.map(function (g) {
-          var list = state.store.filter(function (x, i) {
-            return x.grade === g && !x.displayed && (whTheme === -2 || x.theme === whTheme);
-          });
-          var sum = list.reduce(function (a, b) { return a + b.value; }, 0);
-          return '<button type="button" data-toggle-grade="' + g + '" aria-pressed="' + !!confirm.grades[g] + '" ' + (list.length ? '' : 'disabled') + ' data-grade="' + g + '">'
-            + ICON_CHECK + GRADES[g] + '<span>' + list.length + ' 件</span><strong>' + fmt(sum) + '</strong></button>';
-        }).join('') + '</div><div class="wh-total" id="wh-total"></div>';
+      + '<div class="cw-scope">' + scope + '</div>'
+      + '<div class="wh-batch" role="group" aria-label="勾选要出售的品质">' + groups.map(function (grp) {
+          return '<button type="button" data-toggle-grade="' + grp.grade + '" aria-pressed="' + !!confirm.grades[grp.grade] + '" ' + (grp.qty ? '' : 'disabled') + ' data-grade="' + grp.grade + '">'
+            + ICON_CHECK + GRADES[grp.grade] + '<span>' + grp.qty + ' 件</span><strong><i class="currency star" aria-hidden="true"></i>' + fmt(grp.value) + '</strong></button>';
+        }).join('') + '</div><div class="wh-total" id="wh-total"></div>'
+      + '<p>自动保留金色、大红、闪卡和展示中的藏品。<br>出售后无法找回。</p>';
   }
   h += '<div class="wh-keys"><button type="button" id="wh-cancel">取消</button><button type="button" class="wh-confirm" id="wh-confirm">确认出售</button></div></div></div>';
   return h;
@@ -959,6 +972,7 @@ function updateQuickTotal() {
   state.store.forEach(function (it, i) {
     if (it.displayed || !confirm.grades[it.grade]) return;
     if (whTheme !== -2 && it.theme !== whTheme) return;
+    if (whGrade >= 0 && it.grade !== whGrade) return;
     cnt++; sum += it.value;
   });
   el.innerHTML = '已选 ' + cnt + ' 件<strong>+' + fmt(sum) + ' 星币</strong>';
@@ -1026,7 +1040,16 @@ function bindWarehouse() {
   if (clr) clr.onclick = function () { whGrade = -1; whTheme = -2; whPage = 0; render(); };
   var quick = document.getElementById('wh-quick');
   if (quick) quick.onclick = function () {
-    sfx('tap'); confirm = { kind: 'quick', grades: { 0: true, 1: true, 2: true } };
+    var groups = quickGroups();
+    if (!groups.some(function (g) { return g.qty; })) {
+      sfx('tap');
+      toast(whGrade >= 3 ? '金色、大红和闪卡请逐件出售。' : '当前筛选下没有可快捷出售的绿、蓝、紫藏品。展示中的藏品已保留。');
+      return;
+    }
+    sfx('tap');
+    var grades = {};
+    groups.forEach(function (g) { grades[g.grade] = g.qty > 0; });
+    confirm = { kind: 'quick', grades: grades };
     detailIdx = -1; render();
   };
   var dc = document.getElementById('wh-detail-close');
@@ -1054,7 +1077,8 @@ function bindWarehouse() {
     if (confirm.kind === 'single') { var i = confirm.idx; confirm = null; sellOne(i); render(); return; }
     var cnt = 0, sum = 0;
     state.store = state.store.filter(function (it) {
-      if (it.displayed || !confirm.grades[it.grade] || (whTheme !== -2 && it.theme !== whTheme)) return true;
+      if (it.displayed || !confirm.grades[it.grade] || (whTheme !== -2 && it.theme !== whTheme)
+        || (whGrade >= 0 && it.grade !== whGrade)) return true;
       cnt++; sum += it.value; return false;
     });
     confirm = null; jset(state); walletSet(walletBal() + sum);
