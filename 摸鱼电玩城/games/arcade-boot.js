@@ -54,8 +54,30 @@ var paused = {};
 try { (jparse(jget('moyu_arcade_pause_v1', '{}')) || {}); } catch (e) {}
 paused = jparse(jget('moyu_arcade_pause_v1', '{}'), {}) || {};
 var sndCfg = jparse(jget('moyu_arcade_sound_v1', 'null'), null) || { master: true, music: 100, sfx: 100 };
-var skinCfg = jparse(jget('moyu_arcade_skin_v1', 'null'), null) || { machine: 'default', coin: 'default', until: 0 };
+var SK = window.ArcadeSkins;
+var SKIN_KEY = 'moyu_arcade_skin_v2';
+var skinCfg = jparse(jget(SKIN_KEY, 'null'), null);
+if (!skinCfg || typeof skinCfg !== 'object' || !skinCfg.leases) {
+  var oldCfg = jparse(jget('moyu_arcade_skin_v1', 'null'), null) || {};
+  var legacy = { watermelon: 'melon', default: 'cream' };
+  var oldM = legacy[oldCfg.machine] || (oldCfg.machine === 'default' ? 'cream' : oldCfg.machine);
+  skinCfg = {
+    machine: SK.byId(SK.MACHINE, oldM).id,
+    coin: 'silver',
+    leases: { machine: { id: SK.byId(SK.MACHINE, oldM).id, until: oldCfg.until || 0 }, coin: { id: 'silver', until: 0 } }
+  };
+  jset(SKIN_KEY, JSON.stringify(skinCfg));
+}
 var trySkin = null;
+function saveSkin() { jset(SKIN_KEY, JSON.stringify(skinCfg)); }
+function effectiveId(kind) {
+  var lease = skinCfg.leases && skinCfg.leases[kind];
+  var id = kind === 'machine' ? skinCfg.machine : skinCfg.coin;
+  if (!lease || lease.id !== id || !(lease.until > Date.now())) {
+    return kind === 'machine' ? 'cream' : 'silver';
+  }
+  return id;
+}
 
 function syncSound() {
   sound.setMuted(!sndCfg.master);
@@ -114,10 +136,22 @@ function msg(text) {
 }
 
 function applySkin() {
-  var cur = trySkin || (skinCfg.until > Date.now() ? skinCfg.machine : 'default');
-  $('cab').dataset.skin = cur === 'default' ? 'mint' : cur;
-  $('cab').dataset.coin = skinCfg.coin === 'default' ? 'gold' : skinCfg.coin;
-  var name = { default: '霓虹电玩城', mint: '薄荷汽水', watermelon: '西瓜放假', sakura: '樱花假期' }[cur] || '霓虹电玩城';
+  var m = effectiveId('machine'), c = effectiveId('coin');
+  if (m !== skinCfg.machine) { skinCfg.machine = m; saveSkin(); }
+  if (c !== skinCfg.coin) { skinCfg.coin = c; saveSkin(); }
+  var shownM = (trySkin && trySkin.machine) || m;
+  var shownC = (trySkin && trySkin.coin) || c;
+  var cab = $('cab');
+  cab.dataset.skin = shownM;
+  cab.dataset.coin = shownC;
+  var ms = SK.byId(SK.MACHINE, shownM);
+  cab.dataset.fx = ms.tier >= 4 ? 'particle' : (ms.tier === 3 ? 'flow' : '');
+  if (shownC === 'silver') cab.style.removeProperty('--coin-img');
+  else {
+    var coinSvg = SK.coinPreview(shownC);
+    cab.style.setProperty('--coin-img', 'url("data:image/svg+xml,' + encodeURIComponent(coinSvg) + '")');
+  }
+  var name = SK.byId(SK.MACHINE, m).title;
   $('skin-note').textContent = '保留 500 星币后可用 · 当前 ' + name;
 }
 
@@ -250,24 +284,65 @@ function renderSoundPane() {
   $('music-range').style.background = 'linear-gradient(90deg,#25cfb1 ' + sndCfg.music + '%,#d6e3e4 ' + sndCfg.music + '%)';
   $('sfx-range').style.background = 'linear-gradient(90deg,#25cfb1 ' + sndCfg.sfx + '%,#d6e3e4 ' + sndCfg.sfx + '%)';
 }
-var SKINS = [
-  { id: 'mint', name: '薄荷汽水', rarity: 0, price: 1000 },
-  { id: 'watermelon', name: '西瓜放假', rarity: 0, price: 1000 },
-  { id: 'sakura', name: '樱花假期', rarity: 0, price: 1000 }
-];
-var curSkin = 'mint', curCoinKind = 'machine';
+var curKind = 'machine', curTier = 0, curIndex = 1;
+function skinListOf(kind) { return kind === 'machine' ? SK.MACHINE : SK.COIN; }
+function selectSkin(kind, tier, index) {
+  curKind = kind;
+  curTier = Math.max(0, Math.min(4, tier));
+  var list = skinListOf(kind);
+  var worn = kind === 'machine' ? effectiveId('machine') : effectiveId('coin');
+  var wi = list.findIndex(function (x) { return x.id === worn; });
+  curIndex = (index !== undefined) ? index : (wi >= 0 && list[wi].tier === curTier ? wi : curTier * 3 + 1);
+  if (!list[curIndex]) curIndex = curTier * 3 + 1;
+}
+function skinOwned(kind, sk) {
+  var lease = skinCfg.leases && skinCfg.leases[kind];
+  return !!(lease && lease.id === sk.id && lease.until > Date.now());
+}
 function renderSkins() {
-  $('skin-list').innerHTML = SKINS.map(function (s) {
-    return '<div class="skin-card' + (s.id === curSkin ? ' on' : '') + '" data-id="' + s.id + '">'
-      + '<div class="prev"><div class="mini-cab"></div></div><b>' + s.name + '</b><span>🪙 1,000 / 月</span></div>';
+  var list = skinListOf(curKind);
+  var items = SK.byTier(list, curTier);
+  var worn = curKind === 'machine' ? effectiveId('machine') : effectiveId('coin');
+  $('skin-list').innerHTML = items.map(function (sk) {
+    var idx = list.indexOf(sk);
+    var owned = skinOwned(curKind, sk);
+    var on = idx === curIndex;
+    var preview = curKind === 'machine' ? SK.machinePreview(sk.id) : SK.coinPreview(sk.id);
+    var label = owned ? (worn === sk.id ? '穿戴中' : '已拥有') : '🪙 ' + fmt(sk.price) + ' / 月';
+    return '<div class="skin-card' + (on ? ' on' : '') + (owned ? ' owned' : '') + '" data-id="' + sk.id + '" data-index="' + idx + '" data-tier="' + sk.tier + '">'
+      + (sk.tier >= 3 ? '<span class="tag">特效</span>' : '')
+      + '<div class="prev">' + preview + '</div><b>' + sk.title + '</b><span>' + label + '</span></div>';
   }).join('');
   $('skin-list').querySelectorAll('.skin-card').forEach(function (el) {
-    el.onclick = function () { curSkin = el.dataset.id; renderSkins(); sound.play('tap'); };
+    el.onclick = function () { curIndex = Number(el.dataset.index); renderSkins(); sound.play('tap'); };
   });
+  var chosen = list[curIndex] || items[0];
+  var desc = SK.FX_DESC[chosen.id] || SK.TIER_DESC[Math.max(0, chosen.tier)] || '原装外观';
+  var lease = skinCfg.leases && skinCfg.leases[curKind];
+  var leaseTxt = (lease && lease.id === chosen.id && lease.until > Date.now())
+    ? '北京时间 ' + new Date(lease.until).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' 到期'
+    : desc + ' · 月租 30 天';
+  $('skin-lease-txt').textContent = leaseTxt;
+  var isWorn = chosen.id === worn;
+  $('skin-try').disabled = isWorn;
+  $('skin-rent-btn').textContent = isWorn ? '当前已穿戴' : (skinOwned(curKind, chosen) ? '立即换装' : '租用 30 天并穿戴');
+  $('skin-rent-btn').disabled = isWorn;
+  $('settings-mask').querySelectorAll('.rarity-tabs button').forEach(function (b) {
+    b.classList.toggle('on', Number(b.dataset.rarity) === curTier);
+  });
+  $('settings-mask').querySelectorAll('.skin-tabs button').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.kind === curKind);
+  });
+}
+function syncSkinTabs() {
+  var worn = curKind === 'machine' ? effectiveId('machine') : effectiveId('coin');
+  var wi = skinListOf(curKind).findIndex(function (x) { return x.id === worn; });
+  selectSkin(curKind, wi >= 0 ? Math.max(0, skinListOf(curKind)[wi].tier) : 0, curIndex);
+  renderSkins();
 }
 function openSettings(tab) {
   $('settings-mask').hidden = false;
-  renderBal(); renderPauseOpts(); renderSoundPane(); renderSkins();
+  renderBal(); renderPauseOpts(); renderSoundPane(); syncSkinTabs();
   switchTab(tab || 'auto');
   sound.play('tap');
 }
@@ -308,32 +383,44 @@ $('snd-master').onclick = function () {
 });
 $('settings-mask').querySelectorAll('.skin-tabs button').forEach(function (b) {
   b.onclick = function () {
-    curCoinKind = b.dataset.kind; sound.play('tap');
-    $('settings-mask').querySelectorAll('.skin-tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
-    renderSkins();
+    var worn = b.dataset.kind === 'machine' ? effectiveId('machine') : effectiveId('coin');
+    var wi = skinListOf(b.dataset.kind).findIndex(function (x) { return x.id === worn; });
+    selectSkin(b.dataset.kind, wi >= 0 ? Math.max(0, skinListOf(b.dataset.kind)[wi].tier) : 0);
+    sound.play('tap'); renderSkins();
   };
 });
 $('settings-mask').querySelectorAll('.rarity-tabs button').forEach(function (b) {
   b.onclick = function () {
-    sound.play('tap');
-    $('settings-mask').querySelectorAll('.rarity-tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    var tier = Number(b.dataset.rarity);
+    selectSkin(curKind, tier, tier * 3 + 1);
+    sound.play('tap'); renderSkins();
   };
 });
-$('skin-try').onclick = function () { trySkin = curSkin; applySkin(); sound.play('tap'); msg('试穿 ' + curSkin); };
+$('skin-try').onclick = function () {
+  var sk = skinListOf(curKind)[curIndex];
+  if (!sk) return;
+  trySkin = trySkin || {};
+  trySkin[curKind] = sk.id;
+  applySkin(); sound.play('tap'); msg('试穿中');
+};
 $('skin-rent-btn').onclick = function () {
-  if (curCoinKind === 'coin') {
-    skinCfg.coin = skinCfg.coin === 'gold' ? 'silver' : 'gold';
-    jset('moyu_arcade_skin_v1', JSON.stringify(skinCfg)); applySkin(); sound.play('unlock'); return;
+  var sk = skinListOf(curKind)[curIndex];
+  if (!sk) return;
+  var owned = skinOwned(curKind, sk);
+  if (!owned) {
+    if (walletBal() - sk.price < 500) { msg('需保留 500 星币'); return; }
+    walletSet(walletBal() - sk.price);
+    skinCfg.leases[curKind] = { id: sk.id, until: Date.now() + 30 * 86400000 };
   }
-  if (walletBal() - 1000 < 500) { msg('需保留 500 星币'); return; }
-  walletSet(walletBal() - 1000);
-  skinCfg.machine = curSkin; skinCfg.until = Date.now() + 30 * 86400000;
-  trySkin = null; jset('moyu_arcade_skin_v1', JSON.stringify(skinCfg));
-  applySkin(); renderBal(); sound.play('unlock'); msg('已租用并穿戴');
+  skinCfg[curKind] = sk.id;
+  if (trySkin) delete trySkin[curKind];
+  saveSkin(); applySkin(); renderBal(); renderSkins();
+  sound.play('unlock'); msg(owned ? '已换装' : '已租用并穿戴');
 };
 $('skin-reset').onclick = function () {
-  skinCfg.machine = 'default'; skinCfg.coin = 'default'; skinCfg.until = 0; trySkin = null;
-  jset('moyu_arcade_skin_v1', JSON.stringify(skinCfg)); applySkin(); sound.play('tap');
+  skinCfg.machine = 'cream'; skinCfg.coin = 'silver';
+  skinCfg.leases = { machine: { id: 'cream', until: 0 }, coin: { id: 'silver', until: 0 } };
+  trySkin = null; saveSkin(); applySkin(); renderBal(); renderSkins(); sound.play('tap'); msg('已还原默认');
 };
 
 renderFoot(); renderGrid(); renderBal(); renderJP(); applySkin(); updateCalendar();
