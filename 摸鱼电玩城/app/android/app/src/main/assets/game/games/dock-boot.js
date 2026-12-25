@@ -137,7 +137,7 @@ if (typeof state.theme !== 'number' || state.theme < 0 || state.theme > 4) state
 })();
 
 var whOpen = false, whGrade = -1, whTheme = -2, whPage = 0, whMenu = false;
-var detailIdx = -1, confirm = null, rare = null;
+var detailIdx = -1, confirm = null, confirmSale = false, rare = null;
 var root = document.getElementById('dock-root');
 
 function sfx(name, gain) { try { SFX.play(name, gain); } catch (e) {} }
@@ -334,16 +334,68 @@ function renderDock() {
           if (!isFound) return '<button type="button" class="cg-cell sealed" data-cell="' + it.id + '"><span class="cg-seal">?</span></button>';
           return '<button type="button" class="cg-cell cg-found' + (isSell ? ' selling' : '') + '" data-grade="' + it.grade + '" data-cell="' + it.id + '">'
             + cardArt(it) + '<b class="cg-name">' + it.name + '</b>'
-            + '<span class="cg-value">' + fmt(it.value) + '</span></button>';
+            + '<span class="cg-value">' + fmt(it.value) + '</span>'
+            + (box.settled && isSell ? '<i class="cg-tick">✓</i>' : '') + '</button>';
         }).join('') + '</div>'
-      + '<div class="dock-actions">'
-      + '<button type="button" class="dock-btn" id="dock-reveal" ' + (found >= CELLS ? 'disabled' : '') + '>全部揭晓</button>'
-      + '<button type="button" class="dock-btn mint" id="dock-quick" ' + (found < CELLS ? 'disabled' : '') + '>快捷选择(绿蓝紫)</button>'
-      + '<button type="button" class="dock-btn gold" id="dock-settle" ' + (found < CELLS || sellSel === 0 ? 'disabled' : '') + '>结算出售 (' + sellSel + ' 件)</button>'
-      + '</div>'
-      + '<button type="button" class="cg-warehouse" id="dock-storeall" ' + (found < CELLS ? 'disabled' : '') + '>全部入库 <span>仓库现有 <b>' + state.store.length + '</b> 件</span></button>';
+      + (box.settled ? renderFinish(box)
+        : found < CELLS ? '<div class="dock-actions"><button type="button" class="dock-btn" id="dock-reveal">全部揭晓</button></div>'
+        : confirmSale ? renderSaleConfirm(box) : renderSort(box));
   }
   return h;
+}
+function sortStats(box, settled) {
+  var sum = 0, keep = 0;
+  box.items.forEach(function (it) {
+    if (box.sell.indexOf(it.id) >= 0) sum += it.value; else keep++;
+  });
+  return '<div class="cg-stats"><div>' + (settled ? '已售' : '待售') + ' ' + box.sell.length + ' 件<b>+' + fmt(sum) + '</b></div>'
+    + '<div>' + (settled ? '已入库' : '保留入库') + '<b>' + keep + ' 件</b></div></div>';
+}
+function renderSort(box) {
+  var counts = [0, 0, 0, 0, 0, 0], sel = [0, 0, 0, 0, 0, 0];
+  box.items.forEach(function (it) {
+    counts[it.grade]++;
+    if (box.sell.indexOf(it.id) >= 0) sel[it.grade]++;
+  });
+  var grades = ['绿', '蓝', '紫', '金', '红', '闪'].map(function (g, i) {
+    var st = sel[i] === 0 ? 'false' : sel[i] === counts[i] ? 'true' : 'mixed';
+    return '<button type="button" data-grade-sale="' + i + '" aria-pressed="' + st + '" ' + (counts[i] ? '' : 'disabled') + '>' + g + '<b>' + counts[i] + '</b></button>';
+  }).join('');
+  return '<div class="cg-sort" id="cg-sort">'
+    + '<div class="cg-heading"><h3>整理货物</h3><span>' + THEMES[box.theme] + ' · ' + CELLS + ' 件箱</span></div>'
+    + '<div class="cg-note">点物品或品质选择，灰色待售，彩色保留</div>'
+    + sortStats(box, false)
+    + '<div class="cg-grades" role="group" aria-label="按品质选择待售物品">' + grades + '</div>'
+    + '<button type="button" class="dock-btn mint" id="dock-quick">快捷选择 <span>绿、蓝、紫</span></button>'
+    + '<button type="button" class="dock-btn" id="dock-storeall">全部入库</button>'
+    + '<button type="button" class="dock-btn gold" id="dock-settle" ' + (box.sell.length ? '' : 'disabled') + '>出售所选 · +' + fmt(box.sell.reduce(function (a, id) { return a + box.items[id].value; }, 0)) + '</button>'
+    + '</div>';
+}
+function renderSaleConfirm(box) {
+  var rareNames = [], hasFoil = false;
+  box.sell.forEach(function (id) {
+    var it = box.items[id];
+    if (it.grade >= 3) { rareNames.push(it.name); if (it.grade === 5) hasFoil = true; }
+  });
+  var msg = hasFoil ? '选中物品中包含炫彩闪卡' : '选中 ' + rareNames.length + ' 件金色或红色物品';
+  return '<div class="cg-sort" id="cg-sort">'
+    + '<div class="cg-heading"><h3>确认出售？</h3><span>' + THEMES[box.theme] + ' · ' + CELLS + ' 件箱</span></div>'
+    + '<div class="cg-warning" role="alert">' + msg + (rareNames.length ? '<br><b>' + rareNames.join('、') + '</b>' : '') + '<br>售出后无法撤销</div>'
+    + sortStats(box, false)
+    + '<button type="button" class="dock-btn" id="dock-cancel-sale">返回整理</button>'
+    + '<button type="button" class="dock-btn gold" id="dock-confirm-sale">确认出售 · +' + fmt(box.sell.reduce(function (a, id) { return a + box.items[id].value; }, 0)) + '</button>'
+    + '</div>';
+}
+function renderFinish(box) {
+  var keep = box.items.length - box.sell.length;
+  var note = keep ? (box.sell.length ? '打勾的已售出，彩色的已入库' : '全部物品已存入仓库') : '本箱物品已全部售出';
+  return '<div class="cg-sort" id="cg-sort">'
+    + '<div class="cg-heading"><h3>整理完成</h3><span>' + THEMES[box.theme] + ' · ' + CELLS + ' 件箱</span></div>'
+    + '<div class="cg-check">' + ICON_CHECK + '</div>'
+    + sortStats(box, true)
+    + '<div class="cg-note">' + note + '</div>'
+    + '<button type="button" class="dock-btn gold" id="dock-back">返回码头</button>'
+    + '</div>';
 }
 function bindCommon() {
   var sb = document.getElementById('dock-sound');
@@ -494,7 +546,7 @@ function bind() {
   };
   root.querySelectorAll('[data-cell]').forEach(function (el) {
     el.onclick = function () {
-      var id = +el.dataset.cell, box = state.box; if (!box) return;
+      var id = +el.dataset.cell, box = state.box; if (!box || box.settled) return;
       if (box.found.indexOf(id) < 0) {
         box.found.push(id);
         if (box.items[id].grade < 3) box.sell.push(id); // 绿蓝紫默认待售，金红闪卡保留
@@ -520,6 +572,19 @@ function bind() {
     sfx('drawer'); jset(state); render();
     if (best) revealSound(best); else sfx('cargoReveal');
   };
+  root.querySelectorAll('[data-grade-sale]').forEach(function (el) {
+    el.onclick = function () {
+      var box = state.box; if (!box || box.settled) return;
+      var g = +el.dataset.gradeSale, list = box.items.filter(function (it) { return it.grade === g; });
+      var all = list.every(function (it) { return box.sell.indexOf(it.id) >= 0; });
+      list.forEach(function (it) {
+        var p = box.sell.indexOf(it.id);
+        if (all && p >= 0) box.sell.splice(p, 1);
+        else if (!all && p < 0) box.sell.push(it.id);
+      });
+      sfx('tap'); jset(state); render();
+    };
+  });
   var qk = document.getElementById('dock-quick');
   if (qk) qk.onclick = function () {
     sfx('page');
@@ -528,39 +593,37 @@ function bind() {
   };
   var st = document.getElementById('dock-settle');
   if (st) st.onclick = function () {
-    var box = state.box, earned = 0;
-    box.sell.forEach(function (id) {
-      var it = box.items[id]; earned += it.value;
-      if (it.grade >= 3 && it.grade < 5) state.store.push({
-        id: uid(), name: it.name, grade: it.grade, theme: it.theme, art: it.art,
-        value: it.value, displayed: false, slot: -1
-      });
-    });
-    // 未选中的藏品直接入库，避免丢失
-    box.items.forEach(function (it) {
-      if (box.sell.indexOf(it.id) < 0) state.store.push({
-        id: uid(), name: it.name, grade: it.grade, theme: it.theme, art: it.art,
-        value: it.value, displayed: false, slot: -1
-      });
-    });
-    if (earned > 0) walletSet(walletBal() + earned);
-    state.box = null; jset(state); render();
-    sfx('coins');
-    toast('出售 ' + box.sell.length + ' 件，到账 ' + fmt(earned) + ' 星币，其余已入库');
+    var box = state.box; if (!box || !box.sell.length) return;
+    if (box.sell.some(function (id) { return box.items[id].grade >= 3; })) {
+      confirmSale = true; sfx('tap'); render(); return;
+    }
+    doSettle(box.sell.slice(), 'coins');
   };
+  var cs = document.getElementById('dock-cancel-sale');
+  if (cs) cs.onclick = function () { confirmSale = false; sfx('tap'); render(); };
+  var cf = document.getElementById('dock-confirm-sale');
+  if (cf) cf.onclick = function () { doSettle(state.box.sell.slice(), 'coins'); };
   var sa = document.getElementById('dock-storeall');
-  if (sa) sa.onclick = function () {
-    var box = state.box; if (!box) return;
-    box.items.forEach(function (it) {
-      state.store.push({
-        id: uid(), name: it.name, grade: it.grade, theme: it.theme, art: it.art,
-        value: it.value, displayed: false, slot: -1
-      });
-    });
-    state.box = null; jset(state); render();
-    sfx('album');
-    toast('16 件藏品已全部入库，可在仓库展示或出售');
+  if (sa) sa.onclick = function () { doSettle([], 'album'); };
+  var bk = document.getElementById('dock-back');
+  if (bk) bk.onclick = function () {
+    confirmSale = false; state.box = null; jset(state); render(); sfx('tap');
   };
+}
+function doSettle(sellIds, sound) {
+  var box = state.box; if (!box) return;
+  var earned = 0;
+  sellIds.forEach(function (id) { earned += box.items[id].value; });
+  box.items.forEach(function (it) {
+    if (sellIds.indexOf(it.id) >= 0) return;
+    state.store.push({
+      id: uid(), name: it.name, grade: it.grade, theme: it.theme, art: it.art,
+      value: it.value, displayed: false, slot: -1
+    });
+  });
+  if (earned > 0) walletSet(walletBal() + earned);
+  box.sell = sellIds.slice(); box.settled = true; confirmSale = false;
+  jset(state); render(); sfx(sound || 'coins');
 }
 render();
 var mask = document.getElementById('lite-bootmask');
