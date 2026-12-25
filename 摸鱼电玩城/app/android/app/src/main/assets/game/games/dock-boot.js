@@ -45,7 +45,7 @@ function goHome() {
 
 // 原版规则常量
 var THEMES = DATA.themes, FOILS = DATA.foils, ITEMS = DATA.items;
-var GRADES = ['绿色','蓝色','紫色','金色','大红','闪卡'];
+var GRADES = ['普通','精良','卓越','稀有','传说','闪卡'];
 var ODDS = [0.6889, 0.20, 0.10, 0.01, 0.001, 0.0001]; // 绿/蓝/紫/金/红/闪卡
 var PRICE = [2, 5, 10, 100, 1000, 10000];
 var BOX_PRICE = 100, KEEP_MIN = 500, CELLS = 16, SLOTS = 6, PAGE_SIZE = 12;
@@ -165,7 +165,7 @@ function warehouseList() {
     .sort(function (a, b) { return b.item.grade - a.item.grade || b.item.value - a.item.value || a.idx - b.idx; });
 }
 function gradeBadge(it) {
-  return '<span class="cw-grade">' + (it.grade === 4 ? ICON_GEM + '大红' : it.grade === 5 ? ICON_STAR + '闪卡' : GRADES[it.grade]) + '</span>';
+  return '<span class="cw-grade">' + (it.grade === 4 ? ICON_GEM + GRADES[4] : it.grade === 5 ? ICON_STAR + GRADES[5] : GRADES[it.grade]) + '</span>';
 }
 function cardArt(it) {
   return '<span class="cargo-art" style="' + artStyle(it) + '"></span>';
@@ -180,7 +180,7 @@ function renderSlot(it, pos) {
 }
 function renderCard(e) {
   var it = e.item, idx = e.idx;
-  var badge = it.grade === 4 ? ICON_GEM + '大红' : it.grade === 5 ? ICON_STAR + '闪卡' : GRADES[it.grade];
+  var badge = it.grade === 4 ? ICON_GEM + GRADES[4] : it.grade === 5 ? ICON_STAR + GRADES[5] : GRADES[it.grade];
   return '<article class="cw-card" data-grade="' + it.grade + '" data-detail="' + idx + '">'
     + '<div class="cw-art"><span class="cw-badge">' + badge + '</span>' + cardArt(it)
     + (it.displayed ? '<span class="cw-on">展示中</span>' : '') + '</div>'
@@ -209,7 +209,7 @@ function renderWhTools(totalShown) {
     + '<button type="button" class="wh-quick" id="wh-quick" ' + (state.store.length ? '' : 'disabled') + '>' + ICON_STAR + '快捷出售</button></div>';
 }
 function renderWhFilters() {
-  var order = [-1, 5, 4, 3, 2, 1, 0], labels = ['全部','闪卡','大红','金色','紫色','蓝色','绿色'];
+  var order = [-1, 5, 4, 3, 2, 1, 0], labels = ['全部'].concat(GRADES.slice().reverse());
   return '<div class="wh-filters">' + order.map(function (g, i) {
     return '<button type="button" data-wh-grade="' + g + '" aria-pressed="' + (g === whGrade) + '" data-grade="' + (g >= 0 ? g : '') + '">' + labels[i] + '</button>';
   }).join('') + '</div>';
@@ -226,7 +226,7 @@ function renderConfirm() {
   } else {
     var grades = [0, 1, 2];
     h += '<h3>' + ICON_STAR + '快捷出售</h3>'
-      + '<p>自动保留金色、大红、闪卡和展示中的藏品。出售无法找回。</p>'
+      + '<p>自动保留稀有、传说、闪卡和展示中的藏品。出售无法找回。</p>'
       + '<div class="wh-batch">' + grades.map(function (g) {
           var list = state.store.filter(function (x, i) {
             return x.grade === g && !x.displayed && (whTheme === -2 || x.theme === whTheme);
@@ -246,7 +246,7 @@ function renderDetail() {
     + '<button type="button" class="wh-close" id="wh-detail-close" aria-label="关闭" style="float:right">' + ICON_CLOSE + '</button>'
     + '<div class="wh-detail-art" style="' + artStyle(it, true) + '"></div>'
     + '<div class="wh-detail-name">' + it.name + '</div>'
-    + '<div class="wh-detail-meta"><span class="cw-grade" style="position:static">' + (it.grade === 4 ? ICON_GEM + '大红' : GRADES[it.grade]) + '</span><span>' + THEMES[it.theme] + '</span></div>'
+    + '<div class="wh-detail-meta"><span class="cw-grade" style="position:static">' + (it.grade === 4 ? ICON_GEM + GRADES[4] : GRADES[it.grade]) + '</span><span>' + THEMES[it.theme] + '</span></div>'
     + '<div class="cw-price" style="justify-content:center;margin-bottom:12px"><i class="coin"></i>售价 ' + fmt(it.value) + ' 星币</div>'
     + '<div class="wh-keys"><button type="button" class="cw-display" id="wh-detail-display">' + (it.displayed ? '撤下' : '摆上') + '</button>'
     + '<button type="button" class="wh-confirm" id="wh-detail-sell">出售</button></div></div></div>';
@@ -290,7 +290,7 @@ function renderRare() {
   }
   var h = '<div class="rare-modal" id="rare-modal" data-grade="' + it.grade + '">' + sparks
     + '<div class="rare-head">' + title + '</div>'
-    + '<div class="rare-card"><div class="rare-legend">传说</div>'
+    + '<div class="rare-card"><div class="rare-legend">' + GRADES[it.grade] + '</div>'
     + '<div class="rare-art" id="rare-art" style="' + artStyle(it, true) + '"></div>'
     + '<div class="rare-no">NO. ' + (it.art - 100 + 1) + '</div>'
     + '<div class="rare-name">' + it.name + '</div>'
