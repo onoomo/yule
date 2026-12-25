@@ -1,0 +1,35 @@
+/* 在线同款：展示柜拖动排序 + 游戏说明弹窗（hall-guide / guide-pages） */
+
+/* 展示柜拖动排序 */
+.cw-sortable button.cw-stand{touch-action:none;cursor:grab;user-select:none;-webkit-touch-callout:none}
+.cw-sortable button.cw-stand:enabled:active{transform:none}
+.cw-sortable button.cw-lifted{z-index:5;cursor:grabbing;outline:2px solid #97fff6;outline-offset:1px;box-shadow:0 9px 18px #090629c9,0 0 16px #6afaff77;scale:1.035}
+@media(prefers-reduced-motion:no-preference){.cw-sortable:has(.cw-lifted) button.cw-stand:not(.cw-lifted){transition:translate .14s ease-out}}
+
+/* 游戏说明弹窗 */
+.hall-guide{position:fixed;inset:0;margin:auto;width:min(490px,92vw);height:min(696px,88vh);max-height:88vh;padding:0;font-size:15px;color:#fff9eb;border:2px solid #ffcf70;border-radius:22px;overflow:hidden;background:linear-gradient(147deg,#39285b,#1a143e);box-shadow:0 4px #812340,0 24px 80px #0f092f8f}
+.hall-guide::backdrop{background:#100720a6}
+.hall-guide header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 10px 24px;color:#ffe39a;background:#190d3447}
+.hall-guide h2{font-size:clamp(16px,5vw,19px);white-space:nowrap}
+.hall-guide header button{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:#fff7e1;border:1px solid #ffe9b091;background:linear-gradient(155deg,#372451f5,#191334f5);box-shadow:0 2px #200d3c85,inset 0 1px #fff2;cursor:pointer}
+.hall-guide header svg{width:19px;height:19px}
+.hall-guide form{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.hall-guide section{min-height:0;padding:14px 22px 24px}
+.hall-guide .guide-pages{height:100%;grid-template-rows:auto minmax(0,1fr)}
+.hall-guide .guide-pages article{height:auto;min-height:0;max-height:none}
+.guide-pages article::-webkit-scrollbar{display:none}
+@media(max-height:480px){.hall-guide form header{padding-block:4px}.hall-guide form section{padding-block:5px 8px}.hall-guide .guide-pages{row-gap:6px}.hall-guide .guide-pages label{height:33px}}
+.guide-pages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px;font-size:clamp(14px,3.75vw,15px);font-weight:400;color:#f6efff;font-variant-numeric:tabular-nums}
+.guide-pages input{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+.guide-pages label{display:grid;place-items:center;height:40px;background:#170e33;color:#d7c7ed;font-weight:680;box-shadow:inset 0 0 0 1px #cec0fa20;touch-action:manipulation;cursor:pointer}
+.guide-pages label:first-of-type{border-radius:11px 0 0 11px}
+.guide-pages label:last-of-type{border-radius:0 11px 11px 0}
+.guide-pages input:checked+label{background:linear-gradient(#fff2af,#ffc751 58%,#ffa536);color:#512037;border-radius:11px;box-shadow:inset 0 1px #fffce1,0 2px #af4c20}
+.guide-pages input:focus-visible+label{outline:2px solid #70fff5;outline-offset:2px}
+.guide-pages article{display:none;grid-column:1/-1;min-width:0;height:min(60vh,548px);max-height:calc(88vh - 172px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+.guide-pages article:focus-visible{outline-offset:-2px}
+.guide-pages input:nth-of-type(1):checked~.guide-page-0,.guide-pages input:nth-of-type(2):checked~.guide-page-1,.guide-pages input:nth-of-type(3):checked~.guide-page-2{display:block}
+.guide-pages h3{display:flex;align-items:center;gap:7px;font-size:1.08em;color:#ffd579;font-weight:750;border-top:1px solid #ffffff21;padding-top:13px;margin-top:14px}
+.guide-pages h3:first-child{border:0;padding:0;margin:0}
+.guide-pages p{margin:5px 0 0;line-height:1.65}
+.guide-pages strong{color:#ffdc78;font-weight:710}
