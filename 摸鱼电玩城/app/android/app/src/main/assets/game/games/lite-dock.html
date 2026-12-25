@@ -13,6 +13,7 @@
 <link rel="preload" as="image" href="./cargo-items-3-2534343ca7af.webp"/>
 <link rel="preload" as="image" href="./cargo-items-4-26e10348c596.webp"/>
 <link rel="stylesheet" href="./cargo-online.css"/>
+<link rel="stylesheet" href="./cargo-album.css"/>
 <style>
 /* ============ 仓库（在线同款） ============ */
 .wh-wrap{border:2px solid #9eefff;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 20% 0,#7955be60,transparent 62%),linear-gradient(150deg,#262663,#17123d 75%,#33215b);box-shadow:inset 0 0 0 3px #342973,inset 0 0 0 4px #9187ed77,0 5px 0 3px #100a32,-6px 0 22px #2acbff40,8px 0 26px #f344b640;animation:pop-in .22s ease-out}
@@ -159,6 +160,28 @@ button.cw-stand{cursor:pointer;padding:0;color:var(--light);border-style:solid}
 .sound-btn{border:1px solid #8f86e4;background:#302767;color:#c3fffd;border-radius:9px;width:32px;height:32px;font-size:15px;cursor:pointer;display:grid;place-items:center;flex:none}
 #ticket-room.tc-cargo .cg-sort .cg-pulse,#ticket-room.tc-cargo .cg-sort .cg-check{display:grid!important}
 #ticket-room.tc-cargo .cg-cell .cargo-art{aspect-ratio:1;background-repeat:no-repeat}
+.wh-head h2 small{font-size:12px;color:#c7cee9;font-style:normal;font-weight:650;text-shadow:none;letter-spacing:0;vertical-align:middle;margin-left:6px}
+.wh-album-entry{display:inline-flex;align-items:center;gap:4px;margin-left:auto;border:1px solid #8f86e4;border-radius:9px;padding:5px 9px;background:#302767;color:#c3fffd;font-weight:800;font-size:12px;cursor:pointer}
+.wh-album-entry svg{width:14px;height:14px}
+.cg-collected span[data-album-open]{cursor:pointer}
+.ca-shelf{display:flex;flex-direction:column;gap:8px;min-height:0;padding:10px 12px 12px}
+.ca-filters{position:relative;flex-wrap:wrap;gap:6px}
+.ca-theme-menu{position:absolute;left:0;top:100%;z-index:20;display:flex;flex-direction:column;min-width:140px;border:1px solid #9781bb;border-radius:10px;background:#241a46;box-shadow:0 6px 18px #0008;padding:4px}
+.ca-theme-menu button{text-align:left;padding:7px 10px;border:0;border-radius:6px;background:none;color:#e8e4ff;font-size:12px;cursor:pointer}
+.ca-theme-menu button[aria-selected=true]{background:#4b3f85;color:#fff}
+#ca-panel{height:min(92vh,760px);display:flex;flex-direction:column;overflow:hidden}
+#ca-panel .ca-shelf{flex:1;min-height:0}
+#ca-panel .ca-grid{grid-template-columns:repeat(4,minmax(0,1fr));flex:1;min-height:0;max-height:none}
+#ca-panel .ca-card .cargo-art{display:block;width:76%;aspect-ratio:2/3;margin:2% auto;background-repeat:no-repeat}
+#ca-panel .ca-card[data-grade="4"] .cargo-art,#ca-panel .ca-card[data-grade="5"] .cargo-art{aspect-ratio:1;background-size:500% 200%}
+#ca-panel .ca-card[data-grade="5"] .cargo-art{background-size:500% 100%}
+#ca-panel .ca-portrait .cargo-art{display:block;width:100%;aspect-ratio:1;margin:4% auto;background-repeat:no-repeat}
+#ca-panel .ca-portrait small{display:block}
+#ca-panel .ca-dialog .ca-portrait{width:min(62%,29vh);flex:none}
+#ca-panel .ca-dialog .ca-portrait .cargo-art{position:absolute;top:13%;left:7%;width:86%;height:62%;aspect-ratio:auto}
+#ca-panel .ca-locked svg{width:34%;height:34%;margin:8% auto;color:#837aa6}
+#ca-panel .ca-card strong{font-size:11px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+#ca-panel .ca-dialog{width:min(420px,calc(100vw - 24px));z-index:210}
 </style>
 </head>
 <body>

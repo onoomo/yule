@@ -1,6 +1,7 @@
 /* 码头寻宝（集装箱寻宝）离线版：严格按线上原版主题/概率/回售价，接入共享摸鱼币钱包、仓库与官方音效动画 */
 import DATA from './dock-data.js';
 import SFX from './dock-sound.js';
+import ALBUM from './dock-album.js';
 
 var LS = window.localStorage;
 var WKEY = 'moyu_wallet_state_v1', CKEY = 'moyu_local_cloud_v1', DKEY = 'moyu_dock_v1';
@@ -46,7 +47,7 @@ function goHome() {
 // 原版规则常量
 var THEMES = DATA.themes, FOILS = DATA.foils, ITEMS = DATA.items;
 var GRADES = ['普通','精良','卓越','稀有','传说','闪卡'];
-var ODDS = [0.6889, 0.20, 0.10, 0.01, 0.001, 0.0001]; // 绿/蓝/紫/金/红/闪卡
+var ODDS = ALBUM.odds(); // 含图鉴加成的当前概率（绿/蓝/紫/金/红/闪卡）
 var PRICE = [2, 5, 10, 100, 1000, 10000];
 var BOX_PRICE = 100, KEEP_MIN = 500, CELLS = 16, SLOTS = 6, PAGE_SIZE = 12;
 var RED_FRAMES = ['./cargo-red-0-43d19ba38a9c.webp','./cargo-red-1-4367f601ef01.webp',
@@ -75,23 +76,23 @@ var CRATE_SVG = '<svg class="cg-crate" viewBox="0 0 76 52" fill="none" stroke-li
 
 function fmt(n) { return (Math.floor(n) || 0).toLocaleString('zh-CN'); }
 function drawGrade() {
-  var r = Math.random(), acc = 0;
-  for (var i = 0; i < ODDS.length; i++) { acc += ODDS[i]; if (r < acc) return i; }
+  var odds = ALBUM.odds(), r = Math.random(), acc = 0;
+  for (var i = 0; i < odds.length; i++) { acc += odds[i]; if (r < acc) return i; }
   return 0;
 }
 function makeItem(theme) {
   var g = drawGrade();
-  if (g === 5) return { theme: theme, grade: g, art: 900 + theme, name: FOILS[theme], value: PRICE[g] };
+  if (g === 5) return { theme: theme, grade: g, art: 850 + theme, name: FOILS[theme], value: PRICE[g] };
   var off = [0, 50, 90, 120, 140][g];
   var within = Math.floor(Math.random() * [50, 40, 30, 20, 10][g]);
   var art = 100 + theme * 150 + off + within;
   var name = (ITEMS[theme] && ITEMS[theme][off + within]) || '神秘藏品';
   return { theme: theme, grade: g, art: art, name: name, value: PRICE[g] };
 }
-function artStyle(item, contain) {
+function artStyle(item) {
   if (item.grade === 5) {
     var px = item.theme / 4 * 100;
-    return "background-image:url('./cargo-foil-57687fa4bad0.webp');background-size:" + (contain ? 'contain' : '500% 100%') + ";background-position:" + px + '% 0';
+    return "background-image:url('./cargo-foil-57687fa4bad0.webp');background-size:500% 100%;background-position:" + px + '% 0';
   }
   if (item.grade === 4) {
     var redIdx = Math.max(0, Math.min(9, (item.art - 100) % 150 - 140));
@@ -114,14 +115,14 @@ function normalizeStore(store) {
     var value = typeof it.value === 'number' && isFinite(it.value) ? it.value : PRICE[g];
     var art = it.art;
     if (typeof art !== 'number' || !isFinite(art)) {
-      if (g === 5) art = 900 + th;
+      if (g === 5) art = 850 + th;
       else {
         var off = [0, 50, 90, 120, 140][g];
         var within = hashName(it.name) % [50, 40, 30, 20, 10][g];
         art = 100 + th * 150 + off + within;
       }
     }
-    if (g === 5 && art < 900) art = 900 + th;
+    if (g === 5) art = 850 + th;
     return {
       id: it.id || uid(), name: it.name || '神秘藏品', grade: g, theme: th,
       art: art, value: value, displayed: !!it.displayed,
@@ -149,6 +150,7 @@ if (typeof state.theme !== 'number' || state.theme < 0 || state.theme > 4) state
 
 var whOpen = false, whGrade = -1, whTheme = -2, whPage = 0, whMenu = false;
 var detailIdx = -1, confirm = null, confirmSale = false, rare = null;
+var albOpen = false, albTheme = -1, albGrade = -1, albArt = -1, albMenu = false;
 var root = document.getElementById('tc-content');
 var overlay = document.getElementById('dock-overlay');
 if (!overlay) {
@@ -293,6 +295,7 @@ function renderWarehouse() {
   for (var i = 0; i < SLOTS; i++) slots.push(renderSlot(disp[i], i));
   var h = '<div class="wh-wrap"><header class="wh-head"><h2>仓库</h2>'
     + '<div class="wh-balance"><i class="coin"></i><b>' + fmt(bal) + '</b></div>'
+    + '<button type="button" class="wh-album-entry" id="wh-album" aria-label="打开藏品图鉴">' + ICON_STAR + '图鉴</button>'
     + soundBtn()
     + '<button type="button" class="wh-close" id="wh-close" aria-label="关闭仓库">' + ICON_CLOSE + '</button></header>'
     + '<div class="wh-body">'
@@ -329,15 +332,30 @@ function renderRare() {
     + '<button type="button" class="rare-btn" id="rare-ok">收下</button></div>';
   return h;
 }
+function collectedBar(theme) {
+  var counts = ALBUM.COUNT, labels = ALBUM.GRADES;
+  var spans = counts.map(function (tot, g) {
+    var got = ALBUM.unlockedBy(theme, g);
+    return '<span data-album-open="1" data-album-grade="' + g + '" role="button" tabindex="0"'
+      + ' aria-label="' + labels[g] + '，已解锁 ' + got + ' / ' + tot + ' 种，点击查看藏品图鉴"'
+      + ' title="' + labels[g] + '，已解锁 ' + got + ' / ' + tot + ' 种 · 点击查看藏品图鉴"'
+      + ' style="--fill:' + (100 * got / tot) + '%"><i></i><b>' + got + '</b>/' + tot + '</span>';
+  }).join('');
+  return '<div class="cg-collected" role="group" aria-label="' + THEMES[theme] + '图鉴解锁进度">'
+    + '<strong>已解锁</strong>' + spans
+    + '<div class="cg-rate"><div>每格稀有及以上概率 <b>' + ALBUM.rateText() + '</b></div>'
+    + '<div>含图鉴加成 <b>' + ALBUM.bonusText() + '</b></div></div></div>';
+}
 function render() {
   root.innerHTML = renderDock();
-  overlay.innerHTML = (whOpen ? '<div class="wh-backdrop">' + renderWarehouse() + '</div>' : '')
+  overlay.innerHTML = (albOpen ? '<div class="wh-backdrop">' + renderAlbum() + '</div>' : '')
+    + (whOpen ? '<div class="wh-backdrop">' + renderWarehouse() + '</div>' : '')
     + (rare ? renderRare() : '');
   var cash = document.getElementById('tc-cash');
   if (cash) cash.textContent = fmt(walletBal()) + ' 星币';
   if (whOpen && confirm && confirm.kind === 'quick') updateQuickTotal();
   bindCommon();
-  if (whOpen) bindWarehouse(); else bind();
+  if (albOpen) bindAlbum(); else if (whOpen) bindWarehouse(); else bind();
   if (rare) bindRare();
 }
 function renderDock() {
@@ -349,6 +367,7 @@ function renderDock() {
     return '<div class="cg-bay">'
       + '<div class="cg-screen"><img src="' + DOCK_IMG[state.theme] + '" alt="' + THEMES[state.theme] + '密封集装箱" draggable="false">'
       + '<i class="cg-spark"></i><i class="cg-spark"></i></div>'
+      + collectedBar(state.theme)
       + '<button type="button" class="cg-warehouse" id="dock-vault" aria-haspopup="dialog">' + ICON_BOX + '<strong>仓库</strong>'
       + '<span>库存 <b>' + state.store.length + '</b> 件</span><span>展示柜 <b>' + disp.length + '</b> / ' + SLOTS + '</span>' + ICON_CHEVRON + '</button></div>'
       + '<div class="cg-panel cg-select">'
@@ -447,6 +466,103 @@ function renderFinish(box) {
     + '<button type="button" class="tc-gold" id="dock-back">返回码头</button>'
     + '</div>';
 }
+var LOCK_SVG = '<svg aria-hidden="true" viewBox="0 0 40 46" fill="none">'
+  + '<path stroke="currentColor" stroke-width="5" d="M9 20v-5a11 11 0 1 1 22 0v5"/>'
+  + '<rect x="2" y="18" width="36" height="26" rx="6" fill="currentColor"/>'
+  + '<path stroke="#31333e" stroke-width="4" stroke-linecap="round" d="M20 31v5"/>'
+  + '<circle cx="20" cy="29" r="4" fill="#31333e"/></svg>';
+
+function openAlbum(grade) {
+  albOpen = true; whOpen = false; albTheme = -1; albMenu = false;
+  albGrade = typeof grade === 'number' ? grade : -1;
+  albArt = -1; sfx('album'); render();
+}
+function renderAlbum() {
+  var list = ALBUM.ALL.filter(function (it) {
+    return (albTheme < 0 || it.theme === albTheme) && (albGrade < 0 || it.grade === albGrade);
+  });
+  var unlocked = ALBUM.unlockedBy(albTheme, albGrade);
+  var themeLabel = albTheme < 0 ? '全部主题' : THEMES[albTheme];
+  var themeOpts = [[-1, '全部主题']].concat(THEMES.map(function (t, i) { return [i, t]; }));
+  var cards = list.map(function (it) {
+    var lv = ALBUM.levelOf(it.art), no = String(it.art - 99).padStart(3, '0');
+    if (!lv) return '<div class="ca-card ca-locked" role="img" aria-label="编号 NO.' + no + '，未解锁">'
+      + '<span>NO. ' + no + '</span>' + LOCK_SVG + '<strong>未解锁</strong></div>';
+    return '<button type="button" class="ca-card" data-ca-art="' + it.art + '" data-grade="' + it.grade
+      + '" data-finish="' + ALBUM.stageOf(lv) + '" aria-label="' + THEMES[it.theme] + '，' + GRADES[it.grade]
+      + '，' + it.name + '，等级 ' + lv + '"><span class="ca-top"><b>' + GRADES[it.grade] + '</b>Lv.' + lv + '</span>'
+      + cardArt(it, true) + '<strong>' + it.name + '</strong></button>';
+  }).join('');
+  var gradeBtns = ['全部'].concat(ALBUM.GRADES).map(function (g, i) {
+    return '<button type="button" data-ca-grade="' + (i - 1) + '" aria-pressed="' + (albGrade === i - 1) + '">' + g + '</button>';
+  }).join('');
+  return '<div class="wh-wrap gr-panel" id="ca-panel">'
+    + '<header class="wh-head"><h2>藏品图鉴 <small>' + ALBUM.totalUnlocked() + ' / ' + ALBUM.ALL.length + '</small></h2>'
+    + '<div class="wh-balance"><i class="coin"></i><b>' + fmt(walletBal()) + '</b></div>'
+    + soundBtn()
+    + '<button type="button" class="wh-close" id="ca-close" aria-label="关闭藏品图鉴">' + ICON_CLOSE + '</button></header>'
+    + '<div class="ca-shelf">'
+    + '<div class="ca-filters"><button type="button" class="game-picker" id="ca-theme-picker" aria-haspopup="listbox" aria-expanded="' + albMenu + '"><span>' + themeLabel + '</span></button>'
+    + (albMenu ? '<div class="ca-theme-menu" role="listbox" aria-label="藏品主题">' + themeOpts.map(function (o) {
+        return '<button type="button" role="option" data-ca-theme="' + o[0] + '" aria-selected="' + (albTheme === o[0]) + '">' + o[1] + '</button>';
+      }).join('') + '</div>' : '')
+    + '<div class="ca-grades" role="group" aria-label="藏品品质">' + gradeBtns + '</div></div>'
+    + '<div class="ca-progress" role="status"><span>已解锁 <b>' + unlocked + ' / ' + list.length + '</b></span>'
+    + '<span class="gr-meter" role="progressbar" aria-label="藏品解锁进度" aria-valuemin="0" aria-valuenow="' + unlocked
+    + '" aria-valuemax="' + list.length + '"><i style="width:' + (list.length ? 100 * unlocked / list.length : 0) + '%"></i></span>'
+    + '<span>未解锁 <b>' + (list.length - unlocked) + '</b></span></div>'
+    + '<div class="ca-grid" aria-label="藏品列表">' + cards + '</div>'
+    + '<div class="ca-bottom ca-dock-rate"><span>码头每格稀有及以上 <b>' + ALBUM.rateText() + '</b></span>'
+    + '<span>含图鉴加成 <b>' + ALBUM.bonusText() + '</b></span></div></div>'
+    + '<dialog class="ca-dialog" id="ca-dialog" aria-labelledby="ca-name">'
+    + '<button type="button" class="gr-close" id="ca-detail-close" aria-label="关闭藏品详情">×</button>'
+    + '<div class="ca-detail">' + renderAlbumDetail() + '</div></dialog></div>';
+}
+function renderAlbumDetail() {
+  var it = ALBUM.itemOf(albArt);
+  if (!it || !ALBUM.levelOf(albArt)) return '';
+  var lv = ALBUM.levelOf(albArt), cost = ALBUM.upgradeCost(it.grade, lv);
+  var bal = walletBal(), enough = bal - KEEP_MIN >= cost;
+  var costText = !cost ? '已满级' : (enough ? '升级 · ' + fmt(cost) + ' 星币' : '可用星币不足 · ' + fmt(cost) + ' 星币');
+  var hint = !cost || enough ? '五个主题共享加成，售出仍保留' : '升级后需保留 ' + KEEP_MIN + ' 星币';
+  return '<div class="ca-portrait" data-grade="' + it.grade + '" data-finish="' + ALBUM.stageOf(lv) + '">'
+    + cardArt(it, true) + '<b>' + GRADES[it.grade] + ' · Lv.' + lv + '</b>'
+    + '<small>' + ALBUM.stageOf(lv) + ' · NO. ' + String(it.art - 99).padStart(3, '0') + '</small></div>'
+    + '<div class="ca-info"><span>' + THEMES[it.theme] + '　/　' + GRADES[it.grade] + '</span>'
+    + '<h3 id="ca-name">' + it.name + '</h3>'
+    + '<p>累计获得 <b>' + fmt(ALBUM.collectedCount(it.art)) + '</b> 件 · 已永久解锁</p>'
+    + ALBUM.stageSteps(lv)
+    + '<div class="ca-rate-preview"><p>码头每格稀有及以上概率</p><p>当前 <b>' + ALBUM.rateText() + '</b>'
+    + (cost ? ' → 升级后 <b>' + ALBUM.rateText(ALBUM.ratePoints() + 1) + '</b>' : '') + '</p></div>'
+    + '<p>余额 <b>' + fmt(bal) + '</b> 星币</p>'
+    + '<button type="button" data-ca-up ' + (cost && enough ? '' : 'disabled') + '>' + costText + '</button>'
+    + '<small role="status">' + hint + '</small></div>';
+}
+function bindAlbum() {
+  var close = document.getElementById('ca-close');
+  if (close) close.onclick = function () { sfx('tap'); albOpen = false; albArt = -1; render(); };
+  var picker = document.getElementById('ca-theme-picker');
+  if (picker) picker.onclick = function () { sfx('page'); albMenu = !albMenu; render(); };
+  overlay.querySelectorAll('[data-ca-theme]').forEach(function (el) {
+    el.onclick = function () { sfx('page'); albTheme = +el.dataset.caTheme; albMenu = false; render(); };
+  });
+  overlay.querySelectorAll('[data-ca-grade]').forEach(function (el) {
+    el.onclick = function () { sfx('page'); albGrade = +el.dataset.caGrade; render(); };
+  });
+  overlay.querySelectorAll('[data-ca-art]').forEach(function (el) {
+    el.onclick = function () { sfx('tap'); albArt = +el.dataset.caArt; render(); };
+  });
+  var dlg = document.getElementById('ca-dialog');
+  if (dlg && albArt >= 0 && !dlg.open) { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } }
+  var dc = document.getElementById('ca-detail-close');
+  if (dc) dc.onclick = function () { sfx('tap'); albArt = -1; render(); };
+  var up = overlay.querySelector('[data-ca-up]:enabled');
+  if (up) up.onclick = function () {
+    var res = ALBUM.upgrade(albArt, walletBal, walletSet);
+    if (res.ok) { sfx('level'); toast('升级成功 · Lv.' + res.level + '，稀有概率 ' + ALBUM.rateText()); render(); }
+    else if (res.reason === 'funds') { sfx('tap'); toast('余额不足，升级后需保留 ' + KEEP_MIN + ' 星币'); }
+  };
+}
 function bindCommon() {
   var sb = document.getElementById('wh-sound');
   if (sb) sb.onclick = function () {
@@ -507,6 +623,8 @@ function sellOne(idx) {
 function bindWarehouse() {
   var close = document.getElementById('wh-close');
   if (close) close.onclick = function () { sfx('tap'); whOpen = false; detailIdx = -1; confirm = null; whMenu = false; render(); };
+  var albBtn = document.getElementById('wh-album');
+  if (albBtn) albBtn.onclick = function () { openAlbum(-1); };
   var menu = document.getElementById('wh-menu');
   if (menu) menu.onclick = function (e) { e.stopPropagation(); sfx('tap'); whMenu = !whMenu; render(); };
   overlay.querySelectorAll('[data-wh-theme]').forEach(function (el) {
@@ -581,6 +699,10 @@ function bindWarehouse() {
   };
 }
 function bind() {
+  root.querySelectorAll('[data-album-open]').forEach(function (el) {
+    el.onclick = function () { openAlbum(+el.dataset.albumGrade); };
+    el.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlbum(+el.dataset.albumGrade); } };
+  });
   root.querySelectorAll('[data-theme]').forEach(function (el) {
     el.onclick = function () { sfx('tap'); state.theme = +el.dataset.theme; jset(state); render(); };
   });
@@ -625,7 +747,11 @@ function bind() {
     }
     defaultSort(box);
     sfx('drawer'); jset(state); render();
-    if (best) revealSound(best); else sfx('cargoReveal');
+    // 全部揭晓按本箱最高品质播官方音效，不弹单件稀有卡（与在线一致）
+    if (best) {
+      if (best.grade >= 2) sfx(SFX.THEME_SFX[best.theme], best.grade >= 3 ? .53 : 1);
+      sfx(best.grade === 5 ? 'flashCard' : best.grade === 4 ? 'cargoRed' : 'cargoGold');
+    } else sfx('cargoReveal');
   };
   root.querySelectorAll('[data-grade-sale]').forEach(function (el) {
     el.onclick = function () {
@@ -682,6 +808,7 @@ function doSettle(sellIds) {
     });
   });
   if (earned > 0) walletSet(walletBal() + earned);
+  ALBUM.collect(box.items); // 结算点亮图鉴，售出仍永久保留
   box.sell = sellIds.slice(); box.settled = true; confirmSale = false;
   jset(state); render(); sfx(earned ? 'coins' : 'stamp');
 }
