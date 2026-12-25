@@ -61,6 +61,17 @@ var ICON_BOX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 var ICON_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 var ICON_CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+var ICON_SEARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>';
+var CRATE_SVG = '<svg class="cg-crate" viewBox="0 0 76 52" fill="none" stroke-linejoin="round" aria-hidden="true">'
+  + '<path fill="#312056" stroke="#180e3e" stroke-width="4" d="m2 12 19-9 52 5v32l-21 9-50-6Z"/>'
+  + '<path fill="currentColor" d="m3 13 18-9 51 5v30l-20 9-49-6Z"/>'
+  + '<path fill="#160932" opacity=".4" d="m52 18 20-9v30l-20 9Z"/>'
+  + '<path fill="#fff" opacity=".38" d="m3 13 18-9 51 5-20 9Z"/>'
+  + '<path stroke="#1a0c3c" stroke-width="3.6" opacity=".55" d="M10 18v20m7-19v20m7-19v20m7-19v20m7-19v20m7-19v20"/>'
+  + '<path stroke="#ffe2bd" opacity=".62" stroke-width="1.5" d="m4 14 48 5 19-9M8 18v20m7-19v20m7-19v20m7-19v20m7-19v20m7-19v20"/>'
+  + '<path stroke="#211339" stroke-width="4.6" d="M57 18v25m10-29v24"/>'
+  + '<path stroke="#ffefd4" stroke-width="2" d="M57 17v25m10-29v25"/>'
+  + '<path stroke="#ffdd6a" stroke-width="4" d="M3 15v-3h5m39 5h5v4M3 38v4h5m39 5h5v-4M69 9h3v4m0 22v4l-4 2"/></svg>';
 
 function fmt(n) { return (Math.floor(n) || 0).toLocaleString('zh-CN'); }
 function drawGrade() {
@@ -138,23 +149,42 @@ if (typeof state.theme !== 'number' || state.theme < 0 || state.theme > 4) state
 
 var whOpen = false, whGrade = -1, whTheme = -2, whPage = 0, whMenu = false;
 var detailIdx = -1, confirm = null, confirmSale = false, rare = null;
-var root = document.getElementById('dock-root');
+var root = document.getElementById('tc-content');
+var overlay = document.getElementById('dock-overlay');
+if (!overlay) {
+  overlay = document.createElement('div'); overlay.id = 'dock-overlay';
+  document.body.appendChild(overlay);
+}
 
 function sfx(name, gain) { try { SFX.play(name, gain); } catch (e) {} }
 function toast(msg) {
-  var old = root.querySelector('.dock-toast'); if (old) old.remove();
+  var old = overlay.querySelector('.dock-toast'); if (old) old.remove();
   var t = document.createElement('div'); t.className = 'dock-toast';
-  t.textContent = msg; root.appendChild(t);
+  t.textContent = msg; overlay.appendChild(t);
   setTimeout(function () { if (t.parentNode) t.remove(); }, 2400);
 }
 function soundBtn() {
-  return '<button type="button" class="sound-btn" id="dock-sound" aria-label="切换音乐音效">' + (SFX.isMuted() ? '🔇' : '🔊') + '</button>';
+  return '<button type="button" class="sound-btn" id="wh-sound" aria-label="切换音乐音效">' + (SFX.isMuted() ? '🔇' : '🔊') + '</button>';
 }
-function topBar(bal, title, backLabel) {
-  return '<div class="dock-top"><button type="button" class="dock-back" id="dock-back">‹ ' + backLabel + '</button>'
-    + '<div class="dock-title">' + title + '</div>'
-    + soundBtn()
-    + '<div class="dock-bal"><i class="coin"></i><b>' + fmt(bal) + '</b></div></div>';
+var SVG_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
+var SVG_CUP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5H2q0 7 6 7m11-7h3q0 7-6 7M12 15v4m-4 1h8"/><path d="M6 3h12c0 9-3 12-6 12S6 12 6 3Z" fill="#ffca3c"/></svg>';
+var SVG_MUSIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17V6l11-2v11M9 9l11-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/></svg>';
+var SVG_EFFECT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/></svg>';
+function initBar() {
+  var back = document.getElementById('dock-exit'), rank = document.getElementById('dock-rank');
+  var music = document.getElementById('dock-music'), effects = document.getElementById('dock-sfx');
+  if (back) { back.innerHTML = SVG_BACK; back.onclick = function () { sfx('tap'); location.href = '../index.html'; }; }
+  if (rank) { rank.innerHTML = SVG_CUP; rank.onclick = function () { sfx('tap'); toast('离线版暂无排行榜'); }; }
+  if (music) {
+    music.innerHTML = SVG_MUSIC;
+    music.setAttribute('aria-pressed', String(SFX.isMusicOn()));
+    music.onclick = function () { var on = SFX.toggleMusic(); music.setAttribute('aria-pressed', String(on)); };
+  }
+  if (effects) {
+    effects.innerHTML = SVG_EFFECT;
+    effects.setAttribute('aria-pressed', String(SFX.isEffectsOn()));
+    effects.onclick = function () { var on = SFX.toggleEffects(); effects.setAttribute('aria-pressed', String(on)); };
+  }
 }
 function displayedItems() {
   return state.store.filter(function (it) { return it.displayed; }).sort(function (a, b) { return a.slot - b.slot; });
@@ -300,8 +330,11 @@ function renderRare() {
   return h;
 }
 function render() {
-  var h = whOpen ? renderWarehouse() : renderDock();
-  root.innerHTML = h + renderRare();
+  root.innerHTML = renderDock();
+  overlay.innerHTML = (whOpen ? '<div class="wh-backdrop">' + renderWarehouse() + '</div>' : '')
+    + (rare ? renderRare() : '');
+  var cash = document.getElementById('tc-cash');
+  if (cash) cash.textContent = fmt(walletBal()) + ' 星币';
   if (whOpen && confirm && confirm.kind === 'quick') updateQuickTotal();
   bindCommon();
   if (whOpen) bindWarehouse(); else bind();
@@ -309,39 +342,56 @@ function render() {
 }
 function renderDock() {
   var bal = walletBal(), box = state.box;
-  var found = box ? box.items.filter(function (it) { return box.found.indexOf(it.id) >= 0; }).length : 0;
-  var sellSel = box ? box.sell.length : 0;
+  var found = box ? box.found.length : 0;
   var disp = displayedItems();
-  var h = topBar(bal, '码头寻宝', '返回大厅');
   if (!box) {
-    h += '<div class="dock-bay"><div class="cg-screen" style="--cg-backdrop:url(\'' + DOCK_IMG[state.theme] + '\')">'
-      + '<img src="' + DOCK_IMG[state.theme] + '" alt="' + THEMES[state.theme] + '密封集装箱" draggable="false">'
+    var short = BOX_PRICE - bal, limited = short > 0;
+    return '<div class="cg-bay">'
+      + '<div class="cg-screen"><img src="' + DOCK_IMG[state.theme] + '" alt="' + THEMES[state.theme] + '密封集装箱" draggable="false">'
       + '<i class="cg-spark"></i><i class="cg-spark"></i></div>'
-      + '<button type="button" class="cg-warehouse" id="dock-vault">' + ICON_BOX + '仓库 <span>展示 ' + disp.length + '/' + SLOTS + ' · 藏品 <b>' + state.store.length + '</b> 件</span></button>'
-      + '<div class="cg-select"><div class="cg-heading"><h3>选择集装箱主题</h3><span>每箱 ' + CELLS + ' 件</span></div>'
-      + '<div class="cg-themes">' + THEMES.map(function (t, i) {
-          return '<button type="button" data-theme="' + i + '" class="' + (i === state.theme ? 'on' : '') + '"><span>' + t.slice(0, 2) + '<wbr>' + t.slice(2) + '</span></button>';
+      + '<button type="button" class="cg-warehouse" id="dock-vault" aria-haspopup="dialog">' + ICON_BOX + '<strong>仓库</strong>'
+      + '<span>库存 <b>' + state.store.length + '</b> 件</span><span>展示柜 <b>' + disp.length + '</b> / ' + SLOTS + '</span>' + ICON_CHEVRON + '</button></div>'
+      + '<div class="cg-panel cg-select">'
+      + '<div class="cg-heading"><h3>选择主题</h3><span>每箱 ' + CELLS + ' 件</span></div>'
+      + '<div class="cg-themes" role="group" aria-label="选择集装箱主题">' + THEMES.map(function (t, i) {
+          return '<button type="button" data-theme="' + i + '" aria-pressed="' + (i === state.theme) + '" aria-label="' + t + '，' + BOX_PRICE + ' 星币">'
+            + CRATE_SVG + '<b>' + t.slice(0, 2) + '<wbr>' + t.slice(2) + '</b><i>' + ICON_CHECK + '</i></button>';
         }).join('') + '</div>'
-      + '<div class="cg-note">每箱 ' + BOX_PRICE + ' 摸鱼币 · 开箱后逐件搜货 · 需保留 ' + KEEP_MIN + ' 摸鱼币</div>'
-      + '<button type="button" class="cg-buy" id="dock-buy" ' + (bal - BOX_PRICE < KEEP_MIN ? 'disabled' : '') + '>购买并开箱 · ' + BOX_PRICE + ' 币</button></div></div>';
-  } else {
-    h += '<div class="cg-progress"><span>搜索进度 <b>' + found + '/' + CELLS + '</b></span>'
-      + '<span>选中待售 <b>' + sellSel + '</b></span></div>'
-      + '<div class="cg-grid" data-theme="' + box.theme + '">'
-      + box.items.map(function (it) {
-          var isFound = box.found.indexOf(it.id) >= 0;
-          var isSell = box.sell.indexOf(it.id) >= 0;
-          if (!isFound) return '<button type="button" class="cg-cell sealed" data-cell="' + it.id + '"><span class="cg-seal">?</span></button>';
-          return '<button type="button" class="cg-cell cg-found' + (isSell ? ' selling' : '') + '" data-grade="' + it.grade + '" data-cell="' + it.id + '">'
-            + cardArt(it) + '<b class="cg-name">' + it.name + '</b>'
-            + '<span class="cg-value">' + fmt(it.value) + '</span>'
-            + (box.settled && isSell ? '<i class="cg-tick">✓</i>' : '') + '</button>';
-        }).join('') + '</div>'
-      + (box.settled ? renderFinish(box)
-        : found < CELLS ? '<div class="dock-actions"><button type="button" class="dock-btn" id="dock-reveal">全部揭晓</button></div>'
-        : confirmSale ? renderSaleConfirm(box) : renderSort(box));
+      + '<div class="cg-buy"><div class="cg-note' + (limited ? ' cg-limited' : '') + '">'
+      + (limited ? '需保留 ' + KEEP_MIN + ' 星币，还差 ' + (BOX_PRICE + KEEP_MIN - bal) + ' 星币' : '每箱 ' + BOX_PRICE + ' 星币，开箱后逐件揭晓')
+      + '</div><button type="button" class="tc-gold" id="dock-buy" ' + (limited ? 'disabled' : '') + '>购买并开箱 <span><i class="currency star" aria-hidden="true"></i>' + fmt(BOX_PRICE) + '</span></button></div></div>';
   }
+  var h = '<div class="cg-grid" data-count="' + CELLS + '" data-theme="' + box.theme + '" role="group" aria-label="箱内物品">'
+    + box.items.map(function (it) {
+        var isFound = box.found.indexOf(it.id) >= 0;
+        var isSell = box.sell.indexOf(it.id) >= 0;
+        var cls = 'cg-cell', pressed = 'false';
+        if (!isFound) return '<button type="button" class="cg-cell" data-cell="' + it.id + '" aria-label="搜索第 ' + (it.id + 1) + ' 格"><span class="cg-sealed">' + CRATE_SVG + '</span></button>';
+        if (box.settled) { if (isSell) cls += ' cg-sold'; }
+        else if (found === CELLS) pressed = String(isSell);
+        return '<button type="button" class="' + cls + '" data-grade="' + it.grade + '" data-cell="' + it.id + '" aria-pressed="' + pressed + '"'
+          + ' aria-label="第 ' + (it.id + 1) + ' 格，' + it.name + '，' + GRADES[it.grade] + '，' + it.value + ' 星币">'
+          + cardArt(it) + (it.grade >= 3 ? '<span class="cg-glints" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>' : '')
+          + '<b class="cg-name">' + it.name + '</b>'
+          + '<span class="cg-value"><i class="currency star" aria-hidden="true"></i>' + fmt(it.value) + '</span></button>';
+      }).join('') + '</div>'
+    + (box.settled ? renderFinish(box)
+      : found < CELLS ? renderSearching(box)
+      : confirmSale ? renderSaleConfirm(box) : renderSort(box));
   return h;
+}
+function renderSearching(box) {
+  var bars = box.items.map(function (it) {
+    return '<i class="' + (box.found.indexOf(it.id) >= 0 ? 'lit' : '') + '"></i>';
+  }).join('');
+  return '<div class="cg-panel cg-sort" id="cg-sort">'
+    + '<div class="cg-heading"><h3>正在搜货</h3><span>' + THEMES[box.theme] + '</span></div>'
+    + '<div class="cg-pulse">' + ICON_SEARCH + '</div>'
+    + '<div class="cg-progress" role="status">已搜出 <b>' + box.found.length + ' / ' + CELLS + '</b>'
+    + '<div>' + bars + '</div></div>'
+    + '<div class="cg-note">点任意格，优先搜索</div>'
+    + '<button type="button" class="tc-mint" id="dock-reveal">全部揭晓</button>'
+    + '</div>';
 }
 function sortStats(box, settled) {
   var sum = 0, keep = 0;
@@ -361,14 +411,14 @@ function renderSort(box) {
     var st = sel[i] === 0 ? 'false' : sel[i] === counts[i] ? 'true' : 'mixed';
     return '<button type="button" data-grade-sale="' + i + '" aria-pressed="' + st + '" ' + (counts[i] ? '' : 'disabled') + '>' + g + '<b>' + counts[i] + '</b></button>';
   }).join('');
-  return '<div class="cg-sort" id="cg-sort">'
+  return '<div class="cg-panel cg-sort" id="cg-sort">'
     + '<div class="cg-heading"><h3>整理货物</h3><span>' + THEMES[box.theme] + ' · ' + CELLS + ' 件箱</span></div>'
     + '<div class="cg-note">点物品或品质选择，灰色待售，彩色保留</div>'
     + sortStats(box, false)
     + '<div class="cg-grades" role="group" aria-label="按品质选择待售物品">' + grades + '</div>'
-    + '<button type="button" class="dock-btn mint" id="dock-quick">快捷选择 <span>绿、蓝、紫</span></button>'
-    + '<button type="button" class="dock-btn" id="dock-storeall">全部入库</button>'
-    + '<button type="button" class="dock-btn gold" id="dock-settle" ' + (box.sell.length ? '' : 'disabled') + '>出售所选 · +' + fmt(box.sell.reduce(function (a, id) { return a + box.items[id].value; }, 0)) + '</button>'
+    + '<button type="button" class="cg-quick" id="dock-quick">快捷选择 <span>绿、蓝、紫</span></button>'
+    + '<button type="button" id="dock-storeall">全部入库</button>'
+    + '<button type="button" class="tc-gold" id="dock-settle" ' + (box.sell.length ? '' : 'disabled') + '>出售所选 · +' + fmt(box.sell.reduce(function (a, id) { return a + box.items[id].value; }, 0)) + '</button>'
     + '</div>';
 }
 function renderSaleConfirm(box) {
@@ -378,30 +428,33 @@ function renderSaleConfirm(box) {
     if (it.grade >= 3) { rareNames.push(it.name); if (it.grade === 5) hasFoil = true; }
   });
   var msg = hasFoil ? '选中物品中包含炫彩闪卡' : '选中 ' + rareNames.length + ' 件金色或红色物品';
-  return '<div class="cg-sort" id="cg-sort">'
+  return '<div class="cg-panel cg-sort" id="cg-sort">'
     + '<div class="cg-heading"><h3>确认出售？</h3><span>' + THEMES[box.theme] + ' · ' + CELLS + ' 件箱</span></div>'
     + '<div class="cg-warning" role="alert">' + msg + (rareNames.length ? '<br><b>' + rareNames.join('、') + '</b>' : '') + '<br>售出后无法撤销</div>'
     + sortStats(box, false)
-    + '<button type="button" class="dock-btn" id="dock-cancel-sale">返回整理</button>'
-    + '<button type="button" class="dock-btn gold" id="dock-confirm-sale">确认出售 · +' + fmt(box.sell.reduce(function (a, id) { return a + box.items[id].value; }, 0)) + '</button>'
+    + '<button type="button" id="dock-cancel-sale">返回整理</button>'
+    + '<button type="button" class="tc-gold" id="dock-confirm-sale">确认出售 · +' + fmt(box.sell.reduce(function (a, id) { return a + box.items[id].value; }, 0)) + '</button>'
     + '</div>';
 }
 function renderFinish(box) {
   var keep = box.items.length - box.sell.length;
   var note = keep ? (box.sell.length ? '打勾的已售出，彩色的已入库' : '全部物品已存入仓库') : '本箱物品已全部售出';
-  return '<div class="cg-sort" id="cg-sort">'
+  return '<div class="cg-panel cg-sort" id="cg-sort">'
     + '<div class="cg-heading"><h3>整理完成</h3><span>' + THEMES[box.theme] + ' · ' + CELLS + ' 件箱</span></div>'
     + '<div class="cg-check">' + ICON_CHECK + '</div>'
     + sortStats(box, true)
     + '<div class="cg-note">' + note + '</div>'
-    + '<button type="button" class="dock-btn gold" id="dock-back">返回码头</button>'
+    + '<button type="button" class="tc-gold" id="dock-back">返回码头</button>'
     + '</div>';
 }
 function bindCommon() {
-  var sb = document.getElementById('dock-sound');
+  var sb = document.getElementById('wh-sound');
   if (sb) sb.onclick = function () {
     var m = SFX.toggle();
     sb.textContent = m ? '🔇' : '🔊';
+    var mu = document.getElementById('dock-music'), ef = document.getElementById('dock-sfx');
+    if (mu) mu.setAttribute('aria-pressed', String(SFX.isMusicOn()));
+    if (ef) ef.setAttribute('aria-pressed', String(SFX.isEffectsOn()));
     toast(m ? '已静音' : '音乐与音效已开启');
   };
 }
@@ -411,10 +464,13 @@ function bindRare() {
   if (modal) modal.onclick = function (e) { if (e.target === modal) { rare = null; render(); } };
 }
 function revealSound(it) {
-  if (it.grade >= 5) { rare = it; sfx('flashCard'); }
-  else if (it.grade === 4) { rare = it; sfx('cargoRed'); }
-  else if (it.grade === 3) { rare = it; sfx('cargoGold'); }
+  // 与在线 U(b) 一致：主题已解锁且紫及以上播主题开箱音，否则绿蓝播 cargoReveal；金红闪再叠稀有音效
+  if (it.grade >= 2) sfx(SFX.THEME_SFX[it.theme], it.grade >= 3 ? .53 : 1);
   else sfx('cargoReveal');
+  if (it.grade >= 3) {
+    rare = it;
+    sfx(it.grade === 5 ? 'flashCard' : it.grade === 4 ? 'cargoRed' : 'cargoGold');
+  } else rare = null;
 }
 function updateQuickTotal() {
   var el = document.getElementById('wh-total'); if (!el || !confirm) return;
@@ -453,31 +509,31 @@ function bindWarehouse() {
   if (close) close.onclick = function () { sfx('tap'); whOpen = false; detailIdx = -1; confirm = null; whMenu = false; render(); };
   var menu = document.getElementById('wh-menu');
   if (menu) menu.onclick = function (e) { e.stopPropagation(); sfx('tap'); whMenu = !whMenu; render(); };
-  root.querySelectorAll('[data-wh-theme]').forEach(function (el) {
+  overlay.querySelectorAll('[data-wh-theme]').forEach(function (el) {
     el.onclick = function (e) {
       e.stopPropagation(); sfx('page');
       whTheme = +el.dataset.whTheme; whPage = 0; whMenu = false; render();
     };
   });
-  root.querySelectorAll('[data-wh-grade]').forEach(function (el) {
+  overlay.querySelectorAll('[data-wh-grade]').forEach(function (el) {
     el.onclick = function () { sfx('page'); whGrade = +el.dataset.whGrade; whPage = 0; render(); };
   });
-  root.querySelectorAll('[data-page]').forEach(function (el) {
+  overlay.querySelectorAll('[data-page]').forEach(function (el) {
     el.onclick = function () { sfx('page'); whPage += el.dataset.page === 'next' ? 1 : -1; render(); };
   });
-  root.querySelectorAll('[data-remove]').forEach(function (el) {
+  overlay.querySelectorAll('[data-remove]').forEach(function (el) {
     el.onclick = function () { toggleDisplay(+el.dataset.remove); render(); };
   });
-  root.querySelectorAll('[data-display]').forEach(function (el) {
+  overlay.querySelectorAll('[data-display]').forEach(function (el) {
     el.onclick = function (e) { e.stopPropagation(); toggleDisplay(+el.dataset.display); render(); };
   });
-  root.querySelectorAll('[data-sell]').forEach(function (el) {
+  overlay.querySelectorAll('[data-sell]').forEach(function (el) {
     el.onclick = function (e) {
       e.stopPropagation(); sfx('tap');
       confirm = { kind: 'single', idx: +el.dataset.sell }; detailIdx = -1; render();
     };
   });
-  root.querySelectorAll('[data-detail]').forEach(function (el) {
+  overlay.querySelectorAll('[data-detail]').forEach(function (el) {
     el.onclick = function (e) {
       if (e.target.closest('button')) return;
       sfx('pop'); detailIdx = +el.dataset.detail; render();
@@ -502,7 +558,7 @@ function bindWarehouse() {
   if (cm) cm.onclick = function (e) { if (e.target === cm) { confirm = null; render(); } };
   var cancel = document.getElementById('wh-cancel');
   if (cancel) cancel.onclick = function () { sfx('tap'); confirm = null; render(); };
-  root.querySelectorAll('[data-toggle-grade]').forEach(function (el) {
+  overlay.querySelectorAll('[data-toggle-grade]').forEach(function (el) {
     el.onclick = function () {
       sfx('tap'); var g = +el.dataset.toggleGrade;
       confirm.grades[g] = !confirm.grades[g]; updateQuickTotal();
@@ -525,7 +581,6 @@ function bindWarehouse() {
   };
 }
 function bind() {
-  var b = document.getElementById('dock-back'); if (b) b.onclick = function () { sfx('tap'); goHome(); };
   root.querySelectorAll('[data-theme]').forEach(function (el) {
     el.onclick = function () { sfx('tap'); state.theme = +el.dataset.theme; jset(state); render(); };
   });
@@ -542,15 +597,15 @@ function bind() {
   };
   var vault = document.getElementById('dock-vault');
   if (vault) vault.onclick = function () {
-    sfx('album'); whOpen = true; whGrade = -1; whTheme = -2; whPage = 0; whMenu = false; detailIdx = -1; confirm = null; render();
+    sfx('tap'); whOpen = true; whGrade = -1; whTheme = -2; whPage = 0; whMenu = false; detailIdx = -1; confirm = null; render();
   };
   root.querySelectorAll('[data-cell]').forEach(function (el) {
     el.onclick = function () {
       var id = +el.dataset.cell, box = state.box; if (!box || box.settled) return;
       if (box.found.indexOf(id) < 0) {
         box.found.push(id);
-        if (box.items[id].grade < 3) box.sell.push(id); // 绿蓝紫默认待售，金红闪卡保留
         revealSound(box.items[id]);
+        if (box.found.length === CELLS) defaultSort(box);
       } else {
         var p = box.sell.indexOf(id);
         if (p >= 0) box.sell.splice(p, 1); else box.sell.push(id);
@@ -565,10 +620,10 @@ function bind() {
     for (var i = 0; i < CELLS; i++) {
       if (box.found.indexOf(i) < 0) {
         box.found.push(i);
-        if (box.items[i].grade < 3) box.sell.push(i);
         if (box.items[i].grade >= 3 && (!best || box.items[i].grade > best.grade)) best = box.items[i];
       }
     }
+    defaultSort(box);
     sfx('drawer'); jset(state); render();
     if (best) revealSound(best); else sfx('cargoReveal');
   };
@@ -597,20 +652,25 @@ function bind() {
     if (box.sell.some(function (id) { return box.items[id].grade >= 3; })) {
       confirmSale = true; sfx('tap'); render(); return;
     }
-    doSettle(box.sell.slice(), 'coins');
+    doSettle(box.sell.slice());
   };
   var cs = document.getElementById('dock-cancel-sale');
   if (cs) cs.onclick = function () { confirmSale = false; sfx('tap'); render(); };
   var cf = document.getElementById('dock-confirm-sale');
-  if (cf) cf.onclick = function () { doSettle(state.box.sell.slice(), 'coins'); };
+  if (cf) cf.onclick = function () { doSettle(state.box.sell.slice()); };
   var sa = document.getElementById('dock-storeall');
-  if (sa) sa.onclick = function () { doSettle([], 'album'); };
+  if (sa) sa.onclick = function () { doSettle([]); };
   var bk = document.getElementById('dock-back');
   if (bk) bk.onclick = function () {
     confirmSale = false; state.box = null; jset(state); render(); sfx('tap');
   };
 }
-function doSettle(sellIds, sound) {
+function defaultSort(box) {
+  if (box.sorted) return;
+  box.sorted = true;
+  box.sell = box.items.filter(function (it) { return it.grade < 3; }).map(function (it) { return it.id; });
+}
+function doSettle(sellIds) {
   var box = state.box; if (!box) return;
   var earned = 0;
   sellIds.forEach(function (id) { earned += box.items[id].value; });
@@ -623,8 +683,9 @@ function doSettle(sellIds, sound) {
   });
   if (earned > 0) walletSet(walletBal() + earned);
   box.sell = sellIds.slice(); box.settled = true; confirmSale = false;
-  jset(state); render(); sfx(sound || 'coins');
+  jset(state); render(); sfx(earned ? 'coins' : 'stamp');
 }
+initBar();
 render();
 var mask = document.getElementById('lite-bootmask');
 if (mask) { mask.style.opacity = '0'; setTimeout(function () { if (mask.parentNode) mask.remove(); }, 220); }
