@@ -11,3 +11,8 @@ local.properties
 # 编辑过程临时备份文件
 *.bak
 *.bak-*
+
+# 本地构建环境与产物
+.android-sdk/
+dist/
+

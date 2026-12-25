@@ -11,6 +11,13 @@ on:
       - '1.0/android/**'
       - '初版推币机/app/android/**'
       - '摸鱼电玩城/app/android/**'
+      - '摸鱼电玩城/assets/**'
+      - '摸鱼电玩城/games/**'
+      - '摸鱼电玩城/race/**'
+      - '摸鱼电玩城/tickets/**'
+      - '摸鱼电玩城/index.html'
+      - 'keystore/**'
+      - 'tools/**'
       - 'android-sdk-lite.tar.gz'
       - '.github/workflows/build-apk.yml'
   release:
@@ -77,6 +84,16 @@ jobs:
           cp "$APK" "${{ matrix.apk }}"
           echo "path=${{ matrix.apk }}" >> $GITHUB_OUTPUT
           ls -la "${{ matrix.apk }}"
+
+      # 校验签名指纹必须等于固定值，保证 CI 产物与已交付版本可互相覆盖安装
+      - name: Verify signing certificate
+        run: |
+          EXPECT=d74606e7058029f564ae74a7fdb4a3c1d225c8f0
+          ACTUAL=$("${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --print-certs "${{ matrix.apk }}" \
+                  | grep -i 'certificate SHA-1 digest' | head -1 | awk '{print $NF}')
+          echo "expected: $EXPECT"
+          echo "actual:   $ACTUAL"
+          [ "$ACTUAL" = "$EXPECT" ] || { echo "签名不一致，构建失败"; exit 1; }
 
       # 每次构建都上传为 Artifact（可在 Actions 页面下载）
       - name: Upload APK artifact
