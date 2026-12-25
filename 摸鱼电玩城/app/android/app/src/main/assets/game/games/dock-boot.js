@@ -1,5 +1,6 @@
-/* 码头寻宝（集装箱寻宝）离线版：严格按线上原版主题/概率/回售价，接入共享摸鱼币钱包 */
+/* 码头寻宝（集装箱寻宝）离线版：严格按线上原版主题/概率/回售价，接入共享摸鱼币钱包、仓库与官方音效动画 */
 import DATA from './dock-data.js';
+import SFX from './dock-sound.js';
 
 var LS = window.localStorage;
 var WKEY = 'moyu_wallet_state_v1', CKEY = 'moyu_local_cloud_v1', DKEY = 'moyu_dock_v1';
@@ -47,11 +48,21 @@ var THEMES = DATA.themes, FOILS = DATA.foils, ITEMS = DATA.items;
 var GRADES = ['绿色','蓝色','紫色','金色','大红','闪卡'];
 var ODDS = [0.6889, 0.20, 0.10, 0.01, 0.001, 0.0001]; // 绿/蓝/紫/金/红/闪卡
 var PRICE = [2, 5, 10, 100, 1000, 10000];
-var BOX_PRICE = 100, KEEP_MIN = 500, CELLS = 16;
+var BOX_PRICE = 100, KEEP_MIN = 500, CELLS = 16, SLOTS = 6, PAGE_SIZE = 12;
+var RED_FRAMES = ['./cargo-red-0-43d19ba38a9c.webp','./cargo-red-1-4367f601ef01.webp',
+  './cargo-red-2-b3901ebbeda8.webp','./cargo-red-3-f426189e65cd.webp','./cargo-red-4-c61ae42a143d.webp'];
 var DOCK_IMG = ['./cargo-dock-3404f2cef79d.webp','./cargo-dock-1-0682c7bcfe16.webp',
   './cargo-dock-2-e311e6c241a2.webp','./cargo-dock-3-fc34f9496119.webp','./cargo-dock-4-56e3ec7ad9f6.webp'];
 var ITEMS_IMG = ['./cargo-items-0-27fcc2a0d7c1.webp','./cargo-items-1-ae507055282f.webp',
   './cargo-items-2-343213a57740.webp','./cargo-items-3-2534343ca7af.webp','./cargo-items-4-26e10348c596.webp'];
+var ICON_STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 14h7l-1 8 10-12h-7z"/></svg>';
+var ICON_GEM = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 9l4-5h10l4 5-9 11zM3 9h18"/></svg>';
+var ICON_BOX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v11l-9 4-9-4zM3 7l9 4 9-4M12 11v11"/></svg>';
+var ICON_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+var ICON_CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+
+function fmt(n) { return (Math.floor(n) || 0).toLocaleString('zh-CN'); }
 function drawGrade() {
   var r = Math.random(), acc = 0;
   for (var i = 0; i < ODDS.length; i++) { acc += ODDS[i]; if (r < acc) return i; }
@@ -59,17 +70,21 @@ function drawGrade() {
 }
 function makeItem(theme) {
   var g = drawGrade();
-  if (g === 5) return { theme: theme, grade: g, art: 850 + theme, name: FOILS[theme], value: PRICE[g] };
+  if (g === 5) return { theme: theme, grade: g, art: 900 + theme, name: FOILS[theme], value: PRICE[g] };
   var off = [0, 50, 90, 120, 140][g];
   var within = Math.floor(Math.random() * [50, 40, 30, 20, 10][g]);
   var art = 100 + theme * 150 + off + within;
   var name = (ITEMS[theme] && ITEMS[theme][off + within]) || '神秘藏品';
   return { theme: theme, grade: g, art: art, name: name, value: PRICE[g] };
 }
-function artStyle(item) {
+function artStyle(item, contain) {
   if (item.grade === 5) {
     var px = item.theme / 4 * 100;
-    return "background-image:url('./cargo-foil-57687fa4bad0.webp');background-size:500% 100%;background-position:" + px + '% 0';
+    return "background-image:url('./cargo-foil-57687fa4bad0.webp');background-size:" + (contain ? 'contain' : '500% 100%') + ";background-position:" + px + '% 0';
+  }
+  if (item.grade === 4) {
+    var redIdx = Math.max(0, Math.min(9, (item.art - 100) % 150 - 140));
+    return "background-image:url('" + RED_FRAMES[item.theme] + "');background-size:500% 200%;background-position:0% " + Math.floor(redIdx / 5) * 100 + '%';
   }
   var slot = (item.art - 100) % 150, col = slot % 10, row = Math.floor(slot / 10);
   return "background-image:url('" + ITEMS_IMG[item.theme] + "');background-size:1000% 1500%;background-position:" + (col / 9 * 100) + '% ' + (row / 14 * 100) + '%';
@@ -79,21 +94,28 @@ function hashName(s) {
   for (var i = 0; i < (s || '').length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
   return h;
 }
+var uidSeq = 0;
+function uid() { return 'w' + Date.now().toString(36) + (++uidSeq); }
 function normalizeStore(store) {
-  return store.map(function (it) {
+  return (store || []).map(function (it) {
     var g = Math.max(0, Math.min(5, Number(it.grade) || 0));
     var th = Math.max(0, Math.min(4, Number(it.theme) || 0));
     var value = typeof it.value === 'number' && isFinite(it.value) ? it.value : PRICE[g];
     var art = it.art;
     if (typeof art !== 'number' || !isFinite(art)) {
-      if (g === 5) art = 850 + th;
+      if (g === 5) art = 900 + th;
       else {
         var off = [0, 50, 90, 120, 140][g];
         var within = hashName(it.name) % [50, 40, 30, 20, 10][g];
         art = 100 + th * 150 + off + within;
       }
     }
-    return { name: it.name || '神秘藏品', grade: g, theme: th, art: art, value: value };
+    if (g === 5 && art < 900) art = 900 + th;
+    return {
+      id: it.id || uid(), name: it.name || '神秘藏品', grade: g, theme: th,
+      art: art, value: value, displayed: !!it.displayed,
+      slot: typeof it.slot === 'number' ? it.slot : -1
+    };
   });
 }
 
@@ -101,120 +123,365 @@ var state = jget({ theme: 0, box: null, store: [] });
 if (!Array.isArray(state.store)) state.store = [];
 state.store = normalizeStore(state.store);
 if (typeof state.theme !== 'number' || state.theme < 0 || state.theme > 4) state.theme = 0;
+// 修正展示位冲突
+(function fixSlots() {
+  var used = {}, cnt = 0;
+  state.store.forEach(function (it) {
+    if (!it.displayed) { it.slot = -1; return; }
+    if (cnt >= SLOTS || (it.slot >= 0 && used[it.slot])) {
+      it.displayed = false; it.slot = -1; return;
+    }
+    if (it.slot < 0 || it.slot >= SLOTS) it.slot = cnt;
+    used[it.slot] = true; cnt++;
+  });
+})();
 
-var vaultOpen = false, detailIdx = -1;
+var whOpen = false, whGrade = -1, whTheme = -2, whPage = 0, whMenu = false;
+var detailIdx = -1, confirm = null, rare = null;
 var root = document.getElementById('dock-root');
 
+function sfx(name, gain) { try { SFX.play(name, gain); } catch (e) {} }
 function toast(msg) {
+  var old = root.querySelector('.dock-toast'); if (old) old.remove();
   var t = document.createElement('div'); t.className = 'dock-toast';
   t.textContent = msg; root.appendChild(t);
-  setTimeout(function () { if (t.parentNode) t.remove(); }, 2200);
+  setTimeout(function () { if (t.parentNode) t.remove(); }, 2400);
 }
-function topBar(bal) {
-  return '<div class="dock-top"><button type="button" class="dock-back" id="dock-back">‹ ' + (vaultOpen ? '返回码头' : '返回大厅') + '</button>'
-    + '<div class="dock-title">' + (vaultOpen ? '已有宝藏' : '码头寻宝') + '</div>'
-    + '<div class="dock-bal"><i class="coin"></i><b>' + bal.toLocaleString('zh-CN') + '</b></div></div>';
+function soundBtn() {
+  return '<button type="button" class="sound-btn" id="dock-sound" aria-label="切换音乐音效">' + (SFX.isMuted() ? '🔇' : '🔊') + '</button>';
 }
-function renderVault() {
-  var bal = walletBal(), list = state.store;
-  var h = topBar(bal) + '<div class="vault-bar"><span>共 <b>' + list.length + '</b> 件宝藏</span>'
-    + '<span>点击宝藏可放大并卖出</span></div>';
-  if (!list.length) {
-    h += '<div class="vault-empty">还没有宝藏，去开箱搜货吧</div>';
+function topBar(bal, title, backLabel) {
+  return '<div class="dock-top"><button type="button" class="dock-back" id="dock-back">‹ ' + backLabel + '</button>'
+    + '<div class="dock-title">' + title + '</div>'
+    + soundBtn()
+    + '<div class="dock-bal"><i class="coin"></i><b>' + fmt(bal) + '</b></div></div>';
+}
+function displayedItems() {
+  return state.store.filter(function (it) { return it.displayed; }).sort(function (a, b) { return a.slot - b.slot; });
+}
+function warehouseList() {
+  return state.store.map(function (it, i) { return { item: it, idx: i }; })
+    .filter(function (e) { return (whTheme === -2 || e.item.theme === whTheme) && (whGrade < 0 || e.item.grade === whGrade); })
+    .sort(function (a, b) { return b.item.grade - a.item.grade || b.item.value - a.item.value || a.idx - b.idx; });
+}
+function gradeBadge(it) {
+  return '<span class="cw-grade">' + (it.grade === 4 ? ICON_GEM + '大红' : it.grade === 5 ? ICON_STAR + '闪卡' : GRADES[it.grade]) + '</span>';
+}
+function cardArt(it) {
+  return '<span class="cargo-art" style="' + artStyle(it) + '"></span>';
+}
+function renderSlot(it, pos) {
+  if (!it) return '<div class="cw-stand cw-vacant" aria-label="空展示位 ' + (pos + 1) + '"><span>0' + (pos + 1) + '</span></div>';
+  return '<button type="button" class="cw-stand" data-grade="' + it.grade + '" data-remove="' + state.store.indexOf(it) + '" title="' + it.name + ' · ' + fmt(it.value) + ' 币，点击撤下">'
+    + gradeBadge(it)
+    + cardArt(it)
+    + '<span class="cw-plaque">' + it.name + '</span>'
+    + '<span class="cw-down">' + ICON_CLOSE + '</span></button>';
+}
+function renderCard(e) {
+  var it = e.item, idx = e.idx;
+  var badge = it.grade === 4 ? ICON_GEM + '大红' : it.grade === 5 ? ICON_STAR + '闪卡' : GRADES[it.grade];
+  return '<article class="cw-card" data-grade="' + it.grade + '" data-detail="' + idx + '">'
+    + '<div class="cw-art"><span class="cw-badge">' + badge + '</span>' + cardArt(it)
+    + (it.displayed ? '<span class="cw-on">展示中</span>' : '') + '</div>'
+    + '<strong title="' + it.name + '">' + it.name + '</strong>'
+    + '<span class="cw-price"><i class="coin"></i>' + fmt(it.value) + '</span>'
+    + '<div class="cw-keys">'
+    + '<button type="button" class="cw-display" data-display="' + idx + '">' + (it.displayed ? '撤下' : '摆上') + '</button>'
+    + '<button type="button" class="cw-sell" data-sell="' + idx + '">出售</button>'
+    + '</div></article>';
+}
+function renderWhTools(totalShown) {
+  var themeCounts = [-2].concat([0, 1, 2, 3, 4]);
+  var opts = themeCounts.map(function (t) {
+    var n = t === -2 ? state.store.length : state.store.filter(function (x) { return x.theme === t; }).length;
+    return '<button type="button" role="menuitemradio" aria-checked="' + (t === whTheme) + '" data-wh-theme="' + t + '">'
+      + (t === whTheme ? ICON_CHECK : '') + (t === -2 ? '全部主题' : THEMES[t]) + '<span>' + n + '</span></button>';
+  }).join('');
+  var pages = Math.ceil(warehouseList().length / PAGE_SIZE);
+  return '<div class="wh-tools"><div class="wh-picker">'
+    + '<button type="button" class="wh-theme" id="wh-menu" aria-expanded="' + whMenu + '">'
+    + ICON_BOX + (whTheme === -2 ? '全部主题' : THEMES[whTheme]) + ICON_CHEVRON + '</button>'
+    + '<div class="wh-options" id="wh-options" ' + (whMenu ? '' : 'hidden') + '>' + opts + '</div></div>'
+    + '<span class="wh-qty">' + fmt(totalShown) + ' 件</span>'
+    + (pages > 1 ? '<div class="wh-pages"><button type="button" data-page="prev" ' + (whPage <= 0 ? 'disabled' : '') + '>‹</button>'
+      + (whPage + 1) + '/' + pages + '<button type="button" data-page="next" ' + (whPage >= pages - 1 ? 'disabled' : '') + '>›</button></div>' : '')
+    + '<button type="button" class="wh-quick" id="wh-quick" ' + (state.store.length ? '' : 'disabled') + '>' + ICON_STAR + '快捷出售</button></div>';
+}
+function renderWhFilters() {
+  var order = [-1, 5, 4, 3, 2, 1, 0], labels = ['全部','闪卡','大红','金色','紫色','蓝色','绿色'];
+  return '<div class="wh-filters">' + order.map(function (g, i) {
+    return '<button type="button" data-wh-grade="' + g + '" aria-pressed="' + (g === whGrade) + '" data-grade="' + (g >= 0 ? g : '') + '">' + labels[i] + '</button>';
+  }).join('') + '</div>';
+}
+function renderConfirm() {
+  if (!confirm) return '';
+  var h = '<div class="wh-modal" id="wh-confirm-modal"><div class="wh-dialog">';
+  if (confirm.kind === 'single') {
+    var it = state.store[confirm.idx]; if (!it) return '';
+    h += '<h3>' + (it.grade === 5 ? '确认出售这张炫彩闪卡？' : '确认出售这件藏品？') + '</h3>'
+      + '<div class="wh-offer" data-grade="' + it.grade + '"><span class="cargo-art" style="' + artStyle(it) + '"></span><div>'
+      + '<strong>' + it.name + '</strong><b><i class="coin" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#ffc83d 55%,#e08a1e);vertical-align:-2px"></i> 到账 ' + fmt(it.value) + ' 星币</b></div></div>'
+      + '<p>出售后将' + (it.displayed ? '从展示柜和' : '') + '仓库移除，无法找回。' + (it.grade === 5 ? '<br>图鉴会保留解锁记录。' : '') + '</p>';
   } else {
-    h += '<div class="vault-grid">' + list.map(function (it, idx) {
-      return '<button type="button" class="vault-cell" data-grade="' + it.grade + '" data-vault="' + idx + '">'
-        + '<span class="cargo-art" style="' + artStyle(it) + '"></span>'
-        + '<b class="cg-name">' + it.name + '</b>'
-        + '<span class="cg-value">' + it.value.toLocaleString('zh-CN') + '</span></button>';
-    }).join('') + '</div>';
+    var grades = [0, 1, 2];
+    h += '<h3>' + ICON_STAR + '快捷出售</h3>'
+      + '<p>自动保留金色、大红、闪卡和展示中的藏品。出售无法找回。</p>'
+      + '<div class="wh-batch">' + grades.map(function (g) {
+          var list = state.store.filter(function (x, i) {
+            return x.grade === g && !x.displayed && (whTheme === -2 || x.theme === whTheme);
+          });
+          var sum = list.reduce(function (a, b) { return a + b.value; }, 0);
+          return '<button type="button" data-toggle-grade="' + g + '" aria-pressed="' + !!confirm.grades[g] + '" ' + (list.length ? '' : 'disabled') + ' data-grade="' + g + '">'
+            + ICON_CHECK + GRADES[g] + '<span>' + list.length + ' 件</span><strong>' + fmt(sum) + '</strong></button>';
+        }).join('') + '</div><div class="wh-total" id="wh-total"></div>';
   }
-  if (detailIdx >= 0 && detailIdx < list.length) {
-    var it = list[detailIdx];
-    h += '<div class="vault-modal" id="vault-modal"><div class="vault-card" data-grade="' + it.grade + '">'
-      + '<button type="button" class="vault-close" id="vault-close" aria-label="关闭">×</button>'
-      + '<div class="vault-art" style="' + artStyle(it) + '"></div>'
-      + '<div class="vault-name">' + it.name + '</div>'
-      + '<div class="vault-meta"><span class="vault-grade" data-grade="' + it.grade + '">' + GRADES[it.grade] + '</span>'
-      + '<span>' + THEMES[it.theme] + '</span></div>'
-      + '<div class="vault-price">售价 <b>' + it.value.toLocaleString('zh-CN') + '</b> 摸鱼币</div>'
-      + '<button type="button" class="vault-sell" id="vault-sell">卖出 · ' + it.value.toLocaleString('zh-CN') + ' 币</button>'
-      + '</div></div>';
+  h += '<div class="wh-keys"><button type="button" id="wh-cancel">取消</button><button type="button" class="wh-confirm" id="wh-confirm">确认出售</button></div></div></div>';
+  return h;
+}
+function renderDetail() {
+  if (detailIdx < 0 || detailIdx >= state.store.length) return '';
+  var it = state.store[detailIdx];
+  return '<div class="wh-modal" id="wh-detail-modal"><div class="wh-dialog" data-grade="' + it.grade + '">'
+    + '<button type="button" class="wh-close" id="wh-detail-close" aria-label="关闭" style="float:right">' + ICON_CLOSE + '</button>'
+    + '<div class="wh-detail-art" style="' + artStyle(it, true) + '"></div>'
+    + '<div class="wh-detail-name">' + it.name + '</div>'
+    + '<div class="wh-detail-meta"><span class="cw-grade" style="position:static">' + (it.grade === 4 ? ICON_GEM + '大红' : GRADES[it.grade]) + '</span><span>' + THEMES[it.theme] + '</span></div>'
+    + '<div class="cw-price" style="justify-content:center;margin-bottom:12px"><i class="coin"></i>售价 ' + fmt(it.value) + ' 星币</div>'
+    + '<div class="wh-keys"><button type="button" class="cw-display" id="wh-detail-display">' + (it.displayed ? '撤下' : '摆上') + '</button>'
+    + '<button type="button" class="wh-confirm" id="wh-detail-sell">出售</button></div></div></div>';
+}
+function renderWarehouse() {
+  var bal = walletBal(), disp = displayedItems();
+  var redCount = state.store.filter(function (x) { return x.grade === 4; }).length;
+  var foilCount = state.store.filter(function (x) { return x.grade === 5; }).length;
+  var list = warehouseList();
+  var pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  whPage = Math.max(0, Math.min(whPage, pages - 1));
+  var shown = list.slice(whPage * PAGE_SIZE, (whPage + 1) * PAGE_SIZE);
+  var slots = [];
+  for (var i = 0; i < SLOTS; i++) slots.push(renderSlot(disp[i], i));
+  var h = '<div class="wh-wrap"><header class="wh-head"><h2>仓库</h2>'
+    + '<div class="wh-balance"><i class="coin"></i><b>' + fmt(bal) + '</b></div>'
+    + soundBtn()
+    + '<button type="button" class="wh-close" id="wh-close" aria-label="关闭仓库">' + ICON_CLOSE + '</button></header>'
+    + '<div class="wh-body">'
+    + '<section class="wh-panel"><header><h3>' + ICON_BOX + '个人展示柜</h3><b class="wh-count">' + disp.length + ' / ' + SLOTS + '</b>'
+    + '<span class="wh-red">' + ICON_GEM + '大红藏品 ' + fmt(redCount)
+    + (foilCount ? '<span class="wh-foil">' + ICON_STAR + '闪卡 ' + fmt(foilCount) + '</span>' : '') + '</span></header>'
+    + '<div class="wh-slots">' + slots.join('') + '</div>'
+    + '<p class="wh-hint">摆上后在住宅和排行榜资料中展示。点展品可撤下。</p></section>'
+    + '<section class="wh-panel">' + renderWhTools(list.length) + renderWhFilters()
+    + (shown.length ? '<div class="wh-list">' + shown.map(renderCard).join('') + '</div>'
+      : '<div class="wh-empty"><strong>' + (state.store.length ? '暂无该筛选下的藏品' : '仓库还是空的') + '</strong>'
+        + (state.store.length ? '<button type="button" class="cw-display" id="wh-clear" style="padding:7px 16px;border:0;border-radius:9px;cursor:pointer">查看全部</button>'
+          : '<p>「集装箱寻宝」入库的藏品可在这里展示或出售。</p>') + '</div>')
+    + '</section></div></div>'
+    + renderDetail() + renderConfirm();
+  return h;
+}
+function renderRare() {
+  if (!rare) return '';
+  var it = rare;
+  var title = it.grade === 5 ? '炫彩闪卡' : it.grade === 4 ? '开出大红' : '开出金色藏品';
+  var sparks = '';
+  for (var i = 0; i < 8; i++) {
+    sparks += '<i class="rare-spark" style="left:' + (8 + (i * 13) % 82) + '%;top:' + (10 + (i * 29) % 76) + '%;animation-delay:' + (i * .17) + 's"></i>';
   }
-  root.innerHTML = h;
-  bindVault();
+  var h = '<div class="rare-modal" id="rare-modal" data-grade="' + it.grade + '">' + sparks
+    + '<div class="rare-head">' + title + '</div>'
+    + '<div class="rare-card"><div class="rare-legend">传说</div>'
+    + '<div class="rare-art" id="rare-art" style="' + artStyle(it, true) + '"></div>'
+    + '<div class="rare-no">NO. ' + (it.art - 100 + 1) + '</div>'
+    + '<div class="rare-name">' + it.name + '</div>'
+    + '<div class="rare-info">' + THEMES[it.theme] + ' · ' + fmt(it.value) + ' 星币</div></div>'
+    + '<p class="rare-hint">拖动旋转 · 轻点翻面</p>'
+    + '<button type="button" class="rare-btn" id="rare-ok">收下</button></div>';
+  return h;
 }
 function render() {
-  if (vaultOpen) { renderVault(); return; }
-  var bal = walletBal();
-  var box = state.box;
+  var h = whOpen ? renderWarehouse() : renderDock();
+  root.innerHTML = h + renderRare();
+  if (whOpen && confirm && confirm.kind === 'quick') updateQuickTotal();
+  bindCommon();
+  if (whOpen) bindWarehouse(); else bind();
+  if (rare) bindRare();
+}
+function renderDock() {
+  var bal = walletBal(), box = state.box;
   var found = box ? box.items.filter(function (it) { return box.found.indexOf(it.id) >= 0; }).length : 0;
   var sellSel = box ? box.sell.length : 0;
-  var h = topBar(bal);
+  var disp = displayedItems();
+  var h = topBar(bal, '码头寻宝', '返回大厅');
   if (!box) {
     h += '<div class="dock-bay"><div class="cg-screen" style="--cg-backdrop:url(\'' + DOCK_IMG[state.theme] + '\')">'
-      + '<img src="' + DOCK_IMG[state.theme] + '" alt="' + THEMES[state.theme] + '密封集装箱" draggable="false"></div>'
+      + '<img src="' + DOCK_IMG[state.theme] + '" alt="' + THEMES[state.theme] + '密封集装箱" draggable="false">'
+      + '<i class="cg-spark"></i><i class="cg-spark"></i></div>'
+      + '<button type="button" class="cg-warehouse" id="dock-vault">' + ICON_BOX + '仓库 <span>展示 ' + disp.length + '/' + SLOTS + ' · 藏品 <b>' + state.store.length + '</b> 件</span></button>'
       + '<div class="cg-select"><div class="cg-heading"><h3>选择集装箱主题</h3><span>每箱 ' + CELLS + ' 件</span></div>'
       + '<div class="cg-themes">' + THEMES.map(function (t, i) {
           return '<button type="button" data-theme="' + i + '" class="' + (i === state.theme ? 'on' : '') + '"><span>' + t.slice(0, 2) + '<wbr>' + t.slice(2) + '</span></button>';
         }).join('') + '</div>'
       + '<div class="cg-note">每箱 ' + BOX_PRICE + ' 摸鱼币 · 开箱后逐件搜货 · 需保留 ' + KEEP_MIN + ' 摸鱼币</div>'
-      + '<button type="button" class="cg-buy" id="dock-buy" ' + (bal - BOX_PRICE < KEEP_MIN ? 'disabled' : '') + '>购买并开箱 · ' + BOX_PRICE + ' 币</button>'
-      + '<button type="button" class="cg-vault" id="dock-vault">已有宝藏 · ' + state.store.length + ' 件</button>'
-      + '<div class="cg-store">仓库已藏 ' + state.store.length + ' 件</div></div></div>';
+      + '<button type="button" class="cg-buy" id="dock-buy" ' + (bal - BOX_PRICE < KEEP_MIN ? 'disabled' : '') + '>购买并开箱 · ' + BOX_PRICE + ' 币</button></div></div>';
   } else {
-    h += '<div class="dock-progress"><span>搜索进度 <b>' + found + '/' + CELLS + '</b></span>'
+    h += '<div class="cg-progress"><span>搜索进度 <b>' + found + '/' + CELLS + '</b></span>'
       + '<span>选中待售 <b>' + sellSel + '</b></span></div>'
       + '<div class="cg-grid" data-theme="' + box.theme + '">'
       + box.items.map(function (it) {
           var isFound = box.found.indexOf(it.id) >= 0;
           var isSell = box.sell.indexOf(it.id) >= 0;
           if (!isFound) return '<button type="button" class="cg-cell sealed" data-cell="' + it.id + '"><span class="cg-seal">?</span></button>';
-          return '<button type="button" class="cg-cell found' + (isSell ? ' selling' : '') + '" data-grade="' + it.grade + '" data-cell="' + it.id + '">'
-            + '<span class="cargo-art" style="' + artStyle(it) + '"></span>'
-            + '<b class="cg-name">' + it.name + '</b>'
-            + '<span class="cg-value">' + it.value.toLocaleString('zh-CN') + '</span></button>';
+          return '<button type="button" class="cg-cell cg-found' + (isSell ? ' selling' : '') + '" data-grade="' + it.grade + '" data-cell="' + it.id + '">'
+            + cardArt(it) + '<b class="cg-name">' + it.name + '</b>'
+            + '<span class="cg-value">' + fmt(it.value) + '</span></button>';
         }).join('') + '</div>'
       + '<div class="dock-actions">'
       + '<button type="button" class="dock-btn" id="dock-reveal" ' + (found >= CELLS ? 'disabled' : '') + '>全部揭晓</button>'
       + '<button type="button" class="dock-btn mint" id="dock-quick" ' + (found < CELLS ? 'disabled' : '') + '>快捷选择(绿蓝紫)</button>'
       + '<button type="button" class="dock-btn gold" id="dock-settle" ' + (found < CELLS || sellSel === 0 ? 'disabled' : '') + '>结算出售 (' + sellSel + ' 件)</button>'
-      + '</div>';
+      + '</div>'
+      + '<button type="button" class="cg-warehouse" id="dock-storeall" ' + (found < CELLS ? 'disabled' : '') + '>全部入库 <span>仓库现有 <b>' + state.store.length + '</b> 件</span></button>';
   }
-  root.innerHTML = h;
-  bind();
+  return h;
 }
-function bindVault() {
-  var b = document.getElementById('dock-back');
-  if (b) b.onclick = function () { vaultOpen = false; detailIdx = -1; render(); };
-  root.querySelectorAll('[data-vault]').forEach(function (el) {
-    el.onclick = function () { detailIdx = +el.dataset.vault; renderVault(); };
+function bindCommon() {
+  var sb = document.getElementById('dock-sound');
+  if (sb) sb.onclick = function () {
+    var m = SFX.toggle();
+    sb.textContent = m ? '🔇' : '🔊';
+    toast(m ? '已静音' : '音乐与音效已开启');
+  };
+}
+function bindRare() {
+  var ok = document.getElementById('rare-ok'), modal = document.getElementById('rare-modal');
+  if (ok) ok.onclick = function () { sfx('tap'); rare = null; render(); };
+  if (modal) modal.onclick = function (e) { if (e.target === modal) { rare = null; render(); } };
+}
+function revealSound(it) {
+  if (it.grade >= 5) { rare = it; sfx('flashCard'); }
+  else if (it.grade === 4) { rare = it; sfx('cargoRed'); }
+  else if (it.grade === 3) { rare = it; sfx('cargoGold'); }
+  else sfx('cargoReveal');
+}
+function updateQuickTotal() {
+  var el = document.getElementById('wh-total'); if (!el || !confirm) return;
+  var cnt = 0, sum = 0;
+  state.store.forEach(function (it, i) {
+    if (it.displayed || !confirm.grades[it.grade]) return;
+    if (whTheme !== -2 && it.theme !== whTheme) return;
+    cnt++; sum += it.value;
   });
-  var close = document.getElementById('vault-close');
-  if (close) close.onclick = function () { detailIdx = -1; renderVault(); };
-  var modal = document.getElementById('vault-modal');
-  if (modal) modal.onclick = function (e) { if (e.target === modal) { detailIdx = -1; renderVault(); } };
-  var sell = document.getElementById('vault-sell');
-  if (sell) sell.onclick = function () {
-    var it = state.store[detailIdx];
-    if (!it) return;
-    state.store.splice(detailIdx, 1);
-    jset(state);
-    walletSet(walletBal() + it.value);
-    detailIdx = -1;
-    renderVault();
-    toast('已卖出「' + it.name + '」，获得 ' + it.value.toLocaleString('zh-CN') + ' 摸鱼币');
+  el.innerHTML = '已选 ' + cnt + ' 件<strong>+' + fmt(sum) + ' 星币</strong>';
+  var btn = document.getElementById('wh-confirm');
+  if (btn) btn.disabled = cnt === 0;
+}
+function toggleDisplay(idx) {
+  var it = state.store[idx]; if (!it) return;
+  if (it.displayed) {
+    it.displayed = false; it.slot = -1; sfx('drawer'); toast('已从展示柜撤下「' + it.name + '」');
+  } else {
+    var used = displayedItems().map(function (x) { return x.slot; });
+    if (used.length >= SLOTS) { sfx('tap'); toast('展示柜已满，请先撤下一件'); return; }
+    var slot = 0; while (used.indexOf(slot) >= 0) slot++;
+    it.displayed = true; it.slot = slot; sfx('unlock'); toast('已摆上展示柜：' + it.name);
+  }
+  jset(state);
+}
+function sellOne(idx) {
+  var it = state.store[idx]; if (!it) return;
+  state.store.splice(idx, 1);
+  jset(state);
+  walletSet(walletBal() + it.value);
+  sfx('coins');
+  toast('已卖出「' + it.name + '」，到账 ' + fmt(it.value) + ' 星币');
+}
+function bindWarehouse() {
+  var close = document.getElementById('wh-close');
+  if (close) close.onclick = function () { sfx('tap'); whOpen = false; detailIdx = -1; confirm = null; whMenu = false; render(); };
+  var menu = document.getElementById('wh-menu');
+  if (menu) menu.onclick = function (e) { e.stopPropagation(); sfx('tap'); whMenu = !whMenu; render(); };
+  root.querySelectorAll('[data-wh-theme]').forEach(function (el) {
+    el.onclick = function (e) {
+      e.stopPropagation(); sfx('page');
+      whTheme = +el.dataset.whTheme; whPage = 0; whMenu = false; render();
+    };
+  });
+  root.querySelectorAll('[data-wh-grade]').forEach(function (el) {
+    el.onclick = function () { sfx('page'); whGrade = +el.dataset.whGrade; whPage = 0; render(); };
+  });
+  root.querySelectorAll('[data-page]').forEach(function (el) {
+    el.onclick = function () { sfx('page'); whPage += el.dataset.page === 'next' ? 1 : -1; render(); };
+  });
+  root.querySelectorAll('[data-remove]').forEach(function (el) {
+    el.onclick = function () { toggleDisplay(+el.dataset.remove); render(); };
+  });
+  root.querySelectorAll('[data-display]').forEach(function (el) {
+    el.onclick = function (e) { e.stopPropagation(); toggleDisplay(+el.dataset.display); render(); };
+  });
+  root.querySelectorAll('[data-sell]').forEach(function (el) {
+    el.onclick = function (e) {
+      e.stopPropagation(); sfx('tap');
+      confirm = { kind: 'single', idx: +el.dataset.sell }; detailIdx = -1; render();
+    };
+  });
+  root.querySelectorAll('[data-detail]').forEach(function (el) {
+    el.onclick = function (e) {
+      if (e.target.closest('button')) return;
+      sfx('pop'); detailIdx = +el.dataset.detail; render();
+    };
+  });
+  var clr = document.getElementById('wh-clear');
+  if (clr) clr.onclick = function () { whGrade = -1; whTheme = -2; whPage = 0; render(); };
+  var quick = document.getElementById('wh-quick');
+  if (quick) quick.onclick = function () {
+    sfx('tap'); confirm = { kind: 'quick', grades: { 0: true, 1: true, 2: true } };
+    detailIdx = -1; render();
+  };
+  var dc = document.getElementById('wh-detail-close');
+  if (dc) dc.onclick = function () { sfx('tap'); detailIdx = -1; render(); };
+  var dd = document.getElementById('wh-detail-display');
+  if (dd) dd.onclick = function () { toggleDisplay(detailIdx); detailIdx = -1; render(); };
+  var ds = document.getElementById('wh-detail-sell');
+  if (ds) ds.onclick = function () { sfx('tap'); confirm = { kind: 'single', idx: detailIdx }; detailIdx = -1; render(); };
+  var modal = document.getElementById('wh-detail-modal');
+  if (modal) modal.onclick = function (e) { if (e.target === modal) { detailIdx = -1; render(); } };
+  var cm = document.getElementById('wh-confirm-modal');
+  if (cm) cm.onclick = function (e) { if (e.target === cm) { confirm = null; render(); } };
+  var cancel = document.getElementById('wh-cancel');
+  if (cancel) cancel.onclick = function () { sfx('tap'); confirm = null; render(); };
+  root.querySelectorAll('[data-toggle-grade]').forEach(function (el) {
+    el.onclick = function () {
+      sfx('tap'); var g = +el.dataset.toggleGrade;
+      confirm.grades[g] = !confirm.grades[g]; updateQuickTotal();
+      el.setAttribute('aria-pressed', String(confirm.grades[g]));
+    };
+  });
+  var ok = document.getElementById('wh-confirm');
+  if (ok) ok.onclick = function () {
+    if (!confirm) return;
+    if (confirm.kind === 'single') { var i = confirm.idx; confirm = null; sellOne(i); render(); return; }
+    var cnt = 0, sum = 0;
+    state.store = state.store.filter(function (it) {
+      if (it.displayed || !confirm.grades[it.grade] || (whTheme !== -2 && it.theme !== whTheme)) return true;
+      cnt++; sum += it.value; return false;
+    });
+    confirm = null; jset(state); walletSet(walletBal() + sum);
+    sfx('coins'); if (cnt >= 3) sfx('confetti');
+    toast('已快捷出售 ' + cnt + ' 件，到账 ' + fmt(sum) + ' 星币');
+    render();
   };
 }
 function bind() {
-  var b = document.getElementById('dock-back'); if (b) b.onclick = goHome;
+  var b = document.getElementById('dock-back'); if (b) b.onclick = function () { sfx('tap'); goHome(); };
   root.querySelectorAll('[data-theme]').forEach(function (el) {
-    el.onclick = function () { state.theme = +el.dataset.theme; jset(state); render(); };
+    el.onclick = function () { sfx('tap'); state.theme = +el.dataset.theme; jset(state); render(); };
   });
   var buy = document.getElementById('dock-buy');
   if (buy) buy.onclick = function () {
     var bal = walletBal();
     if (bal - BOX_PRICE < KEEP_MIN) return;
+    sfx('coins');
     walletSet(bal - BOX_PRICE);
     var items = [];
     for (var i = 0; i < CELLS; i++) { var it = makeItem(state.theme); it.id = i; items.push(it); }
@@ -222,27 +489,40 @@ function bind() {
     jset(state); render();
   };
   var vault = document.getElementById('dock-vault');
-  if (vault) vault.onclick = function () { vaultOpen = true; detailIdx = -1; renderVault(); };
+  if (vault) vault.onclick = function () {
+    sfx('album'); whOpen = true; whGrade = -1; whTheme = -2; whPage = 0; whMenu = false; detailIdx = -1; confirm = null; render();
+  };
   root.querySelectorAll('[data-cell]').forEach(function (el) {
     el.onclick = function () {
       var id = +el.dataset.cell, box = state.box; if (!box) return;
       if (box.found.indexOf(id) < 0) {
         box.found.push(id);
         if (box.items[id].grade < 3) box.sell.push(id); // 绿蓝紫默认待售，金红闪卡保留
+        revealSound(box.items[id]);
       } else {
         var p = box.sell.indexOf(id);
         if (p >= 0) box.sell.splice(p, 1); else box.sell.push(id);
+        sfx('tap');
       }
       jset(state); render();
     };
   });
   var rv = document.getElementById('dock-reveal');
   if (rv) rv.onclick = function () {
-    for (var i = 0; i < CELLS; i++) if (state.box.found.indexOf(i) < 0) state.box.found.push(i);
-    jset(state); render();
+    var box = state.box, best = null;
+    for (var i = 0; i < CELLS; i++) {
+      if (box.found.indexOf(i) < 0) {
+        box.found.push(i);
+        if (box.items[i].grade < 3) box.sell.push(i);
+        if (box.items[i].grade >= 3 && (!best || box.items[i].grade > best.grade)) best = box.items[i];
+      }
+    }
+    sfx('drawer'); jset(state); render();
+    if (best) revealSound(best); else sfx('cargoReveal');
   };
   var qk = document.getElementById('dock-quick');
   if (qk) qk.onclick = function () {
+    sfx('page');
     state.box.sell = state.box.items.filter(function (it) { return it.grade < 3; }).map(function (it) { return it.id; });
     jset(state); render();
   };
@@ -251,11 +531,35 @@ function bind() {
     var box = state.box, earned = 0;
     box.sell.forEach(function (id) {
       var it = box.items[id]; earned += it.value;
-      if (it.grade < 3 || it.grade === 5) state.store.push({ name: it.name, grade: it.grade, theme: it.theme, art: it.art, value: it.value });
+      if (it.grade >= 3 && it.grade < 5) state.store.push({
+        id: uid(), name: it.name, grade: it.grade, theme: it.theme, art: it.art,
+        value: it.value, displayed: false, slot: -1
+      });
+    });
+    // 未选中的藏品直接入库，避免丢失
+    box.items.forEach(function (it) {
+      if (box.sell.indexOf(it.id) < 0) state.store.push({
+        id: uid(), name: it.name, grade: it.grade, theme: it.theme, art: it.art,
+        value: it.value, displayed: false, slot: -1
+      });
     });
     if (earned > 0) walletSet(walletBal() + earned);
     state.box = null; jset(state); render();
-    toast('出售 ' + box.sell.length + ' 件，获得 ' + earned.toLocaleString('zh-CN') + ' 摸鱼币');
+    sfx('coins');
+    toast('出售 ' + box.sell.length + ' 件，到账 ' + fmt(earned) + ' 星币，其余已入库');
+  };
+  var sa = document.getElementById('dock-storeall');
+  if (sa) sa.onclick = function () {
+    var box = state.box; if (!box) return;
+    box.items.forEach(function (it) {
+      state.store.push({
+        id: uid(), name: it.name, grade: it.grade, theme: it.theme, art: it.art,
+        value: it.value, displayed: false, slot: -1
+      });
+    });
+    state.box = null; jset(state); render();
+    sfx('album');
+    toast('16 件藏品已全部入库，可在仓库展示或出售');
   };
 }
 render();
