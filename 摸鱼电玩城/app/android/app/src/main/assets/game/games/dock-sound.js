@@ -66,6 +66,7 @@ function node(buf, gain, kind) {
     try { src.disconnect(); g.disconnect(); } catch (e) {}
   };
   active.add(item);
+  src.start();
   return item;
 }
 function stopKind(prefix) {
