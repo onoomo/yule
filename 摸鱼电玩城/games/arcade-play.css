@@ -1,0 +1,233 @@
+/* 电玩城玩法弹窗与动画：水果轮 / 叠叠乐 / 开心30S / 老板查岗 / 全盘撒币 / 加班灯光秀 / 连投条 */
+
+/* 机台双杆、九宫格、SPIN 动效 */
+.arm.swing-l{animation:ap-arm-l .68s ease-in-out 2}
+.arm.swing-r{animation:ap-arm-r .68s ease-in-out 2}
+@keyframes ap-arm-l{0%,100%{transform:rotate(24deg)}45%{transform:rotate(-32deg)}}
+@keyframes ap-arm-r{0%,100%{transform:rotate(-24deg)}45%{transform:rotate(32deg)}}
+.spin-btn.spinning{animation:ap-spin-pulse .45s ease-in-out infinite}
+@keyframes ap-spin-pulse{50%{filter:brightness(1.35);transform:scale(.96)}}
+.grid3x3.reel-row-0 .cell:nth-child(3n+1) img,
+.grid3x3.reel-row-1 .cell:nth-child(3n+2) img,
+.grid3x3.reel-row-2 .cell:nth-child(3n+3) img{animation:ap-reel-blur .12s linear infinite}
+@keyframes ap-reel-blur{50%{transform:translateY(-18%) scaleY(.84);opacity:.62}}
+.cell.win.flash{animation:cell-flash .45s ease-in-out 2}
+.cab.ap-overtime .cab-rail:before{filter:hue-rotate(180deg) brightness(1.5);animation:skin-flow 1.2s linear infinite}
+.cab.ap-overtime .screen{box-shadow:inset 0 0 0 3px #fff8b0,inset 0 0 42px #ffdf6b,0 0 34px #ffe16e}
+.cab.ap-overtime .skyline:after{background:linear-gradient(180deg,#ffb82e55,#ff5ac855 50%,#3de8ff55)}
+.cab.ap-overtime .coin-stripe{animation:ap-stripe 1s linear infinite}
+@keyframes ap-stripe{to{filter:hue-rotate(360deg)}}
+
+/* 撒币粒子与飞币 */
+.ap-fx{position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden}
+.ap-fx i{
+  position:absolute;top:-8%;width:18px;height:18px;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#fff8c4,#ffc93c 55%,#c47712);
+  border:1px solid #fff2a6;box-shadow:0 2px 6px #0006;
+  animation:ap-coin-fall var(--dur,1.6s) cubic-bezier(.35,.05,.7,1) var(--delay,0s) forwards;
+}
+@keyframes ap-coin-fall{
+  0%{transform:translate3d(0,-10vh,0) rotate(0deg);opacity:1}
+  85%{opacity:1}
+  100%{transform:translate3d(var(--dx,0px),112vh,0) rotate(var(--rot,720deg));opacity:0}
+}
+.ap-fx .ap-burst{
+  position:absolute;left:50%;top:42%;width:16px;height:16px;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#fff8c4,#ffc93c 55%,#c47712);
+  border:1px solid #fff2a6;animation:ap-burst .85s ease-out var(--delay,0s) forwards;
+}
+@keyframes ap-burst{0%{transform:translate(-50%,-50%) scale(.4);opacity:1}100%{transform:translate(calc(-50% + var(--bx,0px)),calc(-50% + var(--by,0px))) scale(1);opacity:0}}
+
+/* 连投状态条 */
+.ap-auto-bar{
+  position:fixed;left:50%;bottom:calc(106px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:48;
+  width:min(440px,calc(100vw - 20px));padding:9px 11px 10px;border-radius:16px;
+  background:linear-gradient(180deg,#153a6e,#0b2143);border:2px solid #6fe8ff;
+  box-shadow:0 0 0 3px #0b1b3a,0 8px 24px #0009;color:#eaf9ff;
+}
+.ap-auto-bar[hidden]{display:none}
+.ap-auto-row{display:flex;align-items:center;gap:8px;font:800 13px/1 system-ui}
+.ap-auto-row .ap-auto-tag{
+  padding:4px 7px;border-radius:999px;background:#25cfb1;color:#062b2b;font-size:11px;white-space:nowrap;
+}
+.ap-auto-row .ap-auto-tag.paused{background:#ffb83d;color:#4a2400}
+.ap-auto-row b{margin-left:auto;color:#ffe27b;font-size:14px;font-variant-numeric:tabular-nums}
+.ap-auto-row button{
+  min-width:46px;height:30px;padding:0 9px;border-radius:9px;cursor:pointer;border:1px solid #b8ecff;
+  background:linear-gradient(180deg,#ff9b7b,#e3555c);color:#fff;font:900 13px/1 system-ui;
+}
+.ap-auto-row button.fast{background:linear-gradient(180deg,#9fe8ff,#2d9ed6);color:#062c4a}
+.ap-auto-row button.fast.on{background:linear-gradient(180deg,#ffe68a,#f2ab2e);color:#542b00}
+.ap-auto-track{height:7px;margin-top:8px;border-radius:999px;background:#081733;overflow:hidden;border:1px solid #3c6d9e}
+.ap-auto-track i{display:block;height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#3de8c8,#ffe27b);transition:width .2s}
+
+/* 长按连投数量选择 */
+.ap-picker{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;
+  width:min(360px,92vw);padding:16px;border-radius:22px;text-align:center;
+  background:linear-gradient(180deg,#173f78,#0b2143);border:3px solid #7efff1;
+  box-shadow:0 0 0 4px #0b1a3a,0 16px 40px #000a;color:#eaffff;
+}
+.ap-picker[hidden]{display:none}
+.ap-picker h4{margin:0 0 12px;font:900 20px/1 system-ui;color:#7efff1}
+.ap-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ap-picks button{
+  height:52px;border-radius:12px;cursor:pointer;border:2px solid #b9ecff;
+  background:linear-gradient(180deg,#fff0a8,#ffc247);color:#593008;font:900 16px/1 system-ui;
+}
+.ap-picks button:active{transform:scale(.95)}
+.ap-picker .ap-cancel{
+  margin-top:12px;width:100%;height:40px;border-radius:12px;cursor:pointer;
+  border:2px solid #6b96c4;background:#132f59;color:#cfeaff;font:800 15px/1 system-ui;
+}
+
+/* 通用玩法弹窗 */
+.ap-mask{
+  position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:12px;
+  background:radial-gradient(circle at 50% 40%,#0f2f6ec9,#050b22e8 72%);backdrop-filter:blur(4px);
+}
+.ap-mask[hidden]{display:none}
+.ap-dialog{
+  position:relative;width:min(420px,96vw);max-height:92dvh;overflow:hidden;
+  border-radius:26px;border:3px solid #7efff1;color:#fff9e6;
+  background:linear-gradient(180deg,#183f86,#0b2143 60%,#0a1a3c);
+  box-shadow:0 0 0 4px #0b1a3a,0 0 34px #4de6ff66,0 18px 44px #000b;
+  text-align:center;
+}
+.ap-dialog:before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg at 50% 58%,#73faff16 0 8deg,transparent 8deg 22.5deg);
+}
+.ap-head{position:relative;z-index:1;padding:14px 14px 6px;display:flex;align-items:center;justify-content:center;gap:10px}
+.ap-head h3{margin:0;font:900 24px/1 system-ui;color:#7efff1;text-shadow:0 2px 8px #14c7ff66}
+.ap-head .ap-round{
+  padding:4px 10px;border-radius:999px;background:#123261;border:1px solid #8cbbf6;
+  color:#e8f9ff;font:800 13px/1 system-ui;white-space:nowrap;
+}
+.ap-note{position:relative;z-index:1;margin:0 14px 8px;font:700 13px/1.45 system-ui;color:#cbe9ff}
+.ap-body{position:relative;z-index:1;padding:6px 14px 14px}
+.ap-score{
+  display:inline-block;padding:4px 18px;border-radius:14px;
+  background:linear-gradient(180deg,#ffffd7,#ffed70 55%,#ffbf25);
+  color:#bb5a12;font:900 40px/1.2 system-ui;text-shadow:0 1px #fff8;
+  box-shadow:0 3px 0 #a6530e,0 0 18px #ffd24c88;min-width:170px;
+}
+.ap-score small{font-size:18px;margin-left:4px}
+.ap-cta{
+  display:block;margin:12px auto 0;min-width:200px;min-height:50px;padding:0 20px;border-radius:999px;cursor:pointer;
+  border:2px solid #fff2a8;background:linear-gradient(180deg,#fff0a8,#ffc247 55%,#f08e1b);
+  color:#5c2c06;font:900 19px/1 system-ui;box-shadow:0 4px 0 #9b4a0b,0 0 18px #ffbf2566;
+}
+.ap-cta:disabled{opacity:.6;cursor:default;filter:grayscale(.3)}
+.ap-cta.alt{
+  background:linear-gradient(180deg,#a5ffe4,#43d9bd);border-color:#d9fff6;color:#0d3b3b;box-shadow:0 4px 0 #177c6c;
+}
+.ap-actions{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.ap-actions .ap-cta{margin:0;min-width:130px;font-size:16px}
+
+/* 水果轮 */
+.ap-wheel-wrap{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:14px auto 4px}
+.ap-wheel-pointer{
+  position:absolute;left:50%;top:-8px;transform:translateX(-50%);z-index:4;
+  width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:28px solid #ff5a6e;
+  filter:drop-shadow(0 2px 3px #0009);
+}
+.ap-wheel{
+  position:absolute;inset:0;border-radius:50%;border:5px solid #ffe27b;
+  background:repeating-conic-gradient(from -9deg,#1550a8 0 18deg,#0d367c 18deg 36deg);
+  box-shadow:0 0 0 4px #1a4e9c,0 0 26px #46eff788,inset 0 0 20px #0008;
+  transition:transform 3.1s cubic-bezier(.12,.82,.16,1);
+}
+.ap-wheel .ap-sector{position:absolute;left:50%;top:50%;width:0;height:0;transform-origin:0 0}
+.ap-wheel .ap-sector span{
+  position:absolute;left:-19px;top:-128px;transform:rotate(calc(-1 * var(--a,0deg)));
+  display:grid;place-items:center;width:38px;height:38px;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#fffbe6,#ffd86b 65%,#e58a1d);
+  border:2px solid #fff5c0;box-shadow:0 2px 4px #0006;font-size:20px;
+}
+.ap-wheel .ap-sector.out span{
+  background:linear-gradient(180deg,#fa90ac,#d83b6a);color:#fff;border-color:#ffdce7;font:900 13px/1 system-ui;
+}
+.ap-wheel-hub{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;
+  width:32%;height:32%;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 25%,#fff8c4,#ffc93c 60%,#a85e0c);
+  border:4px solid #fff2a8;color:#8c4109;font:900 22px/1 system-ui;box-shadow:0 3px 10px #0008;
+}
+
+/* 叠叠乐 */
+.ap-stack-cols{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;height:210px;margin:10px 0 6px;align-items:end}
+.ap-stack-col{
+  position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;
+  padding-bottom:26px;border-radius:12px;background:linear-gradient(180deg,#0a1b3d88,#143a6e88);border:1px solid #5fa6df66;
+}
+.ap-stack-col .ap-mult{
+  position:absolute;bottom:3px;left:0;right:0;text-align:center;
+  font:900 13px/1 system-ui;color:#ffe27b;
+}
+.ap-stack-col.hit{border-color:#ffe27b;box-shadow:0 0 14px #ffd24c88}
+.ap-stack-coin{
+  width:78%;max-width:36px;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 34% 28%,#fff8c4,#ffc93c 55%,#c47712);
+  border:2px solid #fff1a8;box-shadow:0 2px 4px #0008;animation:ap-drop .38s cubic-bezier(.2,1.5,.4,1) both;
+}
+@keyframes ap-drop{0%{transform:translateY(-120px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.ap-stack-left{font:800 14px/1 system-ui;color:#cbe9ff;margin-bottom:2px}
+.ap-stack-left b{color:#ffe27b;font-size:20px}
+
+/* 开心30S */
+.ap-happy-timer{
+  position:relative;width:180px;height:180px;margin:12px auto;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(#ffe27b var(--p,100%),#1d3b6e 0);padding:10px;box-shadow:0 0 24px #ffd24c66;
+}
+.ap-happy-timer:before{content:"";position:absolute;inset:10px;border-radius:50%;background:#0b2143}
+.ap-happy-inner{position:relative;z-index:1;display:grid;place-items:center;gap:2px}
+.ap-happy-inner b{font:900 56px/1 system-ui;color:#ffe27b;font-variant-numeric:tabular-nums}
+.ap-happy-inner span{font:800 13px/1 system-ui;color:#a9e7ff}
+.ap-happy-hits{font:800 15px/1 system-ui;color:#cbe9ff;margin:4px 0}
+.ap-happy-hits b{color:#7efff1;font-size:22px}
+
+/* 老板查岗 */
+.ap-boss-stage{position:relative;height:210px;margin:8px 0 4px;overflow:hidden;border-radius:16px;
+  background:linear-gradient(180deg,#273e79,#11244f);border:2px solid #6fa8e8}
+.ap-boss-sprite{
+  position:absolute;right:-150px;bottom:26px;width:126px;height:126px;
+  background:url('../assets/boss-walk-23defb8b551d.webp') 0 0 / 300% 200% no-repeat;
+  filter:drop-shadow(0 6px 10px #0009);
+  animation:ap-boss-walk 1.5s ease-out forwards,ap-boss-frames .44s steps(1) infinite;
+}
+@keyframes ap-boss-walk{0%{right:-150px}68%{right:18%}100%{right:20%}}
+@keyframes ap-boss-frames{
+  0%{background-position:0% 0%}
+  16.6%{background-position:50% 0%}
+  33.3%{background-position:100% 0%}
+  50%{background-position:0% 100%}
+  66.6%{background-position:50% 100%}
+  83.3%{background-position:100% 100%}
+}
+.ap-boss-bubble{
+  position:absolute;left:50%;top:18px;transform:translateX(-50%);z-index:2;
+  padding:10px 14px;border-radius:14px;background:#fff9e6;color:#8c2b1e;border:2px solid #ff916a;
+  font:900 17px/1.3 system-ui;white-space:nowrap;box-shadow:0 4px 12px #0007;
+}
+.ap-boss-take{
+  position:absolute;left:0;right:0;bottom:0;z-index:3;padding:9px 10px;
+  background:linear-gradient(180deg,#0b214300,#0b2143f2 35%);
+  font:900 22px/1.2 system-ui;color:#ff916a;text-shadow:0 2px 6px #000b;
+  animation:ap-take-pop .5s ease-out both;
+}
+@keyframes ap-take-pop{0%{transform:translateY(14px);opacity:0}100%{transform:none;opacity:1}}
+
+/* 一推到底 / 全盘奖 / 连线奖横幅 */
+.ap-banner{
+  position:relative;z-index:1;padding:16px 12px 14px;
+  background:radial-gradient(ellipse at 50% 30%,#ffdf6b55,#1a4a9c33 70%);
+}
+.ap-banner h3{
+  margin:0;font:900 32px/1.15 system-ui;color:#ffe27b;
+  text-shadow:0 2px 0 #bb5a12,0 0 22px #ffbc25;
+  animation:ap-banner-pop .5s cubic-bezier(.2,1.5,.4,1) both;
+}
+@keyframes ap-banner-pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.ap-banner p{margin:6px 0 0;font:800 15px/1 system-ui;color:#d9f3ff}
+.ap-banner .ap-score{margin-top:14px;font-size:44px}

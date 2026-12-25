@@ -1,5 +1,7 @@
 /* 电玩城（霓虹摩天轮）离线页面：直接呈现图1机台，复用本地已移植的新版权重抽盘算法 */
 import sound from './dock-sound.js';
+import { initPlay } from './arcade-play.js';
+import { initArcadeFx } from './arcade-fx.js';
 
 try { sessionStorage.setItem('moyu_pusher_algo', 'new'); } catch (e) {}
 sound.setTheme('pusher');
@@ -135,6 +137,65 @@ function msg(text) {
   msg._t = setTimeout(function () { el.textContent = '待转'; }, 1800);
 }
 
+var FX = null;
+function initFx() {
+  FX = initArcadeFx({
+    sound: sound,
+    coinPalette: function () {
+      var id = effectiveId('coin');
+      return id === 'silver' ? null : SK.coinPalette(id);
+    }
+  });
+}
+
+var P = initPlay({
+  sound: sound,
+  scores: SCORES,
+  getBalance: function () { return machine; },
+  getSpent: function () {
+    var pub = jparse(jget('moyu_public_pool_v1', 'null'), null);
+    return pub && typeof pub.spent === 'number' ? pub.spent : 0;
+  },
+  addCoins: function (n) { if (n > 0) { setMachine(machine + n); renderBal(); renderJP(); } },
+  takeCoins: function (n) { setMachine(Math.max(0, machine - n)); renderBal(); },
+  msg: msg
+});
+
+/* 连投状态机：定量 / 无限次数条、停投、加速、派奖期间暂停 */
+var auto = { active: false, count: 0, total: 0, fast: false, paused: false, timer: null };
+function renderAuto() {
+  P.setAutoBar({
+    active: auto.active, count: auto.count, total: auto.total, paused: auto.paused, fast: auto.fast,
+    onStop: stopAuto,
+    onFast: function () { auto.fast = !auto.fast; renderAuto(); }
+  });
+}
+function stopAuto() {
+  auto.active = false; auto.paused = false;
+  clearTimeout(auto.timer); auto.timer = null; renderAuto();
+}
+function startAuto(n) {
+  stopPause();
+  auto.active = true; auto.count = n; auto.total = n; auto.fast = false; auto.paused = false;
+  clearTimeout(auto.timer); renderAuto(); loopAuto();
+}
+function loopAuto() {
+  if (!auto.active) return;
+  if (auto.count <= 0 && auto.count !== Infinity) { stopAuto(); msg('连投结束'); return; }
+  if (auto.paused || P.isDialogOpen || spinning) { auto.timer = setTimeout(loopAuto, 220); return; }
+  if (machine < 100) {
+    if (walletBal() > 0) insertCoin(Math.min(100 - machine, walletBal()));
+    else { stopAuto(); msg('钱包不足'); return; }
+    auto.timer = setTimeout(loopAuto, 160); return;
+  }
+  doSpin().then(function () {
+    if (!auto.active) return;
+    if (auto.count !== Infinity) auto.count = Math.max(0, auto.count - 1);
+    renderAuto();
+    auto.timer = setTimeout(loopAuto, auto.fast ? 100 : 320);
+  });
+}
+
 function applySkin() {
   var m = effectiveId('machine'), c = effectiveId('coin');
   if (m !== skinCfg.machine) { skinCfg.machine = m; saveSkin(); }
@@ -153,6 +214,7 @@ function applySkin() {
   }
   var name = SK.byId(SK.MACHINE, m).title;
   $('skin-note').textContent = '保留 500 星币后可用 · 当前 ' + name;
+  if (FX) FX.setSkin();
 }
 
 function updateCalendar() {
@@ -179,12 +241,13 @@ function insertCoin(n) {
   if (n <= 0) { msg('钱包不足'); return false; }
   walletSet(w - n); setMachine(machine + n);
   sound.play('insert');
+  if (FX) FX.insert(n);
   return true;
 }
 function stopPause() {
-  if (wiper) { wiper = false; clearInterval(wiperTimer); wiperTimer = null; $('wiper-btn').classList.remove('on'); $('wiper-ico').textContent = 'Ⅱ'; }
+  if (wiper) { wiper = false; clearInterval(wiperTimer); wiperTimer = null; $('wiper-btn').classList.remove('on'); $('wiper-ico').textContent = 'Ⅱ'; if (FX) FX.setWiping(false); }
 }
-function checkPause(pay) {
+async function checkPause(pay, bonus) {
   var hit = [];
   if (pay.winningLines && pay.winningLines.length) hit.push('连线奖');
   if (pay.fullBoard || pay.gp) hit.push('一推到底', '全盘奖');
@@ -194,18 +257,28 @@ function checkPause(pay) {
     if (i === 0) hit.push('JP2'); else if (i === 1) hit.push('JP1');
     else if (i === 2) hit.push('JP3'); else hit.push('全盘奖');
   });
-  if (pay.bonus === 'fruit') hit.push('水果轮');
-  if (pay.bonus === 'stack') hit.push('叠叠乐');
-  if (hit.some(function (k) { return paused[k]; })) stopPause();
+  if (bonus === 'fruit') hit.push('水果轮');
+  if (bonus === 'stack') hit.push('叠叠乐');
+  var reason = hit.filter(function (k) { return paused[k]; })[0];
+  if (!reason) return;
+  stopPause();
+  if (auto.active) {
+    auto.paused = true; renderAuto();
+    var choice = await P.showPauseChoice(reason);
+    if (choice === 'takeover') stopAuto();
+    else { auto.paused = false; renderAuto(); }
+  }
 }
 async function doSpin() {
   if (spinning) return;
   if (machine < 100) { if (!wiper) msg('需100币'); return; }
   spinning = true;
+  if (auto.active) { auto.paused = true; renderAuto(); }
   setMachine(machine - 100);
   setStatus(1, 0, 1, '转动中');
   var before = jpPoints();
   sound.play('push');
+  if (FX) FX.spin();
   try {
     var res = await fetch('https://bz.api.cd2.cn/sbmyj/play/draw', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -213,6 +286,7 @@ async function doSpin() {
     });
     var data = await res.json();
     var pay = data.pay || {}, win = pay.winningCells || [];
+    await P.spinReels(data.grid, win);
     var pts = jpPoints();
     var jpWin = 0;
     (pay.jackpotIndices || []).forEach(function (i) {
@@ -221,24 +295,30 @@ async function doSpin() {
       if (idx === 3 && data.publicPool) jpWin = Math.max(jpWin, data.publicPool);
     });
     var total = (pay.coins || 0) + jpWin;
-    renderGrid(data.grid, win);
     renderBonus(pay.coins || 0);
     setStatus(0, 0, 1, total ? '+' + fmt(total) : '待转');
     if (total > 0) {
       setMachine(machine + total);
+      if (FX) FX.payout(total);
+      (pay.jackpotIndices || []).forEach(function (i) { if (FX) FX.jpHit(i); });
       sound.play(total >= 500 ? 'bigWin' : 'coins');
       if (total >= 1000) sound.play('confetti');
     } else sound.play('stamp');
-    renderJP();
-    checkPause(pay);
+    renderJP(); renderBal();
+    await checkPause(pay, data.bonus);
+    await P.showPayout({ pay: pay, total: total, jpWin: jpWin, bonus: data.bonus });
     if (total) msg('+' + fmt(total));
   } catch (e) {
-    setMachine(machine + 100); msg('重试');
-  } finally { spinning = false; }
+    setMachine(machine + 100); msg('重试'); renderGrid();
+  } finally {
+    spinning = false;
+    if (auto.active) { auto.paused = false; renderAuto(); }
+  }
 }
 function toggleWiper() {
   if (wiper) { stopPause(); return; }
-  wiper = true; $('wiper-btn').classList.add('on'); $('wiper-ico').textContent = '▶';
+  stopAuto();
+  wiper = true; $('wiper-btn').classList.add('on'); $('wiper-ico').textContent = '▶'; if (FX) FX.setWiping(true);
   doSpin();
   wiperTimer = setInterval(function () {
     if (!wiper) return;
@@ -247,23 +327,24 @@ function toggleWiper() {
   }, 1100);
 }
 function cashout() {
-  stopPause();
+  stopAuto(); stopPause();
   if (machine <= 0) { msg('机器无余额'); return; }
   var n = machine;
   walletSet(walletBal() + n); setMachine(0);
+  if (FX) FX.cashout();
   sound.play('coins'); msg('已下机 ' + fmt(n));
 }
 
-/* 长按连投 */
-var pressTimer = null, pressRepeat = null;
+/* 长按连投选择 */
+var pressTimer = null;
 function startInsert(e) {
   e.preventDefault();
   insertCoin(1);
   pressTimer = setTimeout(function () {
-    pressRepeat = setInterval(function () { if (!insertCoin(1)) stopInsert(); }, 110);
+    P.showPicker(function (n) { if (n > 0) startAuto(n); });
   }, 320);
 }
-function stopInsert() { clearTimeout(pressTimer); clearInterval(pressRepeat); pressTimer = pressRepeat = null; }
+function stopInsert() { clearTimeout(pressTimer); pressTimer = null; }
 
 /* 设置弹窗 */
 function renderPauseOpts() {
@@ -423,6 +504,14 @@ $('skin-reset').onclick = function () {
   trySkin = null; saveSkin(); applySkin(); renderBal(); renderSkins(); sound.play('tap'); msg('已还原默认');
 };
 
-renderFoot(); renderGrid(); renderBal(); renderJP(); applySkin(); updateCalendar();
+document.addEventListener('keydown', function (e) {
+  if (e.code === 'Escape') { stopAuto(); P.hidePicker(); return; }
+  if (e.code === 'Space' && !P.isDialogOpen && $('settings-mask').hidden && $('ap-picker').hidden) {
+    if (document.activeElement && /INPUT|BUTTON|TEXTAREA/.test(document.activeElement.tagName)) return;
+    e.preventDefault(); insertCoin(1);
+  }
+});
+
+initFx(); renderFoot(); renderGrid(); renderBal(); renderJP(); applySkin(); updateCalendar();
 setInterval(updateCalendar, 20000);
 sound.unlock();
