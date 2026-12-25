@@ -1,5 +1,26 @@
-/* 打地鼠离线启动器：复用线上原版 mole-game 模块，结算改为本地共享摸鱼币钱包 */
+/* 打地鼠离线启动器：复用线上原版 mole-game 模块，接入官方 hall 频道音乐与音效，结算改为本地共享摸鱼币钱包 */
 import { playMole } from './mole-game-5FPXAH4Q.js';
+import { a as enterAudio } from './chunk-U4FL2247.js';
+import { a as isMasterMuted } from './chunk-JPDLIQQQ.js';
+import sound from './dock-sound.js';
+
+enterAudio({
+  enter(cfg) {
+    sound.setTheme('hall');
+    sound.setMuted(isMasterMuted());
+    sound.setMusic(!cfg || cfg.music !== 0);
+    sound.setEffects(!cfg || cfg.effects !== 0);
+    sound.unlock();
+  },
+  cue(kind, value) {
+    if (kind === 'music') return sound.setMusic(!!value);
+    if (kind === 'effects') return sound.setEffects(!!value);
+    if (kind === 'reveal') { sound.play('cargoGold'); return true; }
+    sound.play(kind);
+    return true;
+  },
+  refresh() {}
+});
 
 var LS = window.localStorage;
 var WKEY = 'moyu_wallet_state_v1', CKEY = 'moyu_local_cloud_v1';

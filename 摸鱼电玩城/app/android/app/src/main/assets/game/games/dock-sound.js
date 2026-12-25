@@ -1,7 +1,10 @@
-/* 在线版官方音效与音乐：arcade-clips 全量切片 + theme-scratch 寻宝主题曲
+/* 在线版官方音效与音乐：arcade-clips 全量切片 + hall/scratch 频道主题曲
  * 偏移/音量/冷却/稀有序列/压低规则与 arcade-sound-MAYFEDUX.js 完全一致 */
 const CLIPS_URL = './arcade-clips-22c2890d2a4d.mp3';
-const MUSIC_URL = './theme-scratch-ec0098870a6c.mp3';
+const MUSIC_URLS = {
+  scratch: './theme-scratch-ec0098870a6c.mp3',
+  hall: './theme-hall-15c10aa28569.mp3'
+};
 const CUES = {
   welcome:[0,13581],
   pushStart:[13581,10413],
@@ -74,7 +77,8 @@ const SPECIAL = new Set(['shower','fullBoard','freeStart','bigWin','superWin','r
   'scratchWin','coins','confetti','bell','stamp','unlock','level','medal','album','cargoGold',
   'cargoRed','flashCard',...Array.from({length:10},(_,i)=>'champion'+(i+1))]);
 
-let ctx = null, raw = null, musicBuf = null, musicSrc = null, musicGain = null;
+let ctx = null, raw = null, musicSrc = null, musicGain = null;
+let theme = 'scratch', musicBufs = new Map();
 let muted = false, musicOn = true, effectsOn = true;
 let active = new Set(), decoded = new Map(), last = new Map();
 let rareSeq = 0, activeRare = null, duckTimer = null;
@@ -102,13 +106,22 @@ function decode(name) {
   return decoded.get(name);
 }
 function buffer() {
-  if (!musicBuf) {
-    musicBuf = fetch(MUSIC_URL).then(r => {
+  const url = MUSIC_URLS[theme] || MUSIC_URLS.scratch;
+  if (!musicBufs.has(url)) {
+    musicBufs.set(url, fetch(url).then(r => {
       if (!r.ok) throw new Error('music');
       return r.arrayBuffer();
-    }).then(b => ctx.decodeAudioData(b)).catch(() => null);
+    }).then(b => ctx.decodeAudioData(b)).catch(() => null));
   }
-  return musicBuf;
+  return musicBufs.get(url);
+}
+function setTheme(name) {
+  if (!MUSIC_URLS[name]) return theme;
+  if (name === theme) return theme;
+  theme = name;
+  stopMusic();
+  if (!muted && musicOn) unlock();
+  return theme;
 }
 function gainTarget() { return muted || !musicOn ? 0 : .31; }
 function duck(seconds, val) {
@@ -243,6 +256,7 @@ function bindUnlock() {
 }
 bindUnlock();
 export default { play, unlock, toggle, setMuted, isMuted: () => muted,
-  setMusic, setEffects, toggleMusic, toggleEffects,
+  setMusic, setEffects, toggleMusic, toggleEffects, setTheme,
+  theme: () => theme,
   isMusicOn: () => musicOn && !muted, isEffectsOn: () => effectsOn && !muted,
   clip: (name, gain) => play(name, gain ?? 1), THEME_SFX };
