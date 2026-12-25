@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="./cargo-online.css"/>
 <link rel="stylesheet" href="./cargo-album.css"/>
 <link rel="stylesheet" href="./dock-guide.css"/>
+<link rel="stylesheet" href="./dock-drop.css"/>
 <style>
 /* ============ 仓库（在线同款） ============ */
 .wh-wrap{border:2px solid #9eefff;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 20% 0,#7955be60,transparent 62%),linear-gradient(150deg,#262663,#17123d 75%,#33215b);box-shadow:inset 0 0 0 3px #342973,inset 0 0 0 4px #9187ed77,0 5px 0 3px #100a32,-6px 0 22px #2acbff40,8px 0 26px #f344b640;animation:pop-in .22s ease-out}
@@ -125,25 +126,6 @@ button.cw-stand{cursor:pointer;padding:0;color:var(--light);border-style:solid}
 .wh-detail-art{width:190px;height:190px;margin:0 auto 8px;border-radius:14px;border:1px solid var(--rim);background:radial-gradient(ellipse at 50% 45%,var(--glass),#141038) no-repeat center;background-size:contain;filter:drop-shadow(0 5px 8px #0008);animation:cg-appear .35s ease-out}
 .wh-detail-name{text-align:center;font-size:19px;font-weight:900;color:#fff}
 .wh-detail-meta{display:flex;justify-content:center;gap:8px;margin:8px 0;color:#c4caef;font-size:12px}
-
-/* 稀有开箱大图（在线视频同款） */
-.rare-modal{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at 50% 45%,#4e1240,#0b0624 72%);overflow:hidden;animation:pop-in .25s ease-out}
-.rare-modal:before{content:"";position:absolute;inset:-60%;background:repeating-conic-gradient(#ffd5a618 0deg 4deg,transparent 6deg 14deg);animation:cg-rays 40s linear infinite;pointer-events:none}
-.rare-head{position:relative;z-index:1;display:flex;align-items:center;gap:12px;font-size:20px;font-weight:900;color:#ffe386;text-shadow:0 2px #b12840,0 0 16px #ff5b6e;letter-spacing:.08em;margin-bottom:16px}
-.rare-head:before,.rare-head:after{content:"◆";color:#ff8fa3;font-size:12px}
-.rare-card{position:relative;z-index:1;width:min(250px,78vw);border-radius:14px;border:2px solid #ffbf8a;padding:16px 12px 18px;text-align:center;background:radial-gradient(ellipse at 50% 38%,#ff5b57,#a10e2c 45%,#3a0926 88%);box-shadow:0 0 0 2px #47142d,0 0 34px #ff4a5da8,inset 0 0 28px #ffd57a55;animation:rare-in .45s cubic-bezier(.2,1.4,.4,1)}
-.rare-modal[data-grade="3"] .rare-card{border-color:#ffe386;background:radial-gradient(ellipse at 50% 38%,#fff0a6,#f09d1e 42%,#4e1b2c 88%);box-shadow:0 0 0 2px #6b3312,0 0 34px #ffb525a8,inset 0 0 28px #fff2b988}
-.rare-modal[data-grade="5"] .rare-card{border-color:#a9fbff;background:radial-gradient(ellipse at 50% 35%,#a2ffef,#3387dc 27%,#692699 52%,#261451 81%);box-shadow:0 0 0 2px #fff9,0 0 38px #ef65ffc4,inset 0 0 28px #e078ff91}
-.rare-card .rare-legend{font-size:13px;color:#ffe0c2;letter-spacing:.3em;margin-bottom:6px}
-.rare-card .rare-art{height:175px;background-repeat:no-repeat;background-position:center;background-size:contain;margin:0 auto 8px;filter:drop-shadow(0 6px 8px #350410a6);animation:rare-float 2.6s ease-in-out infinite}
-.rare-card .rare-no{font-size:12px;color:#ffd6c2;letter-spacing:.1em;margin-bottom:12px}
-.rare-card .rare-name{font-size:18px;font-weight:900;color:#fff;text-shadow:0 2px 4px #0008}
-.rare-card .rare-info{font-size:12px;color:#ffe0c2;margin-top:6px}
-.rare-hint{position:relative;z-index:1;font-size:11px;color:#d6b8d2;margin:14px 0 12px}
-.rare-btn{position:relative;z-index:1;min-width:150px;min-height:44px;border:1px solid #fff3a0;border-radius:12px;font-size:17px;font-weight:900;color:#54290c;background:linear-gradient(180deg,#fff5ac,#ffdb69 42%,#ffb83d);box-shadow:0 3px #ad571e;cursor:pointer}
-.rare-spark{position:absolute;z-index:1;width:10px;height:10px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:cg-spark 1.4s ease-in-out infinite}
-@keyframes rare-in{0%{transform:scale(.6) rotate(-8deg);opacity:0}70%{transform:scale(1.06) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0)}}
-@keyframes rare-float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(1.04)}}
 
 /* 顶栏补充：奖杯按钮与提示 */
 .play-bar .play-cup{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:1px solid #ffcf6b;background:var(--arcade-gold-key);color:#5b2a10;display:grid;place-items:center;cursor:pointer;box-shadow:inset 0 1px #fff8,0 2px #a35c12}

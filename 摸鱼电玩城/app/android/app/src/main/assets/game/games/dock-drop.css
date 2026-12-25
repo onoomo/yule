@@ -1,0 +1,163 @@
+/* 在线同款：稀有卡 3D 翻面弹窗（dialog.moyu-drop）与图鉴提示条（.moyu-card-toast） */
+.moyu-card-toast,.moyu-card-toast *{pointer-events:none;user-select:none;-webkit-user-select:none}
+.moyu-card-toast{
+  position:fixed;inset:calc(var(--toy-top,0px) + 54px) auto auto calc(var(--toy-left,0px) + 12px);
+  z-index:2147483646;margin:0;max-width:calc(100vw - var(--toy-left,0px) - var(--toy-right,0px) - 24px);
+  display:flex;overflow:hidden;box-sizing:border-box;padding:3px 13px 3px 6px;border-radius:22px;
+  background:linear-gradient(140deg,#353269f5,#181631f5);color:#fff7d6;border:1px solid #c8b7ff;
+  box-shadow:inset 0 1px 2px #fff4,0 3px 12px #0b082a75;font:750 clamp(12px,3.3vw,15px)/1.3 system-ui,sans-serif
+}
+.moyu-card-toast span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.moyu-card-toast .cargo-art{display:inline-block;flex:none;width:2.15em;height:2.15em;background-repeat:no-repeat;background-size:contain;filter:drop-shadow(0 1px 3px #17102788)}
+.moyu-card-toast .toast-foil{color:#fff4ab;text-shadow:0 0 6px #fa66ff,0 0 12px #29daff}
+html[data-card-reveal] :is(.machine,#wheel-game,#race-game,#gold-game,#ticket-room,#entrance) *{animation-play-state:paused!important}
+body dialog.moyu-drop[open]{
+  --wide:calc(100vw - var(--toy-left,0px) - var(--toy-right,0px));
+  --high:calc(100 * var(--view-s,1vh) - var(--toy-top,0px) - var(--toy-bottom,0px));
+  --size:min(290px,var(--wide)*.68,(var(--high) - 216px)/1.4);
+  --light:#ffdb73;--deep:#a75d0e;--glow:#ffad3542;--rim:linear-gradient(136deg,#fffbe8,var(--light),var(--deep) 70%,#fff7b8);
+  position:fixed;inset:var(--toy-top,0px) var(--toy-right,0px) var(--toy-bottom,0px) var(--toy-left,0px);
+  width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;box-sizing:border-box;
+  color:#fff;display:grid;place-items:center;border:0;background:transparent;border-radius:0;box-shadow:none;
+  font:750 16px/1.3 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  text-align:center;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation
+}
+body dialog.moyu-drop[open]::backdrop{background:radial-gradient(ellipse,#2b2254ec,#090921ed 78%)}
+body dialog.moyu-drop[data-rank="4"]{--light:#ffa798;--deep:#c92e51;--glow:#ff59734f}
+body dialog.moyu-drop[data-rank="5"]{
+  --light:#a5fff4;--deep:#843dd2;--glow:#996aff69;--rim:var(--foil)
+}
+.moyu-drop *{box-sizing:border-box}
+.moyu-drop .md-layout{
+  display:grid;place-items:center;gap:clamp(12px,2.5vh,24px);position:relative;
+  text-shadow:0 2px 5px #090620;isolation:isolate
+}
+.moyu-drop .md-heading{
+  color:#fff6cf;font-size:clamp(18px,3.1vh,24px);letter-spacing:.15em;display:flex;align-items:center;
+  gap:.62em;white-space:nowrap
+}
+.moyu-drop .md-heading::before,.moyu-drop .md-heading::after{
+  content:"";width:2.35em;height:.48em;background:linear-gradient(90deg,transparent,var(--light));
+  clip-path:polygon(0 42%,75% 42%,86% 0,100% 50%,86% 100%,75% 58%,0 58%)
+}
+.moyu-drop .md-heading::after{transform:scaleX(-1)}
+.moyu-drop .md-stage{
+  position:relative;width:var(--size);height:calc(var(--size)*1.4);perspective:1100px;
+  font-size:calc(var(--size)*.076);--fit-w:calc(var(--size)/100)
+}
+.moyu-drop .md-stage::before,.moyu-drop .md-stage::after{
+  content:"";position:absolute;inset:50% auto auto 50%;margin:calc(var(--size)*-1.5);
+  width:calc(var(--size)*3);height:calc(var(--size)*3);z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,var(--glow) 12%,transparent 84%)
+}
+.moyu-drop .md-stage::after{
+  background:repeating-conic-gradient(from 8deg,#fbf6ff3b,transparent 6deg,transparent 22deg);
+  -webkit-mask-image:radial-gradient(closest-side,#000 5%,transparent 83%);mask-image:radial-gradient(closest-side,#000 5%,transparent 83%)
+}
+.moyu-drop .md-burst{
+  position:absolute;inset:0;pointer-events:none;z-index:-1;visibility:hidden
+}
+.moyu-drop .md-burst::before,.moyu-drop .md-burst::after{
+  content:"";position:absolute;inset:0 -24%;border-radius:50%;opacity:0;
+  background:radial-gradient(closest-side,#fffcdf 24%,#95fffdee 54%,#ad83ff74 74%,transparent)
+}
+.moyu-drop .md-burst::after{
+  inset:5% -12%;border:2px solid #fffaca;background:none;
+  box-shadow:0 0 .5em #b6fff7,inset 0 0 .6em #91f9ff
+}
+.moyu-drop .md-burst i{
+  position:absolute;left:var(--x);top:var(--y);width:.78em;height:1.1em;
+  background:#fff7ae;opacity:0;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)
+}
+.moyu-drop .md-burst i:nth-child(3n){background:#a6ffff;width:.56em;height:.72em}
+.moyu-drop .md-burst i:nth-child(3n+1){background:#ffd5fa}
+.moyu-drop .md-entry,.moyu-drop .md-orbit{
+  width:100%;height:100%;transform-style:preserve-3d;pointer-events:none
+}
+.moyu-drop .md-stage :is(.ca-portrait,.md-back){
+  width:100%;height:100%;position:absolute;inset:0;
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;animation:none
+}
+.moyu-drop .md-stage .ca-portrait{
+  transform:translateZ(1px);text-shadow:none;font-weight:700;
+  font-variant-numeric:tabular-nums
+}
+.moyu-drop .md-stage .ca-portrait .cargo-art{display:block;position:absolute;width:86%;top:19%;height:61%;max-height:none;aspect-ratio:auto;background-repeat:no-repeat}
+.moyu-drop .md-stage .ca-portrait>b{font-size:clamp(14px,8cqi,20px)}
+.moyu-drop .md-stage .ca-portrait>small{font-size:clamp(11px,6.4cqi,15px)}
+.moyu-drop .md-back{
+  transform:rotateY(180deg) translateZ(1px);overflow:hidden;isolation:isolate;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:16% 0;border:3px solid transparent;border-radius:14px;
+  color:var(--light);letter-spacing:.16em;background:
+    radial-gradient(ellipse at 50% 45%,var(--deep),transparent 64%) padding-box,
+    linear-gradient(150deg,#393064,#11122e 72%) padding-box,var(--rim) border-box;
+  box-shadow:inset 0 0 0 2px #faf6ff3b,inset 0 0 2em #130e36bb
+}
+.moyu-drop .md-back .gr-engraving{position:absolute;inset:0;width:100%;height:100%;opacity:.52;z-index:-1}
+.moyu-drop .md-back .md-fish{position:absolute;inset:20% 10%;width:80%;height:60%;filter:drop-shadow(0 4px 6px #1a1139)}
+.moyu-drop .md-back small{color:#fff6dd;font:700 .74em/1 var(--round,system-ui)}
+.moyu-drop .md-edge{
+  position:absolute;inset:3% auto 3% 50%;width:2px;background:var(--light);transform:translateX(-50%) rotateY(90deg)
+}
+.moyu-drop button{font:inherit;border:none;appearance:none;cursor:pointer;padding:0;margin:0;-webkit-tap-highlight-color:transparent}
+.moyu-drop .md-done:focus-visible{outline:3px solid #bcfff6;outline-offset:5px}
+.moyu-drop button.md-handle:focus{outline:none}
+.moyu-drop .md-layout:has(.md-handle:focus-visible) .md-series+.md-hint{text-decoration:underline;text-underline-offset:3px}
+.moyu-drop button.md-handle{
+  position:absolute;inset:0;width:100%;height:100%;background:none;touch-action:none;
+  border-radius:14px;cursor:grab;-webkit-touch-callout:none
+}
+.moyu-drop button.md-handle:active{cursor:grabbing}
+.moyu-drop .md-copy{display:grid;justify-items:center;gap:5px}
+.moyu-drop .md-name{font-size:clamp(20px,3.5vh,27px);letter-spacing:.045em}
+.moyu-drop .md-series{font-size:14px;color:var(--light)}
+.moyu-drop .md-hint{font-size:13px;letter-spacing:.06em;color:#e4dffb;font-weight:500}
+.moyu-drop .md-done{
+  color:#4c2609;border-radius:14px;background:linear-gradient(#fff6ae,#ffe280 42%,#ffc453 48%,#ffae36);
+  box-shadow:inset 0 2px 1px #fffbd2,0 3px #b85a1f,0 6px 0 #0b09268f,0 4px 20px #ffb64124;
+  min-width:146px;height:44px;font-size:17px;letter-spacing:.1em;font-weight:850;touch-action:manipulation
+}
+.moyu-drop .md-done:active{transform:translateY(2px)}
+@media(max-height:560px) and (orientation:landscape){
+  body dialog.moyu-drop[open]{--size:min(260px,var(--wide)*.408,(var(--high) - 44px)/1.4)}
+  .moyu-drop .md-layout{grid-template-columns:auto auto;grid-template-rows:1fr auto 1fr;column-gap:clamp(20px,7vw,66px);row-gap:14px}
+  .moyu-drop .md-heading{grid-area:1/2;align-self:end;font-size:16px}
+  .moyu-drop .md-stage{grid-area:1/1/4}
+  .moyu-drop .md-copy{grid-area:2/2}
+  .moyu-drop .md-done{grid-area:3/2;align-self:start}
+}
+@media(max-height:560px) and (orientation:portrait){
+  .moyu-drop .md-layout{gap:10px}
+  body dialog.moyu-drop[open]{--size:min(var(--wide)*.63,(var(--high) - 194px)/1.4)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .moyu-drop[data-wait]:not([data-inspected]) .md-entry{transform:rotateY(-540deg) scale(.87)}
+  .moyu-drop[data-turn]:not([data-inspected]) .md-entry{animation:md-turn .96s cubic-bezier(.19,.62,.26,1) both}
+  .moyu-drop .md-orbit:not([data-held]){transition:transform .38s cubic-bezier(.18,.75,.25,1)}
+  .moyu-drop[data-turn] .md-burst{visibility:visible}
+  .moyu-drop[data-turn] .md-burst::before{animation:md-flare .68s .30s ease-out}
+  .moyu-drop[data-turn] .md-burst::after{animation:md-flare .55s .38s ease-out}
+  .moyu-drop[data-turn] .md-burst i{animation:md-spark .86s var(--delay) ease-out}
+  .moyu-drop .md-stage::after{animation:md-rays 34s linear infinite}
+  .moyu-card-toast{animation:md-in .18s ease-out}
+}
+@keyframes md-in{from{opacity:0;transform:translateX(-8px)}}
+@keyframes md-turn{
+  from{opacity:0;transform:translateY(15%) rotateY(-540deg) rotateZ(-12deg) scale(.56)}
+  22%{opacity:1}
+  77%{transform:rotateY(13deg) rotateZ(2deg) scale(1.045)}
+  to{transform:rotateY(0) rotateZ(0) scale(1)}
+}
+@keyframes md-flare{
+  from{opacity:0;transform:scale(.62)}
+  24%{opacity:.87}
+  to{opacity:0;transform:scale(1.42)}
+}
+@keyframes md-spark{
+  from{opacity:0;transform:translate(-50%,-50%) translateX(var(--start)) scale(.35)}
+  25%{opacity:1}
+  50%{opacity:1;transform:translate(-50%,-50%) rotate(90deg) scale(1.13)}
+  to{opacity:0;transform:translate(-50%,-180%) rotate(155deg) scale(.25)}
+}
+@keyframes md-rays{to{transform:rotate(1turn)}}

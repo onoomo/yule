@@ -319,30 +319,175 @@ function renderWarehouse() {
     + renderDetail() + renderConfirm();
   return h;
 }
-function renderRare() {
-  if (!rare) return '';
+/* ============ 在线同款：稀有卡 3D 翻面 dialog.moyu-drop 与图鉴提示条 ============ */
+var dropEl = null, dropCleanup = null, dropTimer = 0;
+function rareBurst() {
+  var out = '';
+  for (var n = 0; n < 16; n++) {
+    var a = n % 2 ? 1 : -1;
+    var x = 50 + a * (56 + n * 7 % 17);
+    var y = 5 + Math.floor(n / 2) * 12 + n * 5 % 9;
+    out += '<i style="--x:' + x + '%;--y:' + y + '%;--start:' + (-a * 3) + 'em;--delay:' + (350 + n * 47 % 168) + 'ms"></i>';
+  }
+  return '<div class="md-burst" aria-hidden="true">' + out + '</div>';
+}
+function rareBack(it) {
+  return '<div class="md-back" aria-hidden="true">'
+    + '<svg class="gr-engraving" viewBox="0 0 100 140" fill="none" stroke="currentColor" stroke-width=".8">'
+    + '<circle cx="50" cy="70" r="44" stroke-dasharray="2 3"/><circle cx="50" cy="70" r="37"/>'
+    + '<path d="M50 20 54 32 66 36 54 40 50 52 46 40 34 36 46 32Zm0 80 4 12 12 4-12 4-4 12-4-12-12-4 12-4Z"/>'
+    + '</svg><b>摸鱼小镇</b>'
+    + '<svg viewBox="0 0 160 160" class="md-fish" fill="none" stroke="currentColor">'
+    + '<circle cx="80" cy="80" r="73" stroke-dasharray="1 4" stroke-width="2"/>'
+    + '<circle cx="80" cy="80" r="66"/><circle cx="80" cy="80" r="62" opacity=".5"/>'
+    + '<g fill="currentColor" stroke="none">'
+    + '<path d="M80 20l3 9 8 3-8 3-3 9-3-9-8-3 8-3Zm0 96 3 9 8 3-8 3-3 9-3-9-8-3 8-3Z"/>'
+    + '<path fill-rule="evenodd" d="M32 80Q63 34 107 80Q63 126 32 80ZM54 72a5 5 0 1 0 .1 10A5 5 0 0 0 54 72Zm12-11q12 17-3 37q21-16 3-37Z"/>'
+    + '<path d="M103 80Q111 61 130 58Q119 80 130 102Q111 99 103 80ZM54 59Q76 38 87 53L95 64Q74 51 54 59ZM65 108Q86 109 94 96Q77 104 65 103Z"/>'
+    + '</g><circle cx="35" cy="65" r="3"/><circle cx="46" cy="53" r="4"/></svg>'
+    + '<small>NO. ' + (it.art - 100 + 1) + '</small></div>';
+}
+function bindDropOrbit(dialog) {
+  var handle = dialog.querySelector('.md-handle'), orbit = dialog.querySelector('.md-orbit');
+  var drag = null, angle = 0, moved = false;
+  function set(yaw, pitch) {
+    dialog.setAttribute('data-inspected', '');
+    angle = yaw;
+    orbit.style.transform = 'rotateX(' + pitch + 'deg) rotateY(' + yaw + 'deg)';
+    var back = Math.abs(Math.round(angle / 180) % 2) === 1;
+    handle.setAttribute('aria-label', (back ? '卡背' : '卡面') + '，拖动旋转，轻点翻面');
+  }
+  function end() {
+    if (!drag) return;
+    var id = drag.id; drag = null;
+    orbit.removeAttribute('data-held');
+    if (handle.hasPointerCapture && handle.hasPointerCapture(id)) handle.releasePointerCapture(id);
+  }
+  handle.addEventListener('pointerdown', function (e) {
+    if (drag || e.button !== 0 || e.isPrimary === false) return;
+    moved = false;
+    var rect = handle.getBoundingClientRect();
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: angle, width: rect.width || 1, height: rect.height || 1 };
+    handle.setPointerCapture(e.pointerId);
+  });
+  function move(e) {
+    if (!drag || drag.id !== e.pointerId) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!moved && Math.hypot(dx, dy) < 5) return;
+    if (!moved) orbit.setAttribute('data-held', '');
+    moved = true;
+    set(drag.yaw + dx * 210 / drag.width, Math.max(-32, Math.min(32, -dy * 75 / drag.height)));
+  }
+  handle.addEventListener('pointermove', move);
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) {
+    handle.addEventListener(t, function (e) {
+      if (!drag || drag.id !== e.pointerId) return;
+      if (t === 'pointerup') move(e);
+      end();
+      if (moved) set(Math.round(angle / 180) * 180, 0);
+    });
+  });
+  handle.addEventListener('click', function (e) {
+    if (!drag && (!moved || e.detail === 0)) set((Math.round(angle / 180) + 1) * 180, 0);
+    moved = false;
+  });
+  dialog.addEventListener('keydown', function (e) {
+    if (drag || e.metaKey || e.altKey || e.ctrlKey) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home') {
+      e.preventDefault();
+      set(e.key === 'Home' ? Math.round(angle / 360) * 360 : angle + (e.key === 'ArrowLeft' ? -30 : 30), 0);
+    }
+  });
+  return end;
+}
+function disposeRare() {
+  if (dropTimer) { clearTimeout(dropTimer); dropTimer = 0; }
+  if (dropCleanup) { try { dropCleanup(); } catch (e) {} dropCleanup = null; }
+  if (dropEl) { if (dropEl.open) { try { dropEl.close(); } catch (e) {} } if (dropEl.parentNode) dropEl.parentNode.removeChild(dropEl); dropEl = null; }
+}
+function showRare() {
+  if (!rare) { disposeRare(); return; }
+  if (dropEl && dropEl.dataset.art === String(rare.art) && dropEl.open) return;
+  disposeRare();
   var it = rare;
   var title = it.grade === 5 ? '炫彩闪卡' : it.grade === 4 ? '开出大红' : '开出金色藏品';
-  var sparks = '';
-  for (var i = 0; i < 8; i++) {
-    sparks += '<i class="rare-spark" style="left:' + (8 + (i * 13) % 82) + '%;top:' + (10 + (i * 29) % 76) + '%;animation-delay:' + (i * .17) + 's"></i>';
+  var dialog = document.createElement('dialog');
+  dialog.className = 'moyu-drop';
+  dialog.dataset.rank = it.grade;
+  dialog.dataset.art = it.art;
+  dialog.setAttribute('aria-label', '获得' + GRADES[it.grade] + ' · ' + it.name + '，等级 ' + (it.art - 100 + 1));
+  dialog.innerHTML = '<div class="md-layout">'
+    + '<div class="md-heading">' + title + '</div>'
+    + '<div class="md-stage">'
+    + (it.grade === 5 ? rareBurst() : '')
+    + '<div class="md-entry"><div class="md-orbit">'
+    + rareBack(it) + '<i class="md-edge" aria-hidden="true"></i>'
+    + '<div class="ca-portrait md-front" data-grade="' + it.grade + '" data-foil="' + (it.grade === 5 ? 'true' : 'false') + '">'
+    + cardArt(it) + '<b>' + it.name + '</b><small>' + THEMES[it.theme] + '</small></div>'
+    + '</div></div>'
+    + '<button type="button" class="md-handle" aria-label="卡面，拖动旋转，轻点翻面" aria-keyshortcuts="ArrowLeft ArrowRight Home"></button>'
+    + '</div>'
+    + '<div class="md-copy"><strong class="md-name">' + it.name + '</strong>'
+    + '<span class="md-series">' + THEMES[it.theme] + '</span>'
+    + '<span class="md-hint">拖动旋转 · 轻点翻面</span></div>'
+    + '<button type="button" class="md-done">收下</button></div>';
+  ['keydown', 'keyup', 'pointerdown', 'pointermove', 'pointerup', 'click'].forEach(function (ev) {
+    dialog.addEventListener(ev, function (e) { e.stopPropagation(); });
+  });
+  var animate = !REDUCED;
+  if (animate) dialog.setAttribute('data-wait', '');
+  document.body.appendChild(dialog);
+  try { dialog.showModal(); } catch (e) { dialog.setAttribute('open', ''); }
+  dropEl = dialog;
+  dropCleanup = bindDropOrbit(dialog);
+  var done = dialog.querySelector('.md-done');
+  var settled = false;
+  function close() {
+    if (settled) return;
+    settled = true;
+    sfx('tap');
+    closeRare();
   }
-  var h = '<div class="rare-modal" id="rare-modal" data-grade="' + it.grade + '">' + sparks
-    + '<div class="rare-head">' + title + '</div>'
-    + '<div class="rare-card"><div class="rare-legend">' + GRADES[it.grade] + '</div>'
-    + '<div class="rare-art" id="rare-art" style="' + artStyle(it, true) + '"></div>'
-    + '<div class="rare-no">NO. ' + (it.art - 100 + 1) + '</div>'
-    + '<div class="rare-name">' + it.name + '</div>'
-    + '<div class="rare-info">' + THEMES[it.theme] + ' · ' + fmt(it.value) + ' 星币</div></div>'
-    + '<p class="rare-hint">拖动旋转 · 轻点翻面</p>'
-    + '<button type="button" class="rare-btn" id="rare-ok">收下</button></div>';
-  return h;
+  done.onclick = close;
+  dialog.addEventListener('cancel', function (e) { e.preventDefault(); close(); });
+  function turn() {
+    if (settled || document.hidden) return;
+    dialog.removeAttribute('data-wait');
+    if (animate) dialog.setAttribute('data-turn', '');
+  }
+  dropTimer = setTimeout(turn, 900);
+}
+function cardToast(arts) {
+  var ids = [], seen = {}, foil = false;
+  (arts || []).forEach(function (art) {
+    var it = ALBUM.itemOf(art);
+    if (!it || seen[art]) return;
+    seen[art] = 1; ids.push(art);
+    if (it.grade === 5) foil = true;
+  });
+  if (!ids.length) return;
+  var first = ALBUM.itemOf(ids[0]);
+  var el = document.createElement('div');
+  el.className = 'moyu-card-toast';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-atomic', 'true');
+  var thumb = document.createElement('span');
+  thumb.className = 'cargo-art';
+  thumb.style.cssText = artStyle(first);
+  var label = document.createElement('span');
+  if (foil) label.className = 'toast-foil';
+  label.textContent = (foil ? '获得闪卡' : '获得图鉴') + ' · ' + first.name + (ids.length > 1 ? ' 等 ' + ids.length + ' 张' : '');
+  el.append(thumb, label);
+  var old = document.body.querySelector('.moyu-card-toast');
+  if (old) old.remove();
+  (document.querySelector('dialog[open]') || document.body).append(el);
+  setTimeout(function () { if (el.parentNode) el.remove(); }, 2200);
 }
 function collectedBar(theme) {
   var counts = ALBUM.COUNT, labels = ALBUM.GRADES;
   var spans = counts.map(function (tot, g) {
     var got = ALBUM.unlockedBy(theme, g);
-    return '<span data-album-open="1" data-album-grade="' + g + '" role="button" tabindex="0"'
+    return '<span data-album-open="1" data-album-grade="' + g + '" data-grade="' + g + '" role="button" tabindex="0"'
       + ' aria-label="' + labels[g] + '，已解锁 ' + got + ' / ' + tot + ' 种，点击查看藏品图鉴"'
       + ' title="' + labels[g] + '，已解锁 ' + got + ' / ' + tot + ' 种 · 点击查看藏品图鉴"'
       + ' style="--fill:' + (100 * got / tot) + '%"><i></i><b>' + got + '</b>/' + tot + '</span>';
@@ -352,17 +497,34 @@ function collectedBar(theme) {
     + '<div class="cg-rate"><div>每格稀有及以上概率 <b>' + ALBUM.rateText() + '</b></div>'
     + '<div>含图鉴加成 <b>' + ALBUM.bonusText() + '</b></div></div></div>';
 }
+var gridFit = null;
+function applyGridFit() {
+  if (!window.ResizeObserver) return;
+  var grid = root.querySelector('.cg-grid');
+  if (!grid) return;
+  if (!gridFit) gridFit = new ResizeObserver(function (entries) {
+    var e = entries && entries[0]; if (!e) return;
+    var w = e.contentRect.width, h = e.contentRect.height;
+    if (!w || !h) return;
+    root.style.setProperty('--slot-w', w / 100 + 'px');
+    root.style.setProperty('--slot-h', h / 100 + 'px');
+    grid.toggleAttribute('data-wide', h <= 87 && w >= 102);
+    grid.toggleAttribute('data-small', h <= 65 && w < 102);
+  });
+  gridFit.disconnect();
+  gridFit.observe(grid);
+}
 function render() {
   root.innerHTML = renderDock();
   overlay.innerHTML = (albOpen ? '<div class="wh-backdrop">' + renderAlbum() + '</div>' : '')
-    + (whOpen ? '<div class="wh-backdrop">' + renderWarehouse() + '</div>' : '')
-    + (rare ? renderRare() : '');
+    + (whOpen ? '<div class="wh-backdrop">' + renderWarehouse() + '</div>' : '');
   var cash = document.getElementById('tc-cash');
   if (cash) cash.textContent = fmt(walletBal()) + ' 星币';
   if (whOpen && confirm && confirm.kind === 'quick') updateQuickTotal();
   bindCommon();
   if (albOpen) bindAlbum(); else if (whOpen) bindWarehouse(); else bind();
-  if (rare) bindRare();
+  applyGridFit();
+  showRare();
 }
 function renderDock() {
   var bal = walletBal(), box = state.box;
@@ -372,8 +534,9 @@ function renderDock() {
     var short = BOX_PRICE - bal, limited = short > 0;
     return '<div class="cg-bay">'
       + '<div class="cg-screen"><img src="' + DOCK_IMG[state.theme] + '" alt="' + THEMES[state.theme] + '密封集装箱" draggable="false">'
-      + '<i class="cg-spark"></i><i class="cg-spark"></i></div>'
+      + '<i class="cg-spark"></i><i class="cg-spark"></i>'
       + collectedBar(state.theme)
+      + '</div>'
       + '<button type="button" class="cg-warehouse" id="dock-vault" aria-haspopup="dialog">' + ICON_BOX + '<strong>仓库</strong>'
       + '<span>库存 <b>' + state.store.length + '</b> 件</span><span>展示柜 <b>' + disp.length + '</b> / ' + SLOTS + '</span>' + ICON_CHEVRON + '</button></div>'
       + '<div class="cg-panel cg-select">'
@@ -440,7 +603,7 @@ function renderSort(box) {
     return '<button type="button" data-grade-sale="' + i + '" aria-pressed="' + st + '" ' + (counts[i] ? '' : 'disabled') + '>' + g + '<b>' + counts[i] + '</b></button>';
   }).join('');
   return '<div class="cg-panel cg-sort" id="cg-sort">'
-    + '<div class="cg-heading"><h3>整理货物</h3><span>' + THEMES[box.theme] + ' · ' + CELLS + ' 件箱</span></div>'
+    + '<div class="cg-heading"><h3>整理货物</h3><span>' + THEMES[box.theme] + '</span></div>'
     + '<div class="cg-note">点物品或品质选择，灰色待售，彩色保留</div>'
     + sortStats(box, false)
     + '<div class="cg-grades" role="group" aria-label="按品质选择待售物品">' + grades + '</div>'
@@ -457,7 +620,7 @@ function renderSaleConfirm(box) {
   });
   var msg = hasFoil ? '选中物品中包含炫彩闪卡' : '选中 ' + rareNames.length + ' 件金色或红色物品';
   return '<div class="cg-panel cg-sort" id="cg-sort">'
-    + '<div class="cg-heading"><h3>确认出售？</h3><span>' + THEMES[box.theme] + ' · ' + CELLS + ' 件箱</span></div>'
+    + '<div class="cg-heading"><h3>确认出售？</h3><span>' + THEMES[box.theme] + '</span></div>'
     + '<div class="cg-warning" role="alert">' + msg + (rareNames.length ? '<br><b>' + rareNames.join('、') + '</b>' : '') + '<br>售出后无法撤销</div>'
     + sortStats(box, false)
     + '<button type="button" id="dock-cancel-sale">返回整理</button>'
@@ -468,7 +631,7 @@ function renderFinish(box) {
   var keep = box.items.length - box.sell.length;
   var note = keep ? (box.sell.length ? '打勾的已售出，彩色的已入库' : '全部物品已存入仓库') : '本箱物品已全部售出';
   return '<div class="cg-panel cg-sort" id="cg-sort">'
-    + '<div class="cg-heading"><h3>整理完成</h3><span>' + THEMES[box.theme] + ' · ' + CELLS + ' 件箱</span></div>'
+    + '<div class="cg-heading"><h3>整理完成</h3><span>' + THEMES[box.theme] + '</span></div>'
     + '<div class="cg-check">' + ICON_CHECK + '</div>'
     + sortStats(box, true)
     + '<div class="cg-note">' + note + '</div>'
@@ -590,11 +753,6 @@ function closeRare() {
   if (resume) { scan.active = true; render(); scanNext(); }
   else render();
 }
-function bindRare() {
-  var ok = document.getElementById('rare-ok'), modal = document.getElementById('rare-modal');
-  if (ok) ok.onclick = function () { sfx('tap'); closeRare(); };
-  if (modal) modal.onclick = function (e) { if (e.target === modal) { sfx('tap'); closeRare(); } };
-}
 function revealSound(it) {
   // 与在线 U(b) 一致：主题已解锁且紫及以上播主题开箱音，否则绿蓝播 cargoReveal；金红闪再叠稀有音效
   if (it.grade >= 2) sfx(SFX.THEME_SFX[it.theme], it.grade >= 3 ? .53 : 1);
@@ -645,6 +803,16 @@ function revealOne(id) {
   box.found.push(id);
   var it = box.items[id];
   revealSound(it);
+  // 首次解锁的藏品左上角弹在线同款「获得图鉴 / 获得闪卡」提示条
+  if (ALBUM.collectedCount(it.art) < 1) {
+    if (scan.fast) {
+      if (box.found.length === CELLS) {
+        var fresh = [];
+        box.items.forEach(function (x) { if (ALBUM.collectedCount(x.art) < 1) fresh.push(x.art); });
+        cardToast(fresh);
+      }
+    } else cardToast([it.art]);
+  }
   if (scan.fast) rare = null; // 「全部揭晓」快速逐格，只播官方音效不弹卡阻塞
   if (box.found.length === CELLS) { clearScan(true); defaultSort(box); }
   else if (rare && !scan.fast) { scan.active = false; scan.paused = true; }
@@ -913,7 +1081,7 @@ function bind() {
   if (buy) buy.onclick = function () {
     var bal = walletBal();
     if (bal - BOX_PRICE < KEEP_MIN) return;
-    sfx('coins');
+    sfx('unlock'); // 与在线 openBox 一致：播解锁音
     walletSet(bal - BOX_PRICE);
     var items = [];
     for (var i = 0; i < CELLS; i++) { var it = makeItem(state.theme); it.id = i; items.push(it); }
@@ -985,7 +1153,7 @@ function bind() {
 function defaultSort(box) {
   if (box.sorted) return;
   box.sorted = true;
-  box.sell = box.items.filter(function (it) { return it.grade < 3; }).map(function (it) { return it.id; });
+  box.sell = []; // 与在线一致：16 格揭完后默认待售 0 件（全保留）
 }
 function doSettle(sellIds) {
   var box = state.box; if (!box) return;
