@@ -2,6 +2,7 @@
 import sound from './dock-sound.js';
 import { initPlay } from './arcade-play.js';
 import { initArcadeFx } from './arcade-fx.js';
+import { initArcadeExtra } from './arcade-extra.js';
 
 try { sessionStorage.setItem('moyu_pusher_algo', 'new'); } catch (e) {}
 sound.setTheme('pusher');
@@ -158,7 +159,13 @@ var P = initPlay({
   },
   addCoins: function (n) { if (n > 0) { setMachine(machine + n); renderBal(); renderJP(); } },
   takeCoins: function (n) { setMachine(Math.max(0, machine - n)); renderBal(); },
-  msg: msg
+  msg: msg,
+  onPlay: function (kind, val) { if (EX) EX.record(kind, val); }
+});
+var EX = initArcadeExtra({
+  sound: sound,
+  skins: SK,
+  addWallet: function (n) { walletSet(walletBal() + n); renderBal(); }
 });
 
 /* 连投状态机：定量 / 无限次数条、停投、加速、派奖期间暂停 */
@@ -205,6 +212,8 @@ function applySkin() {
   var cab = $('cab');
   cab.dataset.skin = shownM;
   cab.dataset.coin = shownC;
+  var cal = document.querySelector('.desk-calendar');
+  if (cal) cal.hidden = shownM !== 'cream';
   var ms = SK.byId(SK.MACHINE, shownM);
   cab.dataset.fx = ms.tier >= 4 ? 'particle' : (ms.tier === 3 ? 'flow' : '');
   if (shownC === 'silver') cab.style.removeProperty('--coin-img');
@@ -242,6 +251,7 @@ function insertCoin(n) {
   walletSet(w - n); setMachine(machine + n);
   sound.play('insert');
   if (FX) FX.insert(n);
+  if (EX) EX.record('insert', n);
   return true;
 }
 function stopPause() {
@@ -279,6 +289,7 @@ async function doSpin() {
   var before = jpPoints();
   sound.play('push');
   if (FX) FX.spin();
+  if (EX) EX.record('spin');
   try {
     var res = await fetch('https://bz.api.cd2.cn/sbmyj/play/draw', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -286,6 +297,7 @@ async function doSpin() {
     });
     var data = await res.json();
     var pay = data.pay || {}, win = pay.winningCells || [];
+    if (EX) EX.record('grid', data.grid);
     await P.spinReels(data.grid, win);
     var pts = jpPoints();
     var jpWin = 0;
@@ -299,7 +311,13 @@ async function doSpin() {
     setStatus(0, 0, 1, total ? '+' + fmt(total) : '待转');
     if (total > 0) {
       setMachine(machine + total);
+      if (EX) EX.record('payout', total);
       if (FX) FX.payout(total);
+      if (pay.winningLines && pay.winningLines.length && EX) EX.record('line');
+      if ((pay.jackpotIndices || []).length && EX) EX.record('jp');
+      if (pay.fullBoard || pay.gp) { if (FX) FX.celebrate(2); if (EX) EX.record('fullBoard'); }
+      if (pay.happy30 && EX) EX.record('play_happy');
+      if (pay.boss && EX) EX.record('play_boss');
       (pay.jackpotIndices || []).forEach(function (i) { if (FX) FX.jpHit(i); });
       sound.play(total >= 500 ? 'bigWin' : 'coins');
       if (total >= 1000) sound.play('confetti');
@@ -424,6 +442,7 @@ function syncSkinTabs() {
 function openSettings(tab) {
   $('settings-mask').hidden = false;
   renderBal(); renderPauseOpts(); renderSoundPane(); syncSkinTabs();
+  if (EX) EX.render();
   switchTab(tab || 'auto');
   sound.play('tap');
 }
@@ -496,6 +515,7 @@ $('skin-rent-btn').onclick = function () {
   skinCfg[curKind] = sk.id;
   if (trySkin) delete trySkin[curKind];
   saveSkin(); applySkin(); renderBal(); renderSkins();
+  if (EX) EX.record('skin', sk.id);
   sound.play('unlock'); msg(owned ? '已换装' : '已租用并穿戴');
 };
 $('skin-reset').onclick = function () {

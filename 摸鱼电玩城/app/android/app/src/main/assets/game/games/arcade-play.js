@@ -109,14 +109,23 @@ export function initPlay(ctx) {
     fx.appendChild(frag);
     setTimeout(function () { items.forEach(function (x) { x.remove(); }); }, 1300);
   }
-  function overtime(ms) {
+  function overtime(ms, level) {
     cab.classList.add('ap-overtime');
+    if (level >= 2) {
+      cab.classList.add('ap-ritual');
+      setTimeout(function () { cab.classList.remove('ap-ritual'); }, ms || 10000);
+      ctx.sound.play('fullBoard');
+      setTimeout(function () { ctx.sound.play('shower'); }, 220);
+      setTimeout(function () { coinRain(32, 1.7); burst(24); }, 360);
+      setTimeout(function () { coinRain(28, 1.5); }, 900);
+      if (ctx.celebrate) ctx.celebrate(2);
+    } else if (ctx.celebrate) ctx.celebrate(1);
     ctx.sound.play('confetti');
     clearTimeout(overtimeTimer);
     overtimeTimer = setTimeout(function () { cab.classList.remove('ap-overtime'); }, ms || 10000);
   }
 
-  /* ---------- 九宫格逐列滚动 + 双杆摆动 ---------- */
+  /* ---------- 九宫格连续减速滚筒 + 双杆摆动 ---------- */
   function spinReels(grid, wins) {
     return new Promise(function (resolve) {
       if (!gridBox || !grid || grid.length !== 9) { resolve(); return; }
@@ -124,34 +133,50 @@ export function initPlay(ctx) {
       cab.classList.remove('ap-overtime');
       cab.classList.add('ap-overtime'); // SPIN 时灯光全亮
       spinBtn.classList.add('spinning');
-      document.querySelector('.arm-l').classList.remove('swing-l');
-      document.querySelector('.arm-r').classList.remove('swing-r');
-      void cab.offsetWidth;
-      document.querySelector('.arm-l').classList.add('swing-l');
-      document.querySelector('.arm-r').classList.add('swing-r');
+      var armL = document.querySelector('.arm-l'), armR = document.querySelector('.arm-r');
+      if (armL) { armL.classList.remove('swing-l'); void armL.offsetWidth; armL.classList.add('swing-l'); }
+      if (armR) { armR.classList.remove('swing-r'); armR.classList.add('swing-r'); }
 
-      var colTimers = [];
+      var N = 14, done = 0;
+      function symSrc(nm) { return './sym-' + (nm === 'happy30' ? 'fish' : nm) + '.webp'; }
       for (var c = 0; c < 3; c++) (function (col) {
-        var stopAt = 380 + col * 200;
+        var dur = 420 + col * 200;
+        var strips = [];
+        for (var r = 0; r < 3; r++) {
+          var cell = cells[r * 3 + col];
+          var h = cell.clientHeight || 64;
+          var strip = el('div', 'reel-strip');
+          var seq = [];
+          for (var k = 0; k < N - 1; k++) seq.push(SYMS[Math.floor(Math.random() * SYMS.length)]);
+          seq.push(grid[r * 3 + col]);
+          strip.innerHTML = seq.map(function (nm) {
+            return '<div class="reel-item"><img src="' + symSrc(nm) + '" alt=""></div>';
+          }).join('');
+          Array.prototype.forEach.call(strip.children, function (it) { it.style.height = h + 'px'; });
+          cell.classList.add('reel-spinning');
+          cell.appendChild(strip);
+          strips.push({ cell: cell, strip: strip, h: h, idx: r * 3 + col });
+        }
         var t0 = performance.now();
-        var t = setInterval(function () {
-          if (performance.now() - t0 >= stopAt) {
-            clearInterval(t);
-            for (var r = 0; r < 3; r++) {
-              var img = cells[r * 3 + col].querySelector('img');
-              var nm = grid[r * 3 + col];
-              if (img) img.src = './sym-' + (nm === 'happy30' ? 'fish' : nm) + '.webp';
-            }
-            ctx.sound.play('tap');
-            if (col === 2) finish();
-          } else {
-            for (var r2 = 0; r2 < 3; r2++) {
-              var img2 = cells[r2 * 3 + col].querySelector('img');
-              if (img2) img2.src = './sym-' + SYMS[Math.floor(Math.random() * SYMS.length)] + '.webp';
-            }
-          }
-        }, 65);
-        colTimers.push(t);
+        function step(now) {
+          var p = Math.min(1, (now - t0) / dur);
+          var e = 1 - Math.pow(1 - p, 4); // 连续滚动、逐渐减速
+          var y = -e * (N - 1) * strips[0].h;
+          strips.forEach(function (s) { s.strip.style.transform = 'translateY(' + y.toFixed(1) + 'px)'; });
+          if (p < 1) { requestAnimationFrame(step); return; }
+          strips.forEach(function (s) {
+            var img = s.cell.querySelector('img');
+            if (img) img.src = symSrc(grid[s.idx]);
+            s.strip.remove();
+            s.cell.classList.remove('reel-spinning');
+            s.cell.classList.remove('reel-stop');
+            void s.cell.offsetWidth;
+            s.cell.classList.add('reel-stop');
+          });
+          ctx.sound.play('tap');
+          if (++done === 3) finish();
+        }
+        requestAnimationFrame(step);
       })(c);
       function finish() {
         cab.classList.remove('ap-overtime');
@@ -180,6 +205,12 @@ export function initPlay(ctx) {
     coinRain(rain || 24, 1.5);
     burst(Math.min(26, Math.floor((rain || 24) / 2)));
     ctx.sound.play('confetti');
+    if ((rain || 0) >= 60) {
+      ctx.sound.play('shower');
+      setTimeout(function () { coinRain(26, 1.6); }, 420);
+      setTimeout(function () { coinRain(22, 1.4); }, 880);
+      burst(20);
+    } else if ((rain || 0) >= 40) ctx.sound.play('bigWin');
     return new Promise(function (resolve) {
       function done() { closeDialog(); resolve(); }
       document.getElementById('ap-banner-ok').onclick = done;
@@ -214,7 +245,7 @@ export function initPlay(ctx) {
       document.getElementById('ap-fruit-go').onclick = spinOnce;
     }
     function spinOnce() {
-      if (over) { closeDialog(); ctx.addCoins(total); ctx.sound.play('coins'); coinRain(Math.min(45, total)); return; }
+      if (over) { closeDialog(); ctx.addCoins(total); if (ctx.onPlay) ctx.onPlay('fruit', total); ctx.sound.play('coins'); coinRain(Math.min(45, total)); return; }
       var btn = document.getElementById('ap-fruit-go');
       if (!btn || btn.disabled) return;
       btn.disabled = true;
@@ -296,7 +327,7 @@ export function initPlay(ctx) {
           var t = document.getElementById('ap-stack-total');
           if (t) t.innerHTML = fmt(total) + '<small>枚</small>';
           var b = document.getElementById('ap-stack-go');
-          if (b) { b.disabled = false; b.textContent = '收下 ' + fmt(total) + ' 枚'; b.onclick = function () { closeDialog(); ctx.addCoins(total); ctx.sound.play('coins'); coinRain(Math.min(45, total)); }; }
+          if (b) { b.disabled = false; b.textContent = '收下 ' + fmt(total) + ' 枚'; b.onclick = function () { closeDialog(); ctx.addCoins(total); if (ctx.onPlay) ctx.onPlay('stack', total); ctx.sound.play('coins'); coinRain(Math.min(45, total)); }; }
           ctx.sound.play('confetti');
         }, 500);
       }
@@ -346,6 +377,7 @@ export function initPlay(ctx) {
         finished = true;
         clearInterval(holding);
         var coins = hits * 50;
+        if (ctx.onPlay) ctx.onPlay('happy', hits);
         ctx.sound.play('confetti');
         coinRain(Math.min(60, Math.ceil(coins / 4)), 1.8);
         openDialog('happyResult',
@@ -390,6 +422,7 @@ export function initPlay(ctx) {
         if (t) { t.hidden = false; t.textContent = detail; }
         var ok = document.getElementById('ap-boss-ok');
         if (ok) { ok.disabled = false; ok.textContent = '知道了'; ok.onclick = function () {
+          if (ctx.onPlay) ctx.onPlay('boss', take);
           if (rescue) { ctx.addCoins(100); coinRain(24); ctx.sound.play('coins'); }
           else if (take > 0) { ctx.takeCoins(take); ctx.sound.play('stamp'); }
           closeDialog(); resolve();
@@ -403,14 +436,14 @@ export function initPlay(ctx) {
     var pay = info.pay || {}, total = info.total || 0, jpWin = info.jpWin || 0;
     var bonus = info.bonus || pay.bonus || null;
     if (pay.fullBoard || pay.gp) {
-      overtime(10000);
+      overtime(10000, 2);
       await banner(pay.gp ? '一推到底 · 黄金鱼全盘' : '一推到底', '领走当前公共奖池', total, 65);
       return;
     }
     var jpIdx = (pay.jackpotIndices || [])[0];
     if (jpIdx === 3 || (jpIdx !== undefined && jpWin >= 2000)) {
       await banner(jpIdx === 3 ? 'ALL 全盘奖' : 'JP 大奖', '黄金鱼横排三连', total, 46);
-      overtime(10000);
+      overtime(10000, 2);
       return;
     }
     if (jpIdx !== undefined) {

@@ -19,7 +19,7 @@
 @keyframes ap-stripe{to{filter:hue-rotate(360deg)}}
 
 /* 撒币粒子与飞币 */
-.ap-fx{position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden}
+.ap-fx{position:fixed;inset:0;z-index:56;pointer-events:none;overflow:hidden}
 .ap-fx i{
   position:absolute;top:-8%;width:18px;height:18px;border-radius:50%;
   background:radial-gradient(circle at 34% 28%,#fff8c4,#ffc93c 55%,#c47712);
@@ -231,3 +231,20 @@
 @keyframes ap-banner-pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
 .ap-banner p{margin:6px 0 0;font:800 15px/1 system-ui;color:#d9f3ff}
 .ap-banner .ap-score{margin-top:14px;font-size:44px}
+
+/* 连续减速滚筒 */
+.reel-strip{position:absolute;left:0;right:0;top:0;z-index:2;will-change:transform}
+.reel-item{display:grid;place-items:center;overflow:hidden}
+.reel-item img{max-width:86%;max-height:86%;width:auto;height:auto;object-fit:contain}
+.cell.reel-spinning .reel-item img{filter:blur(1.1px) drop-shadow(0 2px 2px #0003);opacity:.9}
+.cell.reel-stop{animation:ap-reel-stop .28s ease-out}
+@keyframes ap-reel-stop{0%{filter:brightness(1.7)}100%{filter:none}}
+
+/* 加班灯光秀 / 全盘奖加强演出 */
+.cab.ap-ritual .cab-rail:before{animation:skin-flow .55s linear infinite;filter:brightness(1.9) saturate(1.5)}
+.cab.ap-ritual .cab-rail:after{animation-duration:.32s;filter:brightness(2)}
+.cab.ap-ritual .screen{box-shadow:inset 0 0 0 4px #fff8b0,inset 0 0 56px #ffe16e,0 0 44px #ffd15c;animation:ap-ritual-glow .45s ease-in-out infinite alternate}
+.cab.ap-ritual .jp:after{animation-duration:.24s;opacity:1}
+.cab.ap-ritual .icon-row i{animation:fx-icon-chase .42s ease-in-out infinite}
+.cab.ap-ritual .coin-stripe{animation:ap-stripe .35s linear infinite;height:7%;filter:brightness(1.6)}
+@keyframes ap-ritual-glow{from{filter:brightness(1)}to{filter:brightness(1.25)}}

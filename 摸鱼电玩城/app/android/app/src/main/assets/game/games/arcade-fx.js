@@ -33,7 +33,7 @@ export function initArcadeFx(ctx) {
   var sw = 0, sh = 0, tw = 0, th = 0;
   var palette = SILVER;
   var pegs = [], coins = [], trail = [], sparks = [];
-  var chuteGlow = 0, pushBoost = 0, splash = 0, lastSfx = 0, wiping = false;
+  var chuteGlow = 0, pushBoost = 0, splash = 0, lastSfx = {}, wiping = false;
   var lastFrame = 0, running = true;
 
   function coinPalette() {
@@ -95,11 +95,16 @@ export function initArcadeFx(ctx) {
     else coins.forEach(function (c) { c.bx = clamp(c.bx, -6, tw + 6); c.by = clamp(c.by, 0, th + 4); });
   }
 
-  function sfx(name) {
+  var SFX_GAP = {ball:72, tap:68, feeder:230, rollOut:230, insert:180, coins:260, shower:600, cascade:600};
+  function sfx(name, scale) {
     var now = performance.now();
-    if (now - lastSfx < 170) return;
-    lastSfx = now;
-    if (ctx && ctx.sound) ctx.sound.play(name);
+    var gap = SFX_GAP[name] || 170;
+    if (now - (lastSfx[name] || 0) < gap) return;
+    lastSfx[name] = now;
+    if (ctx && ctx.sound) {
+      if (ctx.sound.clip) ctx.sound.clip(name, scale || 0.6);
+      else ctx.sound.play(name);
+    }
   }
 
   function spawnCoin(x, y, vx, vy, r) {
@@ -273,7 +278,8 @@ export function initArcadeFx(ctx) {
           k.vy -= 1.52 * dot * ny;
           k.vx += rnd(-0.35, 0.35);
           k.vrot = rnd(-0.28, 0.28);
-          if (k.life > 8) sfx('tap');
+          if (k.life > 6) sfx((Math.floor(k.life + j) % 3 === 0) ? 'ball' : 'tap',
+                              clamp(0.35 + Math.abs(dot) / 11, 0.35, 0.85));
         }
       }
 
@@ -287,12 +293,14 @@ export function initArcadeFx(ctx) {
         k.vy = -Math.abs(k.vy) * 0.28 - 0.4;
         k.vx += (pusherShift >= 0 ? 0.42 : -0.42) * (pushBoost > 0 ? 1.7 : 1);
         k.vx += (k.x < sw / 2 ? -0.16 : 0.16);
+        sfx('feeder', 0.45);
       }
 
       // 进入出口
       if (k.y >= chuteY - 5 && (Math.abs(k.x - sw * 0.14) < sw * 0.095 || Math.abs(k.x - sw * 0.86) < sw * 0.095)) {
-        chuteGlow = Math.max(chuteGlow, 0.55);
-        sfx('insert');
+        chuteGlow = Math.max(chuteGlow, 0.65);
+        sfx('insert', 0.62);
+        sfx('rollOut', 0.42);
         trail.splice(i, 1);
         continue;
       }
@@ -370,6 +378,26 @@ export function initArcadeFx(ctx) {
     ro.observe(screen); ro.observe(tray);
   } else window.addEventListener('resize', resize);
 
+  /* 轻微机身视差与环境聚光，保持图1视角与按钮命中不变 */
+  var tiltOn = !window.matchMedia || !window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if (tiltOn) {
+    cab.addEventListener('pointermove', function (e) {
+      var r = cab.getBoundingClientRect();
+      var nx = clamp((e.clientX - r.left) / r.width - 0.5, -0.5, 0.5);
+      var ny = clamp((e.clientY - r.top) / r.height - 0.5, -0.5, 0.5);
+      cab.style.setProperty('--tilt-x', (nx * 1.8).toFixed(2) + 'deg');
+      cab.style.setProperty('--tilt-y', (-ny * 1.4).toFixed(2) + 'deg');
+      cab.style.setProperty('--light-x', (50 + nx * 60).toFixed(1) + '%');
+      cab.style.setProperty('--light-y', (28 + ny * 50).toFixed(1) + '%');
+    });
+    cab.addEventListener('pointerleave', function () {
+      cab.style.setProperty('--tilt-x', '0deg');
+      cab.style.setProperty('--tilt-y', '0deg');
+      cab.style.setProperty('--light-x', '50%');
+      cab.style.setProperty('--light-y', '28%');
+    });
+  }
+
   palette = coinPalette();
   resize();
   requestAnimationFrame(frame);
@@ -383,26 +411,31 @@ export function initArcadeFx(ctx) {
       nudge();
     },
     payout: function (total) {
-      chuteGlow = 1;
-      pushBoost = 1200;
-      splash = 1;
-      spawnFromTop(12, 24);
+      var lv = total >= 1000 ? 2 : 1;
+      this.celebrate(lv);
       var r = screen.getBoundingClientRect();
       if (total > 0) floatText('+' + Math.floor(total).toLocaleString('zh-CN'), r.left + r.width * 0.5, r.top + r.height * 0.78);
+    },
+    celebrate: function (level) {
+      var lv = level >= 2 ? 2 : 1;
+      chuteGlow = lv === 2 ? 1.4 : 1;
+      pushBoost = lv === 2 ? 2200 : 1400;
+      splash = lv === 2 ? 1.4 : 1;
+      spawnFromTop(lv === 2 ? 20 : 12, 30);
       [0.14, 0.86].forEach(function (fx) {
-        for (var i = 0; i < 10; i++) {
+        for (var i = 0; i < (lv === 2 ? 18 : 10); i++) {
           sparks.push({
-            x: sw * fx + rnd(-sw * 0.07, sw * 0.07),
-            y: sh * 0.975,
-            vx: rnd(-2.2, 2.2), vy: rnd(-5.2, -1.8),
-            r: rnd(1.6, 3.4), life: 26
+            x: sw * fx + rnd(-sw * 0.08, sw * 0.08), y: sh * 0.975,
+            vx: rnd(-3.2, 3.2), vy: rnd(-6.4, -2.0),
+            r: rnd(1.6, 3.8), life: 30
           });
         }
       });
-      // 托盘补币堆叠抖动
-      for (var i = 0; i < coins.length; i++) {
-        coins[i].dx += rnd(-6, 6); coins[i].dy += rnd(-3, 1);
+      for (var i2 = 0; i2 < coins.length; i2++) {
+        coins[i2].dx += rnd(-9, 9); coins[i2].dy += rnd(-6, 2);
       }
+      sfx('shower', 0.75);
+      sfx('cascade', 0.6);
     },
     jpHit: jpHit,
     cashout: function () {

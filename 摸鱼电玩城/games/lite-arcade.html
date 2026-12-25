@@ -84,6 +84,7 @@
         <button type="button" data-tab="auto" class="on">连投设置</button>
         <button type="button" data-tab="sound">声音设置</button>
         <button type="button" data-tab="skin">皮肤</button>
+        <button type="button" data-tab="extra">任务图鉴</button>
       </div>
       <button type="button" class="close-btn" id="settings-close" aria-label="关闭设置">✕</button>
     </div>
@@ -116,6 +117,14 @@
         <p class="skin-rent"><span id="skin-lease-txt">经典涂装 · 月租 30 天</span><button type="button" id="skin-reset">还原默认</button></p>
         <div class="skin-actions"><button type="button" id="skin-try">试穿</button><button type="button" id="skin-rent-btn" class="primary">租用 30 天并穿戴</button></div>
         <p class="skin-note" id="skin-note">保留 500 星币后可用 · 当前 霓虹电玩城</p>
+      </div>
+      <div class="tab-pane" data-pane="extra" hidden>
+        <div class="extra-tabs">
+          <button type="button" class="on" data-extra="task">任务</button>
+          <button type="button" data-extra="album">图鉴</button>
+          <button type="button" data-extra="ach">成就</button>
+        </div>
+        <div class="extra-body" id="extra-body"></div>
       </div>
     </div>
   </section>
