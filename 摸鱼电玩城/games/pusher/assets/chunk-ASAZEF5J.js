@@ -1,0 +1,2 @@
+/*! © 摸鱼小镇 · 派大猩Pro · UID 32701083 · Toy 66018575907840 | 原创部分禁止擅自转载 / No unauthorized redistribution. */
+import{b as s}from"./chunk-IIO7DTAL.js";var f=(e,t)=>c(e,t,1e5);function c(e,t,n=1e4){return{v:2,slot:e,revision:1,balance:n,spent:0,mini:n-100-1e3,rewardClaimed:!0,accessGranted:t}}var o=1e5,N=o/2,D=1e4,l=1e6,u=1e3,d=1100,q=u*d,L=l-o;var T=s.filter(e=>e<1e5).reduce((e,t)=>e+t,0);var H=Object.freeze({inventory:15e4,exposure:18e4,daily:6e5,interval:9e5});export{f as a,D as b};
