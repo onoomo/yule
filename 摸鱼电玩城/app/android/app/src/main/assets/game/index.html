@@ -2667,7 +2667,8 @@ body[data-office-skin=cream] .tools #toggle-sound{border-radius:10px}
     [['slots',['gotoSlots','slotsEnter','slotsInstant']],['wheel',['gotoWheel','wheelEnter','wheelInstant']],['gold',['gotoGold','goldEnter']],['lottery',['gotoLottery','lotteryEnter']],['scratch',['gotoScratch','scratchEnter']],['dock',['gotoDock','dockEnter']],['mole',['gotoMole','moleEnter']]].forEach(function(p){
       p[1].forEach(function(id){
         var el=document.getElementById(id);
-        if(el)el.addEventListener('click',(function(g){return function(){neo(g)}})(p[0]));
+        // 主引擎会保存并回调 .mode:enabled 的 onclick，必须用 onclick 绑定，否则进不去游戏
+        if(el)el.onclick=(function(g){return function(){neo(g)}})(p[0]);
       });
     });
     // 移植的「电玩城」卡片：完全复用原版推币机入口（规则弹窗 + 存币模式）
@@ -2680,9 +2681,32 @@ body[data-office-skin=cream] .tools #toggle-sound{border-radius:10px}
        * 保存原函数 n=t.onclick 后在 V.check 回调里调用 n()。
        * 若只用 addEventListener，onclick 为空 → 抛 "n is not a function"，且引擎的 R.reset() 会关掉刚打开的入口面板，导致进不去。 */
       if(e)e.onclick=function(){
-        try{localStorage.setItem('moyu_pusher_algo','new')}catch(_){}
-        var t=document.getElementById('saved');
-        if(t&&!t.disabled)t.click();
+        // 第 10 张「电玩城」卡已替换为独立离线原版推币机（./pusher/），其余十个游戏保持原样
+        try{
+          var ws=JSON.parse(localStorage.getItem('moyu_wallet_state_v1')||'null');
+          var items=JSON.parse(localStorage.getItem('moyu_offline_items_v1')||'null');
+          if(!items||typeof items!=='object'||!items.moyu_solo_v1){
+            // 首次进入：50 万金币，并同步给大厅共享钱包
+            var bal=(ws&&typeof ws.balance==='number'&&ws.balance>=0)?Math.floor(ws.balance):500000;
+            if(bal<500000)bal=500000;
+            var solo={v:2,slot:(ws&&ws.slot)||'b'.repeat(32),revision:1,balance:bal,spent:0,
+              mini:bal-1100,rewardClaimed:true,accessGranted:true};
+            localStorage.setItem('moyu_offline_items_v1',JSON.stringify({moyu_solo_v1:JSON.stringify(solo)}));
+            if(!ws)ws={balance:bal};
+            ws.balance=bal;
+            localStorage.setItem('moyu_wallet_state_v1',JSON.stringify(ws));
+          }else{
+            // 已有存档：把大厅余额同步进推币机（保证共享钱包一致）
+            var sb=(ws&&typeof ws.balance==='number'&&ws.balance>=0)?Math.floor(ws.balance):null;
+            if(sb!==null){
+              var so=JSON.parse(items.moyu_solo_v1||'null')||{};
+              if(typeof so.balance!=='number'||so.balance<0)so.balance=sb;
+              items.moyu_solo_v1=JSON.stringify(so);
+              localStorage.setItem('moyu_offline_items_v1',JSON.stringify(items));
+            }
+          }
+        }catch(_){}
+        location.href='./games/pusher/index.html?from=arcade';
       };
       document.addEventListener('click',function(ev){
         if(!ev.isTrusted)return;

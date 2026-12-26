@@ -1,0 +1,2 @@
+/*! © 摸鱼小镇 · 派大猩Pro · UID 32701083 · Toy 66018575907840 | 原创部分禁止擅自转载 / No unauthorized redistribution. */
+var c=Object.freeze(["\u666E\u901A","\u7CBE\u826F","\u5353\u8D8A","\u7A00\u6709","\u4F20\u8BF4","\u95EA\u5361"]);function s(r){if(r<99){let n=r%11;return n<6?0:n<9?1:n===9?3:4}if(r>=750)return 5;if(r===749)return 4;let e=Math.floor((r-99)/50),t=(r-99)%50;return(t-=15+ +(e===0))<0?0:(t-=13+ +(e<4))<0?1:(t-=11+ +(e>=6))<0?2:t<7?3:4}export{c as a,s as b};

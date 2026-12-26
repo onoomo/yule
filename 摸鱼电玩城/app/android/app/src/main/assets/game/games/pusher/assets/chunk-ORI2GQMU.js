@@ -1,0 +1,2 @@
+/*! © 摸鱼小镇 · 派大猩Pro · UID 32701083 · Toy 66018575907840 | 原创部分禁止擅自转载 / No unauthorized redistribution. */
+var i=Object.freeze({fruit:"\u5C0F\u739B\u4E3D",stack:"\u53E0\u53E0\u4E50",waterfall:"\u5927\u7011\u5E03",happy:"\u5F00\u5FC3 30 \u79D2",caishen:"\u5929\u964D\u8D22\u795E",sky:"\u5929\u7A7A\u4E4B\u5854"}),r=Object.freeze([10,10,15,22,35,50,80,100]),l=(e,t)=>t?e.slice():r.map((a,o)=>Math.max(a,e?.[o]??0));export{i as a,r as b,l as c};
