@@ -1,3 +1,0 @@
-/*! © 摸鱼电玩城 · 派大猩Pro · UID 32701083 · Toy 66018575907840 | 原创部分禁止擅自转载 / No unauthorized redistribution. */
-function n(e,a,i){let r=d=>e+"-page-"+d;return`<div class="guide-pages" role="group" aria-label="${a}">${i.map(([d],t)=>`<input type="radio" id="${r(t)}" name="${e}-pages" ${t===0?"checked":""}><label for="${r(t)}">${d}</label>`).join("")}
-    ${i.map(([d,t],s)=>`<article class="guide-page-${s}" tabindex="0" aria-label="${d}">${t}</article>`).join("")}</div>`}var $=(e,a="")=>`<svg aria-hidden="true"${a?' viewBox="'+a+'"':""}><use href="#${e}"/></svg>`,g=(e,a)=>`<span>${e}<strong>${a}</strong></span>`,l=e=>`<dl class="guide-keys">${e.map(([a,i])=>`<dt><kbd>${a}</kbd></dt><dd>${i}</dd>`).join("")}</dl>`;export{n as a,$ as b,g as c,l as d};

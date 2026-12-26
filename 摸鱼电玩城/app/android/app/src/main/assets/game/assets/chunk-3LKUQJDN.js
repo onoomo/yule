@@ -1,1 +1,0 @@
-function o(t){if(typeof t=="string"&&/^mask:[0-9]$/.test(t))return Number(t[5])*100/9+"% center"}var r;function i(t,e){let n=o(t);if(e&&(e.style.objectPosition=n??""),!!n)return r??=document.querySelector('meta[name="mask-atlas"]').content}export{o as a,i as b};

@@ -1,1 +1,0 @@
-function e(t){if(typeof t!="string"||t.length>1024)return;let n=/^(?:https?:)?\/\/((?:i[0-2]|p0)\.hdslb\.com)(\/bfs\/face\/[a-f0-9]{32,64}\.(?:jpe?g|png|webp|gif|avif))(?:[@?#][^\s/]*)?$/i.exec(t);if(n)return"https://"+n[1].toLowerCase()+n[2]}function a(t){return typeof t?.nickname=="string"&&!!t.nickname.trim()&&!!e(t.avatar)}export{e as a,a as b};
