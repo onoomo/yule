@@ -1,56 +1,7 @@
 <!doctype html>
 <html lang="zh-CN" class="toy">
 <head>
-<script>
-/* 摸鱼电玩城 · 电玩城卡桥接：与大厅共享摸鱼币，并提供返回大厅入口 */
-(function(){
-  "use strict";
-  var FROM = new URLSearchParams(location.search).get("from") === "arcade";
-  function jget(k){ try{ return JSON.parse(localStorage.getItem(k)||"null"); }catch(e){ return null; } }
-  function jset(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
-  function syncToHall(){
-    try{
-      var items=jget("moyu_offline_items_v1");
-      var so=items&&JSON.parse(items.moyu_solo_v1||"null");
-      var bal=so&&typeof so.balance==="number"&&isFinite(so.balance)?Math.floor(so.balance):null;
-      if(bal===null||bal<0)return;
-      var ws=jget("moyu_wallet_state_v1")||{};
-      ws.balance=bal;
-      if(typeof ws.solo==="string"){
-        try{ var ps=JSON.parse(ws.solo)||{}; ps.balance=bal; ws.solo=JSON.stringify(ps); }catch(e){}
-      }else if(ws.solo&&typeof ws.solo==="object"){
-        ws.solo.balance=bal;
-      }
-      jset("moyu_wallet_state_v1",ws);
-      var cloud=jget("moyu_local_cloud_v1")||{};
-      if(typeof cloud.moyu_solo_v1==="string"){
-        try{ var cs=JSON.parse(cloud.moyu_solo_v1)||{}; cs.balance=bal; cloud.moyu_solo_v1=JSON.stringify(cs); }catch(e){}
-      }else{
-        cloud.moyu_solo_v1=JSON.stringify({v:2,slot:ws.slot||"b".repeat(32),revision:1,balance:bal,spent:0,rewardClaimed:true,accessGranted:true});
-      }
-      jset("moyu_local_cloud_v1",cloud);
-    }catch(e){}
-  }
-  function backToHall(){
-    syncToHall();
-    location.href="../../index.html";
-  }
-  window.__hallBridge = { syncToHall: syncToHall, backToHall: backToHall };
-  if(FROM){
-    window.addEventListener("pagehide", syncToHall);
-    window.addEventListener("beforeunload", syncToHall);
-    document.addEventListener("DOMContentLoaded", function(){
-      var btn=document.createElement("button");
-      btn.type="button";
-      btn.id="back-to-hall-btn";
-      btn.textContent="← 返回大厅";
-      btn.style.cssText="position:fixed;z-index:2147483000;top:10px;left:10px;padding:8px 14px;border:2px solid #ffd36a;border-radius:999px;background:linear-gradient(180deg,#3a2a6e,#22194a);color:#ffe08a;font:700 14px/1.2 system-ui,-apple-system,sans-serif;box-shadow:0 3px 12px #0008;cursor:pointer;";
-      btn.addEventListener("click", backToHall);
-      document.body.appendChild(btn);
-    });
-  }
-})();
-</script>
+
 <script>(function(){try{var W=window;if(!W.parent||W.parent===W){return;}var T=["pointerdown","touchstart","wheel"],done=false;
 var on=function(e){try{if(done||(e&&e.isTrusted===false)){return;}done=true;
  for(var i=0;i<T.length;i++){W.removeEventListener(T[i],on,true);}
